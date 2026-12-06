@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..config import LocalDataPaths
 from .dsstox_loader import (
+    extract_casrns,
     load_ccd_batch_pilots,
     lookup_dsstox_by_cas,
     lookup_dsstox_by_inchikey,
@@ -38,21 +39,22 @@ from .pubchem_loader import load_pubchem_local_cache
 
 def _collect_ecotox_cas_numbers(ecotox_csv: Path) -> List[str]:
     cas_list: List[str] = []
-    if not ecotox_csv.is_file():
+    if not ecotox_csv.is_file() or ecotox_csv.stat().st_size == 0:
         return cas_list
     with ecotox_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
-            cas = normalize_casrn(row.get("cas_number", ""))
-            if cas:
-                cas_list.append(cas)
+            cas_list.extend(extract_casrns(row.get("cas_number", "")))
     return cas_list
 
 
 def aggregate_daphnia_by_compound(
     records: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Aggregate standardized ECOTOX records per compound (`inchikey` or `casrn`) using median."""
+    """Aggregate standardized ECOTOX records per compound (`inchikey` or `casrn`) using median.
+
+    Preserves explicit endpoint (`LC50` vs. `EC50`), species, duration, and physical unit provenance.
+    """
     grouped: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for rec in records:
         key = rec.get("inchikey") or rec.get("casrn")
@@ -63,6 +65,8 @@ def aggregate_daphnia_by_compound(
     for key in sorted(grouped.keys()):
         items = grouped[key]
         plc50_vals = sorted(float(x["pLC50"]) for x in items)
+        lc50_vals = sorted(float(x["pLC50"]) for x in items if x.get("endpoint_group") == "LC50")
+        ec50_vals = sorted(float(x["pLC50"]) for x in items if x.get("endpoint_group") == "EC50")
         mg_vals = sorted(float(x["conc_mg_L"]) for x in items if x.get("conc_mg_L") is not None)
         med_plc50 = float(median(plc50_vals))
         med_mg = float(median(mg_vals)) if mg_vals else None
@@ -74,15 +78,23 @@ def aggregate_daphnia_by_compound(
                 "casrn": first.get("casrn"),
                 "inchikey": first.get("inchikey"),
                 "chemical_name": first.get("chemical_name"),
+                "species": first.get("species") or "Daphnia magna",
+                "duration_h": first.get("duration_h"),
                 "smiles": first.get("smiles"),
                 "mw": first.get("mw"),
                 "n_records": len(items),
+                "n_lc50_records": len(lc50_vals),
+                "n_ec50_records": len(ec50_vals),
                 "endpoints_present": ";".join(sorted({x["endpoint_group"] for x in items})),
                 "original_units_present": ";".join(
                     sorted({x["original_unit"] for x in items if x.get("original_unit")})
                 ),
+                "target_unit": first.get("target_unit") or "-log10(mol/L)",
+                "mass_unit": first.get("mass_unit") or "mg/L",
                 "median_conc_mg_L": med_mg,
                 "median_pLC50": med_plc50,
+                "median_lc50_pLC50": float(median(lc50_vals)) if lc50_vals else None,
+                "median_ec50_pLC50": float(median(ec50_vals)) if ec50_vals else None,
                 "pLC50_min": plc50_vals[0],
                 "pLC50_max": plc50_vals[-1],
             }

@@ -11,28 +11,91 @@ from .xlsx_reader import iter_xlsx_dicts
 
 _DIGITS_RE = re.compile(r"\D+")
 _NUMERIC_CAS_RE = re.compile(r"^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$")
+_MULTI_CAS_SPLIT_RE = re.compile(r"[,;|/\s]+")
+_HYPHEN_CAS_RE = re.compile(r"\b\d{2,7}-\d{2}-\d\b")
 
 
-def normalize_casrn(raw_cas: str) -> Optional[str]:
-    """Normalize CAS registry numbers (with or without hyphens) to `XXXXX-XX-X`.
-
-    Handles ECOTOX digit-only CAS numbers (e.g., `121755` -> `121-75-5`), already-hyphenated
-    CASRN (`121-75-5`), Excel float strings (`50000.0`), and scientific notation (`1.0004441E7`).
-    """
-    if not raw_cas:
-        return None
-    text = str(raw_cas).strip()
+def _normalize_single_cas_token(token: str) -> Optional[str]:
+    text = (token or "").strip()
     if not text:
         return None
     if "-" not in text and _NUMERIC_CAS_RE.match(text):
         try:
             text = str(int(round(float(text))))
         except (ValueError, OverflowError):
-            pass
+            return None
     digits = _DIGITS_RE.sub("", text)
-    if len(digits) < 5:
+    if len(digits) < 5 or len(digits) > 10:
         return None
     return f"{digits[:-3]}-{digits[-3:-1]}-{digits[-1]}"
+
+
+def extract_casrns(raw_cas: str) -> List[str]:
+    """Extract all valid normalized CAS registry numbers from single or multi-CAS strings."""
+    if not raw_cas:
+        return []
+    text = str(raw_cas).strip()
+    if not text:
+        return []
+    found: List[str] = []
+    seen: Set[str] = set()
+    hyphen_matches = _HYPHEN_CAS_RE.findall(text)
+    if hyphen_matches:
+        for match in hyphen_matches:
+            if match not in seen:
+                seen.add(match)
+                found.append(match)
+        return found
+    for token in _MULTI_CAS_SPLIT_RE.split(text):
+        norm = _normalize_single_cas_token(token)
+        if norm and norm not in seen:
+            seen.add(norm)
+            found.append(norm)
+    return found
+
+
+def normalize_casrn(raw_cas: str) -> Optional[str]:
+    """Normalize a single CAS registry number (with or without hyphens) to `XXXXX-XX-X`.
+
+    Handles ECOTOX digit-only CAS numbers (e.g., `121755` -> `121-75-5`), already-hyphenated
+    CASRN (`121-75-5`), Excel float strings (`50000.0`), and scientific notation (`1.0004441E7`).
+    When multiple CAS numbers appear in a single cell, extracts the first valid token cleanly
+    instead of concatenating digits across identifiers.
+    """
+    if not raw_cas:
+        return None
+    text = str(raw_cas).strip()
+    if not text:
+        return None
+    if any(sep in text for sep in (",", ";", "|", "/")):
+        candidates = extract_casrns(text)
+        return candidates[0] if candidates else None
+    return _normalize_single_cas_token(text)
+
+
+def validate_smiles(raw_smiles: str) -> Tuple[bool, Optional[str], Optional[str]]:
+    """Validate a SMILES string cleanly without fabricating missing structures.
+
+    Returns `(is_valid, canonical_or_raw_smiles, error_reason)`.
+    Uses RDKit when installed and falls back safely to non-empty structural checks otherwise.
+    """
+    smi = (raw_smiles or "").strip()
+    if not smi:
+        return False, None, "empty_smiles"
+    if "*" in smi or "~" in smi or "|" in smi:
+        return False, None, "markush_or_wildcard_smiles"
+    try:
+        from rdkit import Chem
+
+        mol = Chem.MolFromSmiles(smi)
+        if mol is None:
+            return False, None, "invalid_smiles_rdkit"
+        canon = Chem.MolToSmiles(mol, canonical=True)
+        if not canon or "*" in canon or "~" in canon:
+            return False, None, "invalid_smiles_rdkit"
+        return True, canon, None
+    except ImportError:
+        return True, smi, None
 
 
 def _find_dsstox_dump_csv(dsstox_dir: Path) -> Optional[Path]:

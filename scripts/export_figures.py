@@ -8,9 +8,22 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageFont
-from rdkit import Chem
-from rdkit.Chem import Draw
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError as exc:
+    raise ImportError(
+        "Pillow is required to render 300 DPI PNG figures in docs/figures/. "
+        "Install project dependencies from requirements.txt or environment.yml."
+    ) from exc
+
+try:
+    from rdkit import Chem
+    from rdkit.Chem import Draw
+except ImportError as exc:
+    raise ImportError(
+        "RDKit is required to render 2D molecular structures in docs/figures/. "
+        "Install project dependencies from requirements.txt or environment.yml."
+    ) from exc
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GRAPHS_DIR = REPO_ROOT / "outputs" / "graphs"

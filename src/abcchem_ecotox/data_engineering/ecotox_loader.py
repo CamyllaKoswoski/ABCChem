@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .dsstox_loader import normalize_casrn
+from .dsstox_loader import extract_casrns, normalize_casrn, validate_smiles
 from .xlsx_reader import iter_xlsx_dicts, list_xlsx_sheets
 
 _FLOAT_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
@@ -141,12 +141,17 @@ def load_ecotox_daphnia_dataset(
         },
         "total_rows_read": 0,
         "kept_rows": 0,
+        "discarded_rows": 0,
         "kept_by_endpoint": {},
+        "kept_by_original_unit": {},
         "dropped_reasons": {},
         "missing_expected_columns": [],
     }
     if not ecotox_csv.is_file():
         audit["status"] = "missing_file"
+        return [], audit
+    if ecotox_csv.stat().st_size == 0:
+        audit["status"] = "empty_file"
         return [], audit
 
     expected_cols = [
@@ -163,11 +168,16 @@ def load_ecotox_daphnia_dataset(
     ]
     dropped = Counter()
     kept_ep = Counter()
+    kept_units = Counter()
+    smiles_cache: Dict[str, Tuple[bool, Optional[str], Optional[str]]] = {}
     records: List[Dict[str, Any]] = []
 
     with ecotox_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
         reader = csv.DictReader(fh)
         fieldnames = reader.fieldnames or []
+        if not fieldnames:
+            audit["status"] = "empty_file"
+            return [], audit
         audit["missing_expected_columns"] = [c for c in expected_cols if c not in fieldnames]
         if any(c not in fieldnames for c in ["cas_number", "endpoint", "conc1_mean", "conc1_unit"]):
             audit["status"] = "missing_required_columns"
@@ -199,19 +209,26 @@ def load_ecotox_daphnia_dataset(
                     dropped["duration_outside_filter"] += 1
                     continue
 
-            casrn = normalize_casrn(row.get("cas_number", ""))
-            if not casrn:
+            cas_candidates = extract_casrns(row.get("cas_number", ""))
+            if not cas_candidates:
                 dropped["invalid_cas_number"] += 1
                 continue
 
+            casrn = next((c for c in cas_candidates if c in dsstox_map), cas_candidates[0])
             dsstox_rec = dsstox_map.get(casrn)
             if not dsstox_rec:
                 dropped["cas_not_found_in_dsstox"] += 1
                 continue
 
-            smiles = dsstox_rec.get("qsar_ready_smiles") or dsstox_rec.get("smiles")
-            if not smiles:
+            raw_smiles = dsstox_rec.get("qsar_ready_smiles") or dsstox_rec.get("smiles")
+            if not raw_smiles:
                 dropped["missing_smiles_in_dsstox"] += 1
+                continue
+            if raw_smiles not in smiles_cache:
+                smiles_cache[raw_smiles] = validate_smiles(raw_smiles)
+            is_valid_smi, smiles, smi_err = smiles_cache[raw_smiles]
+            if not is_valid_smi or not smiles:
+                dropped[smi_err or "invalid_smiles_rdkit"] += 1
                 continue
 
             mw = dsstox_rec.get("average_mass")
@@ -224,7 +241,10 @@ def load_ecotox_daphnia_dataset(
                 dropped[err or "standardization_failed"] += 1
                 continue
 
+            orig_unit = (row.get("conc1_unit") or "").strip()
             kept_ep[ep_group] += 1
+            if orig_unit:
+                kept_units[orig_unit] += 1
             records.append(
                 {
                     "test_id": (row.get("test_id") or "").strip(),
@@ -233,6 +253,7 @@ def load_ecotox_daphnia_dataset(
                     "inchikey": dsstox_rec.get("inchikey"),
                     "chemical_name": dsstox_rec.get("preferred_name")
                     or (row.get("chemical_name") or "").strip(),
+                    "species": (row.get("species") or "").strip() or "Daphnia magna",
                     "smiles": smiles,
                     "mw": mw,
                     "effect": (row.get("effect") or "").strip(),
@@ -240,10 +261,12 @@ def load_ecotox_daphnia_dataset(
                     "endpoint_raw": (row.get("endpoint") or "").strip(),
                     "duration_h": dur_h,
                     "original_conc": (row.get("conc1_mean") or "").strip(),
-                    "original_unit": (row.get("conc1_unit") or "").strip(),
+                    "original_unit": orig_unit,
                     "conc_mg_L": conc_mg_l,
                     "conc_mol_L": conc_mol_l,
                     "pLC50": plc50,
+                    "target_unit": "-log10(mol/L)",
+                    "mass_unit": "mg/L",
                     "exposure_type": (row.get("exposure_type") or "").strip(),
                     "media_type": (row.get("media_type") or "").strip(),
                     "reference_number": (row.get("reference_number") or "").strip(),
@@ -251,7 +274,9 @@ def load_ecotox_daphnia_dataset(
             )
 
     audit["kept_rows"] = len(records)
+    audit["discarded_rows"] = audit["total_rows_read"] - len(records)
     audit["kept_by_endpoint"] = dict(kept_ep)
+    audit["kept_by_original_unit"] = dict(kept_units.most_common())
     audit["unique_cas_kept"] = len({r["casrn"] for r in records})
     audit["unique_inchikey_kept"] = len({r["inchikey"] for r in records if r.get("inchikey")})
     audit["dropped_reasons"] = dict(dropped.most_common())
@@ -288,9 +313,7 @@ def collect_ecotox_xlsx_cas_numbers(xlsx_paths: Sequence[Path]) -> List[str]:
             continue
         _, rows = iter_xlsx_dicts(path, sheet_name=sheet)
         for row in rows:
-            cas = normalize_casrn(row.get("CAS Number") or row.get("cas_number") or "")
-            if cas:
-                cas_list.append(cas)
+            cas_list.extend(extract_casrns(row.get("CAS Number") or row.get("cas_number") or ""))
     return cas_list
 
 
@@ -306,14 +329,16 @@ def load_ecotox_aquatic_xlsx_records(
     """Load, filter, and standardize US EPA ECOTOX Aquatic Export `.xlsx` files offline.
 
     Excludes censored concentration operators (`>`, `<`, `>=`, `<=`) and retains only
-    standardized positive endpoints resolved against DSSTox.
+    standardized positive endpoints with validated structures resolved against DSSTox.
     """
     audit: Dict[str, Any] = {
         "source": "US_EPA_ECOTOX_Aquatic_Export_XLSX",
         "files_processed": [],
         "total_rows_read": 0,
         "kept_rows": 0,
+        "discarded_rows": 0,
         "kept_by_endpoint": {},
+        "kept_by_original_unit": {},
         "dropped_reasons": {},
         "status": "no_xlsx_files_found",
     }
@@ -322,6 +347,8 @@ def load_ecotox_aquatic_xlsx_records(
 
     dropped = Counter()
     kept_ep = Counter()
+    kept_units = Counter()
+    smiles_cache: Dict[str, Tuple[bool, Optional[str], Optional[str]]] = {}
     records: List[Dict[str, Any]] = []
     target_species_norm = target_species.strip().lower()
 
@@ -376,19 +403,26 @@ def load_ecotox_aquatic_xlsx_records(
                 dropped["censored_operator"] += 1
                 continue
 
-            casrn = normalize_casrn(row.get("CAS Number", ""))
-            if not casrn:
+            cas_candidates = extract_casrns(row.get("CAS Number", ""))
+            if not cas_candidates:
                 dropped["invalid_cas_number"] += 1
                 continue
 
+            casrn = next((c for c in cas_candidates if c in dsstox_map), cas_candidates[0])
             dsstox_rec = dsstox_map.get(casrn)
             if not dsstox_rec:
                 dropped["cas_not_found_in_dsstox"] += 1
                 continue
 
-            smiles = dsstox_rec.get("qsar_ready_smiles") or dsstox_rec.get("smiles")
-            if not smiles:
+            raw_smiles = dsstox_rec.get("qsar_ready_smiles") or dsstox_rec.get("smiles")
+            if not raw_smiles:
                 dropped["missing_smiles_in_dsstox"] += 1
+                continue
+            if raw_smiles not in smiles_cache:
+                smiles_cache[raw_smiles] = validate_smiles(raw_smiles)
+            is_valid_smi, smiles, smi_err = smiles_cache[raw_smiles]
+            if not is_valid_smi or not smiles:
+                dropped[smi_err or "invalid_smiles_rdkit"] += 1
                 continue
 
             mw = dsstox_rec.get("average_mass")
@@ -404,6 +438,8 @@ def load_ecotox_aquatic_xlsx_records(
                 continue
 
             kept_ep[ep_group] += 1
+            if raw_unit:
+                kept_units[raw_unit] += 1
             ref_num = (row.get("Reference Number") or "").strip()
             if ref_num.endswith(".0"):
                 ref_num = ref_num[:-2]
@@ -415,6 +451,7 @@ def load_ecotox_aquatic_xlsx_records(
                     "inchikey": dsstox_rec.get("inchikey"),
                     "chemical_name": dsstox_rec.get("preferred_name")
                     or (row.get("Chemical Name") or "").strip(),
+                    "species": (row.get("Species Scientific Name") or "").strip() or "Daphnia magna",
                     "smiles": smiles,
                     "mw": mw,
                     "effect": (row.get("Effect") or "").strip(),
@@ -426,6 +463,8 @@ def load_ecotox_aquatic_xlsx_records(
                     "conc_mg_L": conc_mg_l,
                     "conc_mol_L": conc_mol_l,
                     "pLC50": plc50,
+                    "target_unit": "-log10(mol/L)",
+                    "mass_unit": "mg/L",
                     "exposure_type": (row.get("Exposure Type") or "").strip(),
                     "media_type": (row.get("Media Type") or "").strip(),
                     "reference_number": ref_num,
@@ -434,7 +473,9 @@ def load_ecotox_aquatic_xlsx_records(
             )
 
     audit["kept_rows"] = len(records)
+    audit["discarded_rows"] = audit["total_rows_read"] - len(records)
     audit["kept_by_endpoint"] = dict(kept_ep)
+    audit["kept_by_original_unit"] = dict(kept_units.most_common())
     audit["unique_cas_kept"] = len({r["casrn"] for r in records})
     audit["unique_inchikey_kept"] = len({r["inchikey"] for r in records if r.get("inchikey")})
     audit["dropped_reasons"] = dict(dropped.most_common())

@@ -46,6 +46,7 @@ def load_opera_physicochemical(
     audit: Dict[str, Any] = {
         "source": "NIEHS_EPA_OPERA_Offline",
         "files_loaded": {},
+        "empty_or_incomplete_files": [],
         "missing_csv_properties": [],
         "sdf_only_notes": [],
     }
@@ -65,10 +66,17 @@ def load_opera_physicochemical(
         if not path.is_file():
             audit["missing_csv_properties"].append(prop_name)
             continue
+        if path.stat().st_size == 0:
+            audit["empty_or_incomplete_files"].append(filename)
+            continue
 
         matched_count = 0
         with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
             reader = csv.DictReader(fh)
+            fieldnames = reader.fieldnames or []
+            if "value_point_estimate" not in fieldnames:
+                audit["empty_or_incomplete_files"].append(filename)
+                continue
             for row in reader:
                 casrn = normalize_casrn(row.get("CASRN", ""))
                 ik = (row.get("InChI Key_QSARr") or "").strip() or None
@@ -86,5 +94,5 @@ def load_opera_physicochemical(
         audit["files_loaded"][prop_name] = {"file": filename, "matched_rows": matched_count}
 
     audit["unique_keys_enriched"] = len(props_by_key)
-    audit["status"] = "ok"
+    audit["status"] = "ok" if audit["files_loaded"] else "no_valid_opera_csvs"
     return props_by_key, audit

@@ -34,6 +34,7 @@ def load_echa_local_sources(
     audit: Dict[str, Any] = {
         "source": "ECHA_REACH_IUCLID_Local",
         "files_scanned": [],
+        "empty_files_skipped": [],
         "toxval_echa_total_rows": 0,
         "toxval_echa_daphnia_rows": 0,
         "toxval_echa_species_supercategories": {},
@@ -50,6 +51,11 @@ def load_echa_local_sources(
         return metadata, aquatic_records, audit
 
     iuclid_files = sorted(echa_dir.glob("*ECHA_IUCLID*.xlsx"))
+    if iuclid_files:
+        iuclid_path = iuclid_files[0]
+        if iuclid_path.stat().st_size == 0:
+            audit["empty_files_skipped"].append(iuclid_path.name)
+            iuclid_files = []
     if iuclid_files:
         iuclid_path = iuclid_files[0]
         audit["files_scanned"].append(iuclid_path.name)
@@ -111,6 +117,9 @@ def load_echa_local_sources(
             continue
         lname = candidate.name.lower()
         if "echa_iuclid" in lname or candidate.suffix.lower() not in {".csv", ".xlsx"}:
+            continue
+        if candidate.stat().st_size == 0:
+            audit["empty_files_skipped"].append(candidate.name)
             continue
         audit["echa_chem_aquatic_files_found"].append(candidate.name)
         audit["files_scanned"].append(candidate.name)

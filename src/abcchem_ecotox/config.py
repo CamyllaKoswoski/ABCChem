@@ -69,20 +69,24 @@ class LocalDataPaths:
     rules_dir: Path = REPO_ROOT / "rules"
 
 
-def _resolve_env_path(env_var: str, relative_to_repo: bool = False) -> Optional[Path]:
+def resolve_repo_path(raw_path: str | Path) -> Path:
+    """Resolve a path relative to `REPO_ROOT` when not already absolute."""
+    p = Path(raw_path).expanduser()
+    return p if p.is_absolute() else (REPO_ROOT / p)
+
+
+def _resolve_env_path(env_var: str) -> Optional[Path]:
     raw = os.environ.get(env_var, "").strip()
     if not raw:
         return None
-    p = Path(raw).expanduser()
-    if relative_to_repo and not p.is_absolute():
-        p = REPO_ROOT / p
+    p = resolve_repo_path(raw)
     return p if p.exists() else None
 
 
 def resolve_local_paths(dotenv_path: Optional[Path] = None) -> LocalDataPaths:
     """Resolve offline dataset directories from environment variables or `.env`."""
     load_dotenv_file(dotenv_path or (REPO_ROOT / ".env"))
-    rules_resolved = _resolve_env_path("RULES_DIR", relative_to_repo=True) or (REPO_ROOT / "rules")
+    rules_resolved = _resolve_env_path("RULES_DIR") or (REPO_ROOT / "rules")
     return LocalDataPaths(
         dsstox_dir=_resolve_env_path("DSSTOX_DUMP_DIR"),
         ecotox_dir=_resolve_env_path("ECOTOX_DATA_DIR"),

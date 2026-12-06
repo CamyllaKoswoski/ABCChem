@@ -6,7 +6,7 @@ import csv
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from .dsstox_loader import normalize_casrn
+from .dsstox_loader import extract_casrns
 
 
 def _parse_float(raw: str) -> Optional[float]:
@@ -32,7 +32,9 @@ def load_pubchem_local_cache(
     audit: Dict[str, Any] = {
         "source": "PubChem_Local_Offline_Cache",
         "files_loaded": [],
+        "empty_or_incomplete_files": [],
         "records_loaded": 0,
+        "dropped_rows": 0,
         "missing_fields_by_file": {},
     }
     csv_files: List[Path] = []
@@ -50,17 +52,24 @@ def load_pubchem_local_cache(
     expected_any = ["CID", "InChIKey", "MolecularWeight", "XLogP", "TPSA"]
 
     for csv_path in csv_files:
-        audit["files_loaded"].append(csv_path.name)
+        if csv_path.stat().st_size == 0:
+            audit["empty_or_incomplete_files"].append(csv_path.name)
+            continue
         with csv_path.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
             reader = csv.DictReader(fh)
             fieldnames = reader.fieldnames or []
+            if not fieldnames:
+                audit["empty_or_incomplete_files"].append(csv_path.name)
+                continue
+            audit["files_loaded"].append(csv_path.name)
             missing = [c for c in expected_any if c not in fieldnames]
             if missing:
                 audit["missing_fields_by_file"][csv_path.name] = missing
 
             for row in reader:
                 inchikey = (row.get("InChIKey") or "").strip() or None
-                query_cas = normalize_casrn(row.get("Query", ""))
+                cas_list = extract_casrns(row.get("Query", "") or row.get("CASRN", ""))
+                query_cas = cas_list[0] if cas_list else None
                 smiles = (
                     row.get("CanonicalSMILES")
                     or row.get("ConnectivitySMILES")
@@ -68,6 +77,9 @@ def load_pubchem_local_cache(
                     or row.get("IsomericSMILES")
                     or ""
                 ).strip() or None
+                if not inchikey and not cas_list and not smiles:
+                    audit["dropped_rows"] += 1
+                    continue
                 record = {
                     "pubchem_cid": (row.get("CID") or "").strip() or None,
                     "casrn": query_cas,
@@ -83,10 +95,10 @@ def load_pubchem_local_cache(
                 }
                 if inchikey:
                     by_key[inchikey] = record
-                if query_cas:
-                    by_key[query_cas] = record
+                for cas in cas_list:
+                    by_key[cas] = record
                 audit["records_loaded"] += 1
 
     audit["unique_lookup_keys"] = len(by_key)
-    audit["status"] = "ok"
+    audit["status"] = "ok" if audit["files_loaded"] else "only_empty_or_incomplete_files"
     return by_key, audit

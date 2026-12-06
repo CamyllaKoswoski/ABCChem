@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from .dsstox_loader import normalize_casrn
+from .dsstox_loader import extract_casrns, normalize_casrn, validate_smiles
 from .xlsx_reader import iter_xlsx_dicts, list_xlsx_sheets
 
 
@@ -201,30 +201,37 @@ def load_cts_gentrans_parents(
     by_key: Dict[str, Dict[str, Any]] = {}
     seen_files = set()
     files_scanned = 0
+    empty_files_skipped: List[str] = []
+    invalid_parent_smiles_files: List[str] = []
     zero_route_parents: List[str] = []
 
     for root in cts_dirs:
         if not root or not root.is_dir():
             continue
         for path in sorted(root.glob("gentrans_*.csv")):
-            if not path.is_file() or path.stat().st_size == 0:
+            if not path.is_file():
                 continue
             resolved = path.resolve()
             if resolved in seen_files:
                 continue
             seen_files.add(resolved)
+            if path.stat().st_size == 0:
+                empty_files_skipped.append(path.name)
+                continue
             files_scanned += 1
             with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
                 rows = list(csv.DictReader(fh))
             parent_rows = [r for r in rows if (r.get("genKey") or "").strip() == "molecule 1"]
             if not parent_rows:
+                empty_files_skipped.append(path.name)
                 continue
             prow = parent_rows[0]
             raw_smi = (prow.get("smiles") or prow.get("SMILES") or "").strip()
-            if not raw_smi:
+            is_valid_smi, canon_smi, _ = validate_smiles(raw_smi)
+            if not is_valid_smi or not canon_smi:
+                invalid_parent_smiles_files.append(path.name)
                 continue
-            canon_smi = _canonicalize_smiles_if_available(raw_smi)
-            ik = _inchikey_if_available(raw_smi)
+            ik = _inchikey_if_available(canon_smi)
             key = ik or canon_smi
             routes = sorted({(r.get("routes") or "").strip() for r in rows if (r.get("routes") or "").strip()})
             tp_count = sum(1 for r in rows if (r.get("genKey") or "").strip() != "molecule 1" and (r.get("smiles") or "").strip())
@@ -240,9 +247,7 @@ def load_cts_gentrans_parents(
                 mass_val = float(mass_raw) if mass_raw and mass_raw.lower() != "n/a" else None
             except ValueError:
                 mass_val = None
-            cas_tokens = [
-                c for c in (normalize_casrn(tok) for tok in (prow.get("cas") or "").split(",")) if c
-            ]
+            cas_tokens = extract_casrns(prow.get("cas") or "")
 
             if key not in by_key:
                 by_key[key] = {
@@ -281,6 +286,8 @@ def load_cts_gentrans_parents(
 
     audit = {
         "files_scanned": files_scanned,
+        "empty_files_skipped": sorted(empty_files_skipped),
+        "invalid_parent_smiles_files": sorted(invalid_parent_smiles_files),
         "unique_parent_compounds": len(parents),
         "parents_without_cts_products": sorted(zero_route_parents),
     }
