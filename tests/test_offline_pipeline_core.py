@@ -520,5 +520,95 @@ class TestEdgeCasesAndArtifactConsistency(unittest.TestCase):
                 self.assertEqual(len(gd["edges"]), 0)
 
 
+class TestNeuralTrainingAndApplicabilityDomain(unittest.TestCase):
+    def test_tanimoto_applicability_domain_classification(self) -> None:
+        from abcchem_ecotox.models.applicability_domain import TanimotoApplicabilityDomain
+
+        train_smiles = [
+            "CC(=O)Nc1ccc(O)cc1",
+            "CC(=O)Nc1ccc(OC)cc1",
+            "CC(=O)Nc1ccc(Cl)cc1",
+            "c1ccc(O)cc1",
+            "Cc1ccc(O)cc1",
+            "CCc1ccc(O)cc1",
+            "CCCc1ccc(O)cc1",
+            "Clc1ccc(O)cc1",
+            "Nc1ccc(O)cc1",
+            "COc1ccc(O)cc1",
+        ]
+        ad = TanimotoApplicabilityDomain().fit(train_smiles)
+
+        in_res = ad.assess("CC(=O)Nc1ccc(O)cc1")
+        self.assertEqual(in_res.ad_status, "IN_DOMAIN")
+        self.assertAlmostEqual(in_res.max_tanimoto, 1.0, places=4)
+
+        ood_res = ad.assess("FC(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(=O)O")
+        self.assertEqual(ood_res.ad_status, "OUT_OF_DOMAIN")
+        self.assertLess(ood_res.max_tanimoto, 0.25)
+
+        bad_res = ad.assess("NOT_A_VALID_SMILES")
+        self.assertEqual(bad_res.ad_status, "INVALID_STRUCTURE")
+
+    def test_dnn_and_gnn_visible_training_history(self) -> None:
+        from abcchem_ecotox.models.dnn.model import MolecularDNNRegressor
+        from abcchem_ecotox.models.featurizer import smiles_to_feature_vector, smiles_to_pyg_graph
+        from abcchem_ecotox.models.gnn.model import MolecularGNNRegressor
+
+        sample_smiles = [
+            ("CCO", 1.8),
+            ("CCCO", 2.1),
+            ("CCCCO", 2.5),
+            ("c1ccccc1", 3.5),
+            ("Cc1ccccc1", 3.8),
+            ("Clc1ccccc1", 4.1),
+            ("Oc1ccccc1", 3.7),
+            ("Nc1ccccc1", 4.2),
+            ("CC(=O)Nc1ccc(O)cc1", 4.1),
+            ("CN1C=NC2=C1C(=O)N(C)C(=O)N2C", 3.1),
+        ]
+        X = [smiles_to_feature_vector(s) for s, _ in sample_smiles]
+        y = [v for _, v in sample_smiles]
+
+        dnn = MolecularDNNRegressor(hidden_dims=(16, 8), epochs=3, seed=42).fit(
+            X[:8], y[:8], X_val=X[8:], y_val=y[8:], batch_size=4, verbose=False
+        )
+        self.assertEqual(len(dnn.training_history), 3)
+        self.assertIsNotNone(dnn.best_epoch)
+        self.assertIn("val_rmse", dnn.training_history[0])
+        means, stds = dnn.predict_mean_std(X[8:], mc_passes=4)
+        self.assertEqual(len(means), 2)
+        self.assertTrue(all(s > 0 for s in stds))
+
+        graphs = [smiles_to_pyg_graph(s, target=v) for s, v in sample_smiles]
+        gnn = MolecularGNNRegressor(hidden_dim=16, num_layers=2, epochs=3, seed=42).fit(
+            graphs[:8], val_graphs=graphs[8:], batch_size=4, verbose=False
+        )
+        self.assertEqual(len(gnn.training_history), 3)
+        self.assertIsNotNone(gnn.best_epoch)
+        self.assertIn("val_r2", gnn.training_history[0])
+        g_means, g_stds = gnn.predict_mean_std(graphs[8:], mc_passes=4)
+        self.assertEqual(len(g_means), 2)
+        self.assertTrue(all(s > 0 for s in g_stds))
+
+    def test_nn_training_predictability_report_integrity(self) -> None:
+        import json
+
+        rep_path = REPO_ROOT / "outputs" / "reports" / "nn_training_predictability_report.json"
+        self.assertTrue(rep_path.is_file())
+        rep = json.loads(rep_path.read_text(encoding="utf-8"))
+        ds = rep["benchmark"]["dataset_counts"]
+        self.assertEqual(ds["train_val_inchikey_overlap"], 0)
+        self.assertEqual(ds["train_test_inchikey_overlap"], 0)
+        self.assertEqual(ds["val_test_inchikey_overlap"], 0)
+        self.assertEqual(len(rep["training_histories"]["gnn"]), 80)
+        self.assertEqual(len(rep["training_histories"]["dnn"]), 80)
+        self.assertGreater(rep["benchmark"]["individual_models"]["gnn"]["test_metrics"]["r2"], 0.50)
+        self.assertIn("IN_DOMAIN", rep["benchmark"]["committee"]["test_metrics_by_ad"])
+        coh = {c["label"]: c for c in rep["cohort_predictability"]}
+        self.assertIn("Bisphenol A", coh)
+        self.assertFalse(coh["Bisphenol A"]["has_transformation_products"])
+        self.assertEqual(coh["Bisphenol A"]["n_edges"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

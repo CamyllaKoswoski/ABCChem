@@ -4,7 +4,38 @@ Pipeline computacional modular para modelagem de cascatas de degradação ambien
 
 > Trabalho submetido à **ABCChem 2026**: *"Risk inference in dynamic chemical systems: computational modeling of environmental transformations and emerging ecotoxicity"*.
 >
+> **Branch isolada (`feat/nn-training-predictability`):** esta branch estende a linha de base congelada em `main` (tag `v1-baseline`) com treinamento visível por época para **GNN (`GINEConv`)** e **DNN (`PyTorch`)**, divisão livre de vazamento por `InChIKey` (`0` sobreposição treino/validação/teste), **Domínio de Aplicabilidade (AD) quantitativo por Tanimoto** e modo de inferência/previsibilidade em compostos e produtos de transformação.
+>
 > **Painel HTML Interativo Autocontido (sem precisar de Python/Streamlit):** [`docs/interactive_dashboard.html`](docs/interactive_dashboard.html) — basta baixar/clonar o repositório e abrir o arquivo diretamente em qualquer navegador moderno (100% offline, com gráficos SVG interativos, estruturas 2D RDKit e filtro por coorte `Todas` / `Piloto CompTox` / `Expansão CTS`).
+
+---
+
+## Diferenças desta Branch (`feat/nn-training-predictability`) vs. `main` (`v1-baseline`)
+
+| Aspecto | `main` (`v1-baseline`) | `feat/nn-training-predictability` |
+| :--- | :--- | :--- |
+| **GNN (PyTorch Geometric)** | `GCNConv` baseline (7 features atômicas, sem atributos de ligação, $R^2 = 0,248$) | **`GINEConv` residual + `LayerNorm`** (19 features atômicas + 6 de ligação + readout físico-químico global + normalização de alvo + `AdamW` + `ReduceLROnPlateau`), alcançando **$R^2 = 0,561$ ($\text{RMSE} = 1,128$)** |
+| **Visibilidade do Treinamento** | Loop silencioso de 50 épocas sem histórico salvo | Logs visíveis por época (`train_rmse`, `val_rmse`, `val_r2`, `lr`), restauração do melhor checkpoint (`best_epoch`) e histórico completo em [`outputs/reports/nn_training_predictability_report.json`](outputs/reports/nn_training_predictability_report.json) |
+| **Divisão Sem Vazamento** | `train_test_split` aleatório | **`GroupShuffleSplit` por `InChIKey`** (`0` sobreposição entre treino, validação e teste) |
+| **Previsibilidade & Domínio de Aplicabilidade (AD)** | Sem avaliação quantitativa de AD por molécula | [`TanimotoApplicabilityDomain`](src/abcchem_ecotox/models/applicability_domain.py) ajustado estritamente no treino (`IN_DOMAIN`, `BORDERLINE`, `OUT_OF_DOMAIN`) + consulta CLI [`scripts/train_nn_predictability.py`](scripts/train_nn_predictability.py) |
+
+### Diagnósticos de Treinamento Neural e Previsibilidade por Domínio de Aplicabilidade
+
+![Convergência de Treinamento GNN e DNN](docs/figures/nn_training_convergence.png)
+
+*Curvas reais de convergência por época no conjunto de treino ($n = 1.178$) e validação ($n = 165$) sem vazamento por `InChIKey`, sobre os `1.681` compostos válidos de *Daphnia magna* 48 h (ECOTOX). **(a)** DNN (`PyTorch + LayerNorm/SiLU`, `best_epoch = 3`). **(b)** GNN (`PyTorch Geometric GINEConv`, `best_epoch = 38`, $R^2_{\text{test}} = 0,561$, superando Random Forest $0,548$ e LightGBM $0,531$ como modelo individual). **(c)** Comparativo held-out ($n_{\text{test}} = 338$) destacando o **Comitê Bayesiano Calibrado** como melhor acurácia geral ($\text{RMSE} = 1,105$, $\text{MAE} = 0,807$, $R^2 = 0,579$, $\text{PICP}_{95\%} = 0,929$).*
+
+![Previsibilidade Held-Out e Domínio de Aplicabilidade](docs/figures/nn_predictability_and_ad.png)
+
+*Avaliação de previsibilidade com quantificação bayesiana de incerteza estratificada por **Domínio de Aplicabilidade (AD)**. **(a)** Predito vs. observado ($\pm 1\sigma$) no teste held-out ($n = 338$), colorido por classe de AD. **(b)** Desempenho estratificado por AD: dentro do domínio (`IN_DOMAIN`, $n = 228$, Tanimoto $\ge 0,40$) o erro cai para **$\text{RMSE} = 1,009$ ($R^2 = 0,665$, $\text{PICP} = 0,939$)**; em `BORDERLINE` ($n = 82$) $\text{RMSE} = 1,293$ ($R^2 = 0,415$); fora do domínio (`OUT_OF_DOMAIN`, $n = 28$, Tanimoto $< 0,25$) os intervalos bayesianos ampliam automaticamente ($\text{MPIW} = 4,974$) preservando cobertura ($\text{PICP} = 0,964$). Na coorte ampliada (326 nós avaliados entre precursores e metabólitos), `79,8%` estão em `IN_DOMAIN`, `17,8%` em `BORDERLINE` e `2,5%` em `OUT_OF_DOMAIN`, todos sinalizados explicitamente junto a compostos sem produtos de transformação (`Bisphenol A`).*
+
+### Execução do Treinamento Visível e Modo de Previsibilidade
+
+```bash
+python scripts/train_nn_predictability.py --log-every 10
+python scripts/train_nn_predictability.py --predict-smiles "CN1C=NC2=C1C(=O)N(C)C(=O)N2C" --predict-smiles "CC(C)(C1=CC=C(O)C=C1)C1=CC=C(O)C=C1"
+python scripts/export_nn_diagnostics.py
+```
 
 ---
 

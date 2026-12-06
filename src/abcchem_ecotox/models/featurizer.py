@@ -67,8 +67,11 @@ def smiles_to_feature_vector(
     return [desc[k] for k in DESCRIPTOR_NAMES] + [float(b) for b in fp]
 
 
+_ATOM_SYMBOLS = (6, 7, 8, 9, 15, 16, 17, 35, 53)
+
+
 def smiles_to_pyg_graph(smiles: str, target: Optional[float] = None):
-    """Convert SMILES to a PyTorch Geometric `Data` graph with atomic & bond features."""
+    """Convert SMILES to a PyTorch Geometric `Data` graph with rich atomic, bond, and global features."""
     import torch
     from rdkit import Chem
     from torch_geometric.data import Data
@@ -76,15 +79,25 @@ def smiles_to_pyg_graph(smiles: str, target: Optional[float] = None):
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
+    desc = compute_rdkit_descriptors(smiles)
+    if desc is None:
+        return None
 
     atom_feats: List[List[float]] = []
     for atom in mol.GetAtoms():
+        anum = atom.GetAtomicNum()
+        sym_oh = [1.0 if anum == z else 0.0 for z in _ATOM_SYMBOLS]
+        sym_oh.append(1.0 if anum not in _ATOM_SYMBOLS else 0.0)
+        hyb = atom.GetHybridization()
         atom_feats.append(
-            [
-                float(atom.GetAtomicNum()),
-                float(atom.GetTotalDegree()),
+            sym_oh
+            + [
+                float(atom.GetTotalDegree()) / 6.0,
                 float(atom.GetFormalCharge()),
-                float(atom.GetTotalNumHs()),
+                float(atom.GetTotalNumHs()) / 4.0,
+                1.0 if hyb == Chem.rdchem.HybridizationType.SP else 0.0,
+                1.0 if hyb == Chem.rdchem.HybridizationType.SP2 else 0.0,
+                1.0 if hyb == Chem.rdchem.HybridizationType.SP3 else 0.0,
                 float(atom.GetIsAromatic()),
                 float(atom.IsInRing()),
                 float(atom.GetMass()) / 100.0,
@@ -95,8 +108,13 @@ def smiles_to_pyg_graph(smiles: str, target: Optional[float] = None):
     edge_attrs: List[List[float]] = []
     for bond in mol.GetBonds():
         u, v = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()
+        bt = bond.GetBondTypeAsDouble()
+        is_arom = float(bond.GetIsAromatic())
         bfeat = [
-            float(bond.GetBondTypeAsDouble()),
+            1.0 if (bt == 1.0 and not is_arom) else 0.0,
+            1.0 if (bt == 2.0 and not is_arom) else 0.0,
+            1.0 if bt == 3.0 else 0.0,
+            is_arom,
             float(bond.GetIsConjugated()),
             float(bond.IsInRing()),
         ]
@@ -109,9 +127,22 @@ def smiles_to_pyg_graph(smiles: str, target: Optional[float] = None):
         edge_attr = torch.tensor(edge_attrs, dtype=torch.float32)
     else:
         edge_index = torch.zeros((2, 0), dtype=torch.long)
-        edge_attr = torch.zeros((0, 3), dtype=torch.float32)
+        edge_attr = torch.zeros((0, 6), dtype=torch.float32)
 
-    data = Data(x=x, edge_index=edge_index, edge_attr=edge_attr)
+    global_vec = [
+        desc["mw"] / 500.0,
+        desc["logp"] / 10.0,
+        desc["tpsa"] / 200.0,
+        desc["hbd"] / 10.0,
+        desc["hba"] / 15.0,
+        desc["rotatable_bonds"] / 15.0,
+        desc["ring_count"] / 8.0,
+        desc["aromatic_rings"] / 6.0,
+        desc["heavy_atoms"] / 50.0,
+        desc["fraction_csp3"],
+    ]
+    u_tensor = torch.tensor([global_vec], dtype=torch.float32)
+    data = Data(x=x, edge_index=edge_index, edge_attr=edge_attr, u=u_tensor)
     if target is not None:
         data.y = torch.tensor([float(target)], dtype=torch.float32)
     return data

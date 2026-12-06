@@ -69,17 +69,19 @@ qsar_modeling:
   models:
     gnn:
       enabled: true
-      hidden_dim: 64
+      hidden_dim: 96
       num_layers: 3
       dropout: 0.2
-      epochs: 50
+      epochs: 80
       learning_rate: 0.001
+      weight_decay: 0.0001
     dnn:
       enabled: true
       hidden_dims: [128, 64]
-      dropout: 0.2
-      epochs: 50
+      dropout: 0.25
+      epochs: 80
       learning_rate: 0.001
+      weight_decay: 0.001
     random_forest:
       enabled: true
       n_estimators: 200
