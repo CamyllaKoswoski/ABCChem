@@ -1,0 +1,461 @@
+{
+  "schema_version": "1.0.0",
+  "cycles": [
+    {
+      "cycle_id": 1,
+      "timestamp_utc": "2026-12-06T19:18:42.175498+00:00",
+      "seed": 42,
+      "epochs": 80,
+      "target_batch_size": 39,
+      "qsar_merge_audit": {
+        "existing_qsar_rows": 1698,
+        "new_qsar_rows_added": 0,
+        "accumulated_qsar_rows": 1698,
+        "added_compounds": [],
+        "already_present_deduplicated": [
+          "Imidacloprid",
+          "Thiamethoxam",
+          "Clothianidin",
+          "Acetamiprid",
+          "Fipronil",
+          "Glyphosate",
+          "Pendimethalin",
+          "Trifluralin",
+          "Terbuthylazine",
+          "Ametryn",
+          "Prometryn",
+          "MCPA",
+          "Tebuconazole",
+          "Propiconazole",
+          "Azoxystrobin",
+          "Captan",
+          "Endosulfan",
+          "Erythromycin",
+          "Amoxicillin",
+          "Tetracycline",
+          "Norfloxacin",
+          "Metoprolol",
+          "Propranolol",
+          "Atenolol",
+          "Gemfibrozil",
+          "Bezafibrate",
+          "4-tert-Octylphenol",
+          "Dibutyl phthalate",
+          "Di(2-ethylhexyl) phthalate",
+          "1H-Benzotriazole",
+          "5-Methyl-1H-benzotriazole"
+        ],
+        "skipped_no_ecotox": [
+          "Bentazone",
+          "Azithromycin",
+          "Clarithromycin",
+          "Ofloxacin",
+          "Lorazepam",
+          "Bisphenol S",
+          "Bisphenol F",
+          "4-Nonylphenol"
+        ],
+        "skipped_invalid_smiles": [],
+        "validated_qsar_compounds_for_training": 1681,
+        "dropped_invalid_or_markush_smiles": 17
+      },
+      "cohort_merge_audit": {
+        "existing_cohort_count": 27,
+        "new_cohort_compounds_added": 39,
+        "already_in_cohort_deduplicated": [],
+        "rejected_invalid_or_unresolved": [],
+        "total_cohort_count": 66
+      },
+      "before": {
+        "dataset_counts": {
+          "input_rows": 1681,
+          "dropped_invalid_smiles": 0,
+          "train_size": 1178,
+          "val_size": 165,
+          "test_size": 338,
+          "train_val_inchikey_overlap": 0,
+          "train_test_inchikey_overlap": 0,
+          "val_test_inchikey_overlap": 0
+        },
+        "committee": {
+          "rmse": 1.1051,
+          "mae": 0.807,
+          "r2": 0.5786,
+          "picp": 0.929,
+          "mpiw": 4.4112,
+          "calibration_scale": 2.1598,
+          "n_test": 338
+        },
+        "individual_models": {
+          "random_forest": {
+            "rmse": 1.145,
+            "mae": 0.8615,
+            "r2": 0.5476,
+            "picp": 0.932,
+            "mpiw": 4.2395
+          },
+          "gradient_boosting": {
+            "rmse": 1.1653,
+            "mae": 0.867,
+            "r2": 0.5314,
+            "picp": 0.5562,
+            "mpiw": 1.5042
+          },
+          "dnn": {
+            "rmse": 1.3248,
+            "mae": 0.9712,
+            "r2": 0.3943,
+            "picp": 0.5355,
+            "mpiw": 1.6165
+          },
+          "gnn": {
+            "rmse": 1.1284,
+            "mae": 0.8443,
+            "r2": 0.5606,
+            "picp": 0.3935,
+            "mpiw": 1.0431
+          },
+          "bayesian_ridge_meta": {
+            "rmse": 1.1139,
+            "mae": 0.8253,
+            "r2": 0.5718,
+            "picp": 0.8964,
+            "mpiw": 3.7355
+          }
+        }
+      },
+      "after": {
+        "dataset_counts": {
+          "input_rows": 1681,
+          "dropped_invalid_smiles": 0,
+          "train_size": 1178,
+          "val_size": 165,
+          "test_size": 338,
+          "train_val_inchikey_overlap": 0,
+          "train_test_inchikey_overlap": 0,
+          "val_test_inchikey_overlap": 0
+        },
+        "committee": {
+          "rmse": 1.1093,
+          "mae": 0.7965,
+          "r2": 0.5754,
+          "picp": 0.929,
+          "mpiw": 4.3608,
+          "calibration_scale": 2.0639,
+          "n_test": 338
+        },
+        "individual_models": {
+          "random_forest": {
+            "rmse": 1.145,
+            "mae": 0.8615,
+            "r2": 0.5476,
+            "picp": 0.932,
+            "mpiw": 4.2395
+          },
+          "gradient_boosting": {
+            "rmse": 1.1653,
+            "mae": 0.867,
+            "r2": 0.5314,
+            "picp": 0.5562,
+            "mpiw": 1.5042
+          },
+          "dnn": {
+            "rmse": 1.3248,
+            "mae": 0.9712,
+            "r2": 0.3943,
+            "picp": 0.5355,
+            "mpiw": 1.6165
+          },
+          "gnn": {
+            "rmse": 1.1532,
+            "mae": 0.84,
+            "r2": 0.5411,
+            "picp": 0.4408,
+            "mpiw": 1.1102
+          },
+          "bayesian_ridge_meta": {
+            "rmse": 1.1144,
+            "mae": 0.8115,
+            "r2": 0.5714,
+            "picp": 0.8935,
+            "mpiw": 3.6789
+          }
+        }
+      },
+      "delta": {
+        "committee": {
+          "rmse": 0.0042,
+          "mae": -0.0105,
+          "r2": -0.0032,
+          "picp": 0.0,
+          "mpiw": -0.0504
+        },
+        "individual_models": {
+          "bayesian_ridge_meta": {
+            "rmse": 0.0005,
+            "mae": -0.0138,
+            "r2": -0.0004,
+            "picp": -0.0029,
+            "mpiw": -0.0566
+          },
+          "dnn": {
+            "rmse": 0.0,
+            "mae": 0.0,
+            "r2": 0.0,
+            "picp": 0.0,
+            "mpiw": 0.0
+          },
+          "gnn": {
+            "rmse": 0.0248,
+            "mae": -0.0043,
+            "r2": -0.0195,
+            "picp": 0.0473,
+            "mpiw": 0.0671
+          },
+          "gradient_boosting": {
+            "rmse": 0.0,
+            "mae": 0.0,
+            "r2": 0.0,
+            "picp": 0.0,
+            "mpiw": 0.0
+          },
+          "random_forest": {
+            "rmse": 0.0,
+            "mae": 0.0,
+            "r2": 0.0,
+            "picp": 0.0,
+            "mpiw": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "latest": {
+    "cycle_id": 1,
+    "timestamp_utc": "2026-12-06T19:18:42.175498+00:00",
+    "seed": 42,
+    "epochs": 80,
+    "target_batch_size": 39,
+    "qsar_merge_audit": {
+      "existing_qsar_rows": 1698,
+      "new_qsar_rows_added": 0,
+      "accumulated_qsar_rows": 1698,
+      "added_compounds": [],
+      "already_present_deduplicated": [
+        "Imidacloprid",
+        "Thiamethoxam",
+        "Clothianidin",
+        "Acetamiprid",
+        "Fipronil",
+        "Glyphosate",
+        "Pendimethalin",
+        "Trifluralin",
+        "Terbuthylazine",
+        "Ametryn",
+        "Prometryn",
+        "MCPA",
+        "Tebuconazole",
+        "Propiconazole",
+        "Azoxystrobin",
+        "Captan",
+        "Endosulfan",
+        "Erythromycin",
+        "Amoxicillin",
+        "Tetracycline",
+        "Norfloxacin",
+        "Metoprolol",
+        "Propranolol",
+        "Atenolol",
+        "Gemfibrozil",
+        "Bezafibrate",
+        "4-tert-Octylphenol",
+        "Dibutyl phthalate",
+        "Di(2-ethylhexyl) phthalate",
+        "1H-Benzotriazole",
+        "5-Methyl-1H-benzotriazole"
+      ],
+      "skipped_no_ecotox": [
+        "Bentazone",
+        "Azithromycin",
+        "Clarithromycin",
+        "Ofloxacin",
+        "Lorazepam",
+        "Bisphenol S",
+        "Bisphenol F",
+        "4-Nonylphenol"
+      ],
+      "skipped_invalid_smiles": [],
+      "validated_qsar_compounds_for_training": 1681,
+      "dropped_invalid_or_markush_smiles": 17
+    },
+    "cohort_merge_audit": {
+      "existing_cohort_count": 27,
+      "new_cohort_compounds_added": 39,
+      "already_in_cohort_deduplicated": [],
+      "rejected_invalid_or_unresolved": [],
+      "total_cohort_count": 66
+    },
+    "before": {
+      "dataset_counts": {
+        "input_rows": 1681,
+        "dropped_invalid_smiles": 0,
+        "train_size": 1178,
+        "val_size": 165,
+        "test_size": 338,
+        "train_val_inchikey_overlap": 0,
+        "train_test_inchikey_overlap": 0,
+        "val_test_inchikey_overlap": 0
+      },
+      "committee": {
+        "rmse": 1.1051,
+        "mae": 0.807,
+        "r2": 0.5786,
+        "picp": 0.929,
+        "mpiw": 4.4112,
+        "calibration_scale": 2.1598,
+        "n_test": 338
+      },
+      "individual_models": {
+        "random_forest": {
+          "rmse": 1.145,
+          "mae": 0.8615,
+          "r2": 0.5476,
+          "picp": 0.932,
+          "mpiw": 4.2395
+        },
+        "gradient_boosting": {
+          "rmse": 1.1653,
+          "mae": 0.867,
+          "r2": 0.5314,
+          "picp": 0.5562,
+          "mpiw": 1.5042
+        },
+        "dnn": {
+          "rmse": 1.3248,
+          "mae": 0.9712,
+          "r2": 0.3943,
+          "picp": 0.5355,
+          "mpiw": 1.6165
+        },
+        "gnn": {
+          "rmse": 1.1284,
+          "mae": 0.8443,
+          "r2": 0.5606,
+          "picp": 0.3935,
+          "mpiw": 1.0431
+        },
+        "bayesian_ridge_meta": {
+          "rmse": 1.1139,
+          "mae": 0.8253,
+          "r2": 0.5718,
+          "picp": 0.8964,
+          "mpiw": 3.7355
+        }
+      }
+    },
+    "after": {
+      "dataset_counts": {
+        "input_rows": 1681,
+        "dropped_invalid_smiles": 0,
+        "train_size": 1178,
+        "val_size": 165,
+        "test_size": 338,
+        "train_val_inchikey_overlap": 0,
+        "train_test_inchikey_overlap": 0,
+        "val_test_inchikey_overlap": 0
+      },
+      "committee": {
+        "rmse": 1.1093,
+        "mae": 0.7965,
+        "r2": 0.5754,
+        "picp": 0.929,
+        "mpiw": 4.3608,
+        "calibration_scale": 2.0639,
+        "n_test": 338
+      },
+      "individual_models": {
+        "random_forest": {
+          "rmse": 1.145,
+          "mae": 0.8615,
+          "r2": 0.5476,
+          "picp": 0.932,
+          "mpiw": 4.2395
+        },
+        "gradient_boosting": {
+          "rmse": 1.1653,
+          "mae": 0.867,
+          "r2": 0.5314,
+          "picp": 0.5562,
+          "mpiw": 1.5042
+        },
+        "dnn": {
+          "rmse": 1.3248,
+          "mae": 0.9712,
+          "r2": 0.3943,
+          "picp": 0.5355,
+          "mpiw": 1.6165
+        },
+        "gnn": {
+          "rmse": 1.1532,
+          "mae": 0.84,
+          "r2": 0.5411,
+          "picp": 0.4408,
+          "mpiw": 1.1102
+        },
+        "bayesian_ridge_meta": {
+          "rmse": 1.1144,
+          "mae": 0.8115,
+          "r2": 0.5714,
+          "picp": 0.8935,
+          "mpiw": 3.6789
+        }
+      }
+    },
+    "delta": {
+      "committee": {
+        "rmse": 0.0042,
+        "mae": -0.0105,
+        "r2": -0.0032,
+        "picp": 0.0,
+        "mpiw": -0.0504
+      },
+      "individual_models": {
+        "bayesian_ridge_meta": {
+          "rmse": 0.0005,
+          "mae": -0.0138,
+          "r2": -0.0004,
+          "picp": -0.0029,
+          "mpiw": -0.0566
+        },
+        "dnn": {
+          "rmse": 0.0,
+          "mae": 0.0,
+          "r2": 0.0,
+          "picp": 0.0,
+          "mpiw": 0.0
+        },
+        "gnn": {
+          "rmse": 0.0248,
+          "mae": -0.0043,
+          "r2": -0.0195,
+          "picp": 0.0473,
+          "mpiw": 0.0671
+        },
+        "gradient_boosting": {
+          "rmse": 0.0,
+          "mae": 0.0,
+          "r2": 0.0,
+          "picp": 0.0,
+          "mpiw": 0.0
+        },
+        "random_forest": {
+          "rmse": 0.0,
+          "mae": 0.0,
+          "r2": 0.0,
+          "picp": 0.0,
+          "mpiw": 0.0
+        }
+      }
+    }
+  }
+}

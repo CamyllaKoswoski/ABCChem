@@ -12,6 +12,7 @@
 
 data/raw/
 data/interim/
+data/cache/
 data/processed/*
 !data/processed/pilot_compounds.json
 

@@ -246,6 +246,67 @@ def lookup_dsstox_by_inchikey(
     return resolved, audit
 
 
+def lookup_dsstox_by_name(
+    dsstox_dir: Path,
+    target_names: Iterable[str],
+) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Any]]:
+    """Stream `DSSToxCCDdump.csv` offline and resolve compounds by case-insensitive preferred name."""
+    norm_to_orig: Dict[str, str] = {}
+    for name in target_names:
+        cleaned = (name or "").strip()
+        if cleaned:
+            norm_to_orig[cleaned.lower()] = cleaned
+    audit: Dict[str, Any] = {
+        "source": "US_EPA_DSSTox_Name_Lookup",
+        "file_used": None,
+        "requested_unique_names": len(norm_to_orig),
+        "matched_unique_names": 0,
+    }
+    dump_csv = _find_dsstox_dump_csv(dsstox_dir)
+    if dump_csv is None or not norm_to_orig:
+        audit["status"] = "missing_dump_file" if dump_csv is None else "no_targets"
+        return {}, audit
+
+    audit["file_used"] = dump_csv.name
+    matched: Dict[str, Dict[str, Any]] = {}
+
+    with dump_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = reader.fieldnames or []
+        if "PREFERRED_NAME" not in fieldnames:
+            audit["status"] = "missing_preferred_name_column"
+            return {}, audit
+
+        for row in reader:
+            pref = (row.get("PREFERRED_NAME") or "").strip()
+            if not pref:
+                continue
+            key = pref.lower()
+            if key not in norm_to_orig or norm_to_orig[key] in matched:
+                continue
+            avg_mass_raw = (row.get("AVERAGE_MASS") or "").strip()
+            try:
+                avg_mass = float(avg_mass_raw) if avg_mass_raw else None
+            except ValueError:
+                avg_mass = None
+            matched[norm_to_orig[key]] = {
+                "dtxsid": (row.get("DTXSID") or "").strip() or None,
+                "preferred_name": pref,
+                "casrn": normalize_casrn(row.get("CASRN", "")),
+                "inchikey": (row.get("INCHIKEY") or "").strip() or None,
+                "smiles": (row.get("SMILES") or "").strip() or None,
+                "qsar_ready_smiles": (row.get("QSAR_READY_SMILES") or "").strip() or None,
+                "average_mass": avg_mass,
+            }
+            if len(matched) == len(norm_to_orig):
+                break
+
+    audit["matched_unique_names"] = len(matched)
+    audit["unmatched_unique_names"] = len(norm_to_orig) - len(matched)
+    audit["status"] = "ok"
+    return matched, audit
+
+
 def _parse_optional_float(raw: str) -> Optional[float]:
     text = (raw or "").strip()
     if not text or text in {"-", "N/A", "NA", "null", "None"}:

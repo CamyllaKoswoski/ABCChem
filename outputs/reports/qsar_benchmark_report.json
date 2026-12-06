@@ -1,85 +1,107 @@
 {
   "dataset_counts": {
-    "input_rows": 1698,
-    "dropped_invalid_smiles": 2,
-    "train_size": 1186,
-    "val_size": 170,
-    "test_size": 340
+    "input_rows": 1681,
+    "dropped_invalid_smiles": 0,
+    "train_size": 1178,
+    "val_size": 165,
+    "test_size": 338,
+    "train_val_inchikey_overlap": 0,
+    "train_test_inchikey_overlap": 0,
+    "val_test_inchikey_overlap": 0
+  },
+  "applicability_domain_config": {
+    "train_reference_count": 1178,
+    "in_domain_tanimoto_threshold": 0.4,
+    "borderline_tanimoto_threshold": 0.25,
+    "mw_p01_p99": [
+      45.81,
+      721.6
+    ],
+    "logp_p01_p99": [
+      -8.137,
+      8.638
+    ]
   },
   "individual_models": {
     "random_forest": {
       "status": "trained",
       "test_metrics": {
-        "rmse": 1.1463729419718265,
-        "mae": 0.7865780945060028,
-        "r2": 0.5911862681787659,
-        "n_samples": 340.0
+        "rmse": 1.1450219610964494,
+        "mae": 0.8614587183477848,
+        "r2": 0.5475736785233893,
+        "n_samples": 338.0
       },
       "test_uq_metrics": {
         "credible_interval": 0.95,
-        "picp": 0.9558823529411765,
-        "mpiw": 4.161637034778013,
-        "gaussian_nll": 1.5172989635302674
+        "picp": 0.9319526627218935,
+        "mpiw": 4.239507683058731,
+        "gaussian_nll": 1.5053913277723185
       }
     },
     "gradient_boosting": {
       "status": "trained",
       "test_metrics": {
-        "rmse": 1.1305923639694428,
-        "mae": 0.7828029484242892,
-        "r2": 0.6023639808355331,
-        "n_samples": 340.0
+        "rmse": 1.1652752721070723,
+        "mae": 0.867045116195804,
+        "r2": 0.5314269657207542,
+        "n_samples": 338.0
       },
       "test_uq_metrics": {
         "credible_interval": 0.95,
-        "picp": 0.5529411764705883,
-        "mpiw": 1.42704320839563,
-        "gaussian_nll": 10.371198806017132
+        "picp": 0.5562130177514792,
+        "mpiw": 1.5042271589631913,
+        "gaussian_nll": 7.830081306410209
       }
     },
     "dnn": {
       "status": "trained",
       "test_metrics": {
-        "rmse": 1.1762554440013124,
-        "mae": 0.8439417057867776,
-        "r2": 0.5695953899194117,
-        "n_samples": 340.0
+        "rmse": 1.3248188528245388,
+        "mae": 0.9711847714089821,
+        "r2": 0.39433395018336215,
+        "n_samples": 338.0
       },
       "test_uq_metrics": {
         "credible_interval": 0.95,
-        "picp": 0.6617647058823529,
-        "mpiw": 1.9106691996141054,
-        "gaussian_nll": 3.3576969513646464
-      }
+        "picp": 0.5355029585798816,
+        "mpiw": 1.6165143894515872,
+        "gaussian_nll": 5.039848735206933
+      },
+      "best_epoch": 3,
+      "best_val_rmse": 1.22902,
+      "epochs_configured": 80
     },
     "gnn": {
       "status": "trained",
       "test_metrics": {
-        "rmse": 1.554939178356093,
-        "mae": 1.1727259250677227,
-        "r2": 0.24785697240826832,
-        "n_samples": 340.0
+        "rmse": 1.1531743099803593,
+        "mae": 0.8399673238945177,
+        "r2": 0.5411083573522144,
+        "n_samples": 338.0
       },
       "test_uq_metrics": {
         "credible_interval": 0.95,
-        "picp": 0.5205882352941177,
-        "mpiw": 1.9009501024497706,
-        "gaussian_nll": 5.6849751045324055
-      }
+        "picp": 0.4408284023668639,
+        "mpiw": 1.1102467283659117,
+        "gaussian_nll": 8.587149852165574
+      },
+      "best_epoch": 46,
+      "best_val_rmse": 1.07018,
+      "epochs_configured": 80
     },
     "bayesian_ridge_meta": {
       "status": "trained",
       "test_metrics": {
-        "rmse": 1.110453173598917,
-        "mae": 0.7729925696755456,
-        "r2": 0.6164039550473686,
-        "n_samples": 340.0
+        "rmse": 1.1144271215400754,
+        "mae": 0.8115098899898802,
+        "r2": 0.5714282143200748,
+        "n_samples": 338.0
       },
       "test_uq_metrics": {
         "credible_interval": 0.95,
-        "picp": 0.9735294117647059,
-        "mpiw": 5.049198504163321,
-        "gaussian_nll": 1.5418661014056958
+        "picp": 0.893491124260355,
+        "mpiw": 3.6789283429279904,
+        "gaussian_nll": 1.5560871949596489
       }
     }
   },
@@ -91,18 +113,65 @@
       "gradient_boosting",
       "random_forest"
     ],
-    "calibration_scale": 2.321490962874667,
+    "calibration_scale": 2.063936293242957,
     "test_metrics": {
-      "rmse": 1.1439476820562495,
-      "mae": 0.8062699077722408,
-      "r2": 0.5929142063327032,
-      "n_samples": 340.0
+      "rmse": 1.1092557402417793,
+      "mae": 0.7964873857364567,
+      "r2": 0.5753964699428809,
+      "n_samples": 338.0
     },
     "test_uq_metrics": {
       "credible_interval": 0.95,
-      "picp": 0.9794117647058823,
-      "mpiw": 6.069827243893749,
-      "gaussian_nll": 1.711932865403436
+      "picp": 0.9289940828402367,
+      "mpiw": 4.3607541326141455,
+      "gaussian_nll": 1.4814344715826557
+    },
+    "test_metrics_by_ad": {
+      "IN_DOMAIN": {
+        "count": 228,
+        "regression": {
+          "rmse": 1.0040076917402976,
+          "mae": 0.7231230571410002,
+          "r2": 0.6684690891010505,
+          "n_samples": 228.0
+        },
+        "uq": {
+          "credible_interval": 0.95,
+          "picp": 0.9385964912280702,
+          "mpiw": 4.217377417143538,
+          "gaussian_nll": 1.3669487444907256
+        }
+      },
+      "BORDERLINE": {
+        "count": 82,
+        "regression": {
+          "rmse": 1.3007917119212857,
+          "mae": 0.9354510582775699,
+          "r2": 0.40791034384269875,
+          "n_samples": 82.0
+        },
+        "uq": {
+          "credible_interval": 0.95,
+          "picp": 0.8902439024390244,
+          "mpiw": 4.5362145758648476,
+          "gaussian_nll": 1.7819208181573911
+        }
+      },
+      "OUT_OF_DOMAIN": {
+        "count": 28,
+        "regression": {
+          "rmse": 1.2998833823655387,
+          "mae": 0.9869175918576282,
+          "r2": -0.1851837614634928,
+          "n_samples": 28.0
+        },
+        "uq": {
+          "credible_interval": 0.95,
+          "picp": 0.9642857142857143,
+          "mpiw": 5.0144018033548985,
+          "gaussian_nll": 1.5336796629337905
+        }
+      }
     }
   }
 }

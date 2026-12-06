@@ -1,0 +1,49 @@
+{
+  "parent_name": "Glyphosate",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 1,
+    "total_edges": 0,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "Glyphosate",
+      "smiles": "O=C(O)CNCP(=O)(O)O",
+      "inchikey": "XDDAORKBJWWYJS-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 169.073,
+      "logp": -1.2042000000000002,
+      "tpsa": 106.86000000000001,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 49.169974628630385,
+      "plc50_pred": 3.536374274569949,
+      "ci_low": 1.7499597192545995,
+      "ci_high": 5.322788829885298,
+      "uncertainty_std": 0.9114527385785399,
+      "lc50_ci_low_mg_L": 0.8040543926466873,
+      "lc50_ci_high_mg_L": 3006.8692206529863,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "MODERATE"
+    }
+  ],
+  "edges": []
+}

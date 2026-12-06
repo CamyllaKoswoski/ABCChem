@@ -1,0 +1,49 @@
+{
+  "parent_name": "4-tert-Octylphenol",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 1,
+    "total_edges": 0,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "4-tert-Octylphenol",
+      "smiles": "CC(C)(C)CC(C)(C)c1ccc(O)cc1",
+      "inchikey": "ISAVYTVYFVQUDY-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 206.329,
+      "logp": 4.106000000000003,
+      "tpsa": 20.23,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 0.8602329751656919,
+      "plc50_pred": 5.379944187044594,
+      "ci_low": 3.797279324264027,
+      "ci_high": 6.962609049825161,
+      "uncertainty_std": 0.8074969044230237,
+      "lc50_ci_low_mg_L": 0.022488020240729985,
+      "lc50_ci_high_mg_L": 32.90644368160692,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "CRITICAL"
+    }
+  ],
+  "edges": []
+}

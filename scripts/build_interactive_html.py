@@ -79,11 +79,13 @@ def collect_dashboard_payload(
     reports_dir: Path = REPORTS_DIR,
     pilots_path: Path = PILOTS_PATH,
 ) -> Dict[str, Any]:
-    """Assemble all real metrics, reports, cohort metadata, 2D structures, and 27 graphs."""
+    """Assemble all real metrics, reports, cohort metadata, 2D structures, and transformation graphs."""
     bench_report = _load_json_if_exists(reports_dir / "qsar_benchmark_report.json")
     data_audit = _load_json_if_exists(reports_dir / "data_audit_report.json")
     rules_audit = _load_json_if_exists(reports_dir / "loaded_rules_audit.json")
     cts_report = _load_json_if_exists(reports_dir / "cts_photolysis_extraction_report.json")
+    inc_report = _load_json_if_exists(reports_dir / "incremental_batch_report.json")
+    evo_log = _load_json_if_exists(reports_dir / "model_evolution_log.json")
 
     cts_rule_prod: Dict[str, float] = {}
     for detail in cts_report.get("details", []) + cts_report.get("hydrolysis_details", []):
@@ -111,6 +113,8 @@ def collect_dashboard_payload(
         raw_cohort = pmeta.get("cohort")
         if raw_cohort == "cts_expansion" or (raw_cohort is None and name in expansion_names):
             cohort = "Expansão CTS"
+        elif raw_cohort == "incremental_batch":
+            cohort = "Expansão Incremental"
         else:
             cohort = "Piloto CompTox"
 
@@ -225,14 +229,19 @@ def collect_dashboard_payload(
 
     ecotox_merged = data_audit.get("sources", {}).get("ecotox_merged", {})
     cts_parents_audit = data_audit.get("sources", {}).get("us_epa_cts_gentrans_parents", {})
+    qsar_trained_rows = int(
+        bench_report.get("dataset_counts", {}).get("input_rows")
+        or data_audit.get("summary", {}).get("aggregated_qsar_compounds", 0)
+    )
     summary_stats = {
-        "qsar_compounds": int(data_audit.get("summary", {}).get("aggregated_qsar_compounds", 0)),
+        "qsar_compounds": qsar_trained_rows,
         "ecotox_unique_rows": int(ecotox_merged.get("merged_unique_rows", 0)),
         "ecotox_csv_rows": int(ecotox_merged.get("csv_kept_rows", 0)),
         "ecotox_xlsx_rows": int(ecotox_merged.get("xlsx_kept_rows", 0)),
         "ecotox_duplicates_removed": int(ecotox_merged.get("duplicates_removed", 0)),
         "pilot_ccd_count": sum(1 for c in compounds if c["cohort"] == "Piloto CompTox"),
         "cts_expansion_count": sum(1 for c in compounds if c["cohort"] == "Expansão CTS"),
+        "incremental_batch_count": sum(1 for c in compounds if c["cohort"] == "Expansão Incremental"),
         "total_compounds": len(compounds),
         "total_nodes": sum(c["n_nodes"] for c in compounds),
         "total_edges": sum(c["n_edges"] for c in compounds),
@@ -249,6 +258,8 @@ def collect_dashboard_payload(
         "summary": summary_stats,
         "benchmark": bench_report,
         "rules_audit": rules_audit,
+        "incremental_report": inc_report,
+        "evolution_log": evo_log,
         "data_audit_sources": {
             "dsstox": data_audit.get("sources", {}).get("dsstox", {}),
             "ecotox": data_audit.get("sources", {}).get("ecotox", {}),
@@ -557,6 +568,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     padding: 1px 6px;
     border-radius: 4px;
   }
+  .tag-inc {
+    background: #ede9fe;
+    color: #6d28d9;
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
   .tag-notp {
     background: #f1f5f9;
     color: #475569;
@@ -771,6 +790,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <button class="pill-btn active" data-cohort="Todas">Todas</button>
             <button class="pill-btn" data-cohort="Piloto CompTox">Piloto CompTox</button>
             <button class="pill-btn" data-cohort="Expansão CTS">Expansão CTS</button>
+            <button class="pill-btn" data-cohort="Expansão Incremental">Expansão Incremental</button>
           </div>
         </div>
         <div class="filter-group">
@@ -855,6 +875,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <button class="pill-btn active" data-cohort="Todas">Todas</button>
           <button class="pill-btn" data-cohort="Piloto CompTox">Piloto CompTox</button>
           <button class="pill-btn" data-cohort="Expansão CTS">Expansão CTS</button>
+          <button class="pill-btn" data-cohort="Expansão Incremental">Expansão Incremental</button>
         </div>
       </div>
     </div>
@@ -907,6 +928,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <p class="card-sub">Resumo de <code>outputs/reports/data_audit_report.json</code></p>
         <div class="table-wrap" id="audit-sources-table"></div>
       </div>
+    </div>
+    <div class="card" id="audit-evolution-card" style="display:none;">
+      <h2>Evolução Incremental do Modelo (Antes vs. Depois)</h2>
+      <p class="card-sub" id="audit-evolution-sub"></p>
+      <div class="table-wrap" id="audit-evolution-table"></div>
     </div>
   </section>
 </main>
@@ -1001,21 +1027,35 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const comm = bench.committee || {};
     const indiv = bench.individual_models || {};
 
+    const cohortSummary = s.incremental_batch_count > 0
+      ? `${s.total_compounds} compostos (${s.pilot_ccd_count} Piloto + ${s.cts_expansion_count} CTS + ${s.incremental_batch_count} Incremental)`
+      : `${s.total_compounds} compostos (${s.pilot_ccd_count} Piloto + ${s.cts_expansion_count} Expansão)`;
+
     document.getElementById("header-badges").innerHTML = [
       `${s.qsar_compounds.toLocaleString("pt-BR")} compostos ECOTOX 48 h`,
       `${s.total_active_rules} regras SMARTS/SMIRKS`,
-      `${s.total_compounds} compostos (${s.pilot_ccd_count} Piloto + ${s.cts_expansion_count} Expansão)`,
+      cohortSummary,
       `${s.total_nodes} nós · ${s.total_edges} arestas`
     ].map(t => `<span class="hbadge">${esc(t)}</span>`).join("");
 
-    const br = indiv.bayesian_ridge_meta || {};
+    const candidateModels = [
+      { name: "Comitê Calibrado", data: comm },
+      { name: "Bayesian Ridge", data: indiv.bayesian_ridge_meta },
+      { name: "GNN (GINEConv)", data: indiv.gnn },
+      { name: "Random Forest", data: indiv.random_forest },
+      { name: "LightGBM", data: indiv.gradient_boosting },
+      { name: "DNN (PyTorch)", data: indiv.dnn }
+    ].filter(m => m.data && m.data.test_metrics && typeof m.data.test_metrics.r2 === "number");
+    candidateModels.sort((a, b) => b.data.test_metrics.r2 - a.data.test_metrics.r2);
+    const bestM = candidateModels[0] || { name: "N/A", data: { test_metrics: {} } };
+
     const kpis = [
       { l: "Dataset ECOTOX 48 h", v: s.qsar_compounds.toLocaleString("pt-BR"), sub: `${s.ecotox_unique_rows.toLocaleString("pt-BR")} registros deduplicados` },
-      { l: "Melhor R² Held-Out", v: fmt(br.test_metrics && br.test_metrics.r2, 3), sub: `Bayesian Ridge (RMSE = ${fmt(br.test_metrics && br.test_metrics.rmse, 3)})` },
+      { l: "Melhor R² Held-Out", v: fmt(bestM.data.test_metrics.r2, 3), sub: `${bestM.name} (RMSE = ${fmt(bestM.data.test_metrics.rmse, 3)})` },
       { l: "Cobertura IC 95% (Comitê)", v: fmt(comm.test_uq_metrics && comm.test_uq_metrics.picp, 3), sub: `Alvo nominal 0.950 (escala = ${fmt(comm.calibration_scale, 3)})` },
       { l: "Regras SMARTS/SMIRKS", v: s.total_active_rules, sub: `${s.cts_photolysis_rules} fotólise CTS + ${s.cts_hydrolysis_rules} hidrólise CTS` },
-      { l: "Coorte Avaliada", v: `${s.total_compounds}`, sub: `${s.pilot_ccd_count} Piloto CompTox + ${s.cts_expansion_count} Expansão CTS` },
-      { l: "Escaladas de Risco GHS/EPA", v: `${s.total_escalations}/${s.total_compounds}`, sub: `Sem TPs: ${s.zero_tp_compounds.join(", ") || "Nenhum"}` }
+      { l: "Coorte Avaliada", v: `${s.total_compounds}`, sub: `${s.pilot_ccd_count} Piloto + ${s.cts_expansion_count} CTS + ${s.incremental_batch_count} Inc.` },
+      { l: "Escaladas de Risco GHS/EPA", v: `${s.total_escalations}/${s.total_compounds}`, sub: `Sem TPs: ${s.zero_tp_compounds.length} (${s.zero_tp_compounds.slice(0, 3).join(", ")}${s.zero_tp_compounds.length > 3 ? "…" : ""})` }
     ];
     document.getElementById("overview-kpis").innerHTML = kpis.map(k =>
       `<div class="kpi-card"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
@@ -1247,7 +1287,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
     listEl.innerHTML = items.map(c => {
       const act = c.id === state.selectedCompoundId ? "active" : "";
-      const expTag = c.cohort === "Expansão CTS" ? `<span class="tag-exp">EXP</span>` : "";
+      const expTag = c.cohort === "Expansão CTS" ? `<span class="tag-exp">EXP</span>` : (c.cohort === "Expansão Incremental" ? `<span class="tag-inc">INC</span>` : "");
       const noTpTag = !c.has_tps ? `<span class="tag-notp">0 TPs</span>` : "";
       return `<div class="compound-item ${act}" data-cid="${esc(c.id)}">
         <div class="ci-top"><span>${esc(c.name)} ${expTag} ${noTpTag}</span>${riskBadge(c.peak_tp_risk || c.g0_risk)}</div>
@@ -1360,7 +1400,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     ).join("");
 
     document.getElementById("sel-notp-banner").innerHTML = !comp.has_tps
-      ? `<div class="alert-notp"><strong>Sem produtos de transformação comprovados:</strong> <b>${esc(comp.name)}</b> possui apenas o composto precursor (<code>1 nó / 0 arestas / 0 TPs</code>) nos dados locais atuais do US EPA CTS e sob as 645 regras SMARTS/SMIRKS ativas. Nenhuma rota ou metabólito foi inventado.</div>`
+      ? `<div class="alert-notp"><strong>Sem produtos de transformação comprovados:</strong> <b>${esc(comp.name)}</b> possui apenas o composto precursor (<code>1 nó / 0 arestas / 0 TPs</code>) nos dados atuais do US EPA CTS e sob as ${DATA.summary.total_active_rules} regras SMARTS/SMIRKS ativas. Nenhuma rota ou metabólito foi inventado.</div>`
       : "";
 
     renderGraphSvg(comp);
@@ -1837,6 +1877,40 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     rows.forEach(([a, b, c]) => { sh += `<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`; });
     sh += `</tbody></table>`;
     document.getElementById("audit-sources-table").innerHTML = sh;
+
+    const latestEvo = (DATA.evolution_log || {}).latest;
+    if (latestEvo && latestEvo.before && latestEvo.after) {
+      document.getElementById("audit-evolution-card").style.display = "block";
+      const qm = latestEvo.qsar_merge_audit || {};
+      document.getElementById("audit-evolution-sub").textContent =
+        `Ciclo #${latestEvo.cycle_id} (seed=${latestEvo.seed}, epochs=${latestEvo.epochs}) — ` +
+        `QSAR: ${qm.existing_qsar_rows || 0} → ${qm.accumulated_qsar_rows || 0} compostos (+${qm.new_qsar_rows_added || 0} novos validados) | ` +
+        `Lote: ${latestEvo.target_batch_size || 0} compostos-alvo`;
+      const bC = latestEvo.before.committee || {};
+      const aC = latestEvo.after.committee || {};
+      const dC = (latestEvo.delta || {}).committee || {};
+      const fmtDelta = v => typeof v === "number" && isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(4)}` : "N/A";
+      let eh = `<table><thead><tr><th>Modelo</th><th>RMSE (Antes → Depois / Δ)</th><th>MAE (Antes → Depois / Δ)</th><th>R² (Antes → Depois / Δ)</th><th>PICP 95% (Antes → Depois / Δ)</th><th>MPIW (Antes → Depois / Δ)</th></tr></thead><tbody>`;
+      eh += `<tr><td><b>Comitê Calibrado</b></td>` +
+        `<td>${fmt(bC.rmse, 3)} → <b>${fmt(aC.rmse, 3)}</b> (${fmtDelta(dC.rmse)})</td>` +
+        `<td>${fmt(bC.mae, 3)} → <b>${fmt(aC.mae, 3)}</b> (${fmtDelta(dC.mae)})</td>` +
+        `<td>${fmt(bC.r2, 3)} → <b>${fmt(aC.r2, 3)}</b> (${fmtDelta(dC.r2)})</td>` +
+        `<td>${fmt(bC.picp, 3)} → <b>${fmt(aC.picp, 3)}</b> (${fmtDelta(dC.picp)})</td>` +
+        `<td>${fmt(bC.mpiw, 3)} → <b>${fmt(aC.mpiw, 3)}</b> (${fmtDelta(dC.mpiw)})</td></tr>`;
+      Object.keys((latestEvo.delta || {}).individual_models || {}).forEach(mn => {
+        const bm = (latestEvo.before.individual_models || {})[mn] || {};
+        const am = (latestEvo.after.individual_models || {})[mn] || {};
+        const dm = ((latestEvo.delta || {}).individual_models || {})[mn] || {};
+        eh += `<tr><td>${esc(mn)}</td>` +
+          `<td>${fmt(bm.rmse, 3)} → ${fmt(am.rmse, 3)} (${fmtDelta(dm.rmse)})</td>` +
+          `<td>${fmt(bm.mae, 3)} → ${fmt(am.mae, 3)} (${fmtDelta(dm.mae)})</td>` +
+          `<td>${fmt(bm.r2, 3)} → ${fmt(am.r2, 3)} (${fmtDelta(dm.r2)})</td>` +
+          `<td>${fmt(bm.picp, 3)} → ${fmt(am.picp, 3)} (${fmtDelta(dm.picp)})</td>` +
+          `<td>${fmt(bm.mpiw, 3)} → ${fmt(am.mpiw, 3)} (${fmtDelta(dm.mpiw)})</td></tr>`;
+      });
+      eh += `</tbody></table>`;
+      document.getElementById("audit-evolution-table").innerHTML = eh;
+    }
   }
 
   renderHeaderAndOverview();

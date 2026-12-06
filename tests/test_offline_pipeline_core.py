@@ -290,14 +290,21 @@ class TestStreamlitDashboardHelpers(unittest.TestCase):
         assert spec is not None and spec.loader is not None
         spec.loader.exec_module(module)
 
-        self.assertEqual(module.COHORT_OPTIONS, ["Todos", "Piloto CompTox", "Expansão CTS"])
+        self.assertEqual(
+            module.COHORT_OPTIONS,
+            ["Todos", "Piloto CompTox", "Expansão CTS", "Expansão Incremental"],
+        )
 
         meta = module.load_cohort_metadata()
         catalog = module.load_graph_catalog(cohort_metadata=meta)
-        self.assertEqual(len(catalog), 27)
-        self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Todos")), 27)
+        self.assertGreaterEqual(len(catalog), 27)
+        self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Todos")), len(catalog))
         self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Piloto CompTox")), 20)
         self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Expansão CTS")), 7)
+        self.assertEqual(
+            len(module.filter_catalog_by_cohort(catalog, "Expansão Incremental")),
+            len(catalog) - 27,
+        )
 
         by_name = {item["name"]: item for item in catalog}
         self.assertIn("Bisphenol A", by_name)
@@ -353,7 +360,7 @@ class TestStreamlitDashboardHelpers(unittest.TestCase):
         self.assertIsNotNone(m)
         assert m is not None
         payload = json.loads(m.group(1).replace("<\\/", "</"))
-        self.assertEqual(len(payload["compounds"]), 27)
+        self.assertGreaterEqual(len(payload["compounds"]), 27)
         self.assertGreaterEqual(len(payload["structures"]), 250)
         by_name = {c["name"]: c for c in payload["compounds"]}
         self.assertFalse(by_name["Bisphenol A"]["has_tps"])

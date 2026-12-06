@@ -41,7 +41,8 @@ PILOTS_PATH = REPO_ROOT / "data" / "processed" / "pilot_compounds.json"
 COHORT_ALL = "Todos"
 COHORT_PILOT = "Piloto CompTox"
 COHORT_EXPANSION = "Expansão CTS"
-COHORT_OPTIONS = [COHORT_ALL, COHORT_PILOT, COHORT_EXPANSION]
+COHORT_INCREMENTAL = "Expansão Incremental"
+COHORT_OPTIONS = [COHORT_ALL, COHORT_PILOT, COHORT_EXPANSION, COHORT_INCREMENTAL]
 
 RISK_COLORS = {
     "CRITICAL": "#dc2626",
@@ -68,6 +69,8 @@ def _load_json(path: Path) -> Dict[str, Any]:
 def _cohort_display_label(raw_cohort: Optional[str]) -> str:
     if raw_cohort == "cts_expansion":
         return COHORT_EXPANSION
+    if raw_cohort == "incremental_batch":
+        return COHORT_INCREMENTAL
     return COHORT_PILOT
 
 
@@ -713,6 +716,16 @@ def _render_audit_tab() -> None:
     if cts_path.is_file():
         with st.expander("Auditoria de extração RDKit do US EPA CTS (`cts_photolysis_extraction_report.json`)"):
             st.json(_load_json(cts_path))
+
+    inc_path = REPORTS_DIR / "incremental_batch_report.json"
+    if inc_path.is_file():
+        with st.expander("Auditoria do lote incremental (`incremental_batch_report.json`)"):
+            st.json(_load_json(inc_path))
+
+    evo_path = REPORTS_DIR / "model_evolution_log.json"
+    if evo_path.is_file():
+        with st.expander("Evolução de métricas antes vs. depois (`model_evolution_log.json`)"):
+            st.json(_load_json(evo_path))
 
 
 def main() -> None:

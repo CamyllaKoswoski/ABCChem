@@ -321,8 +321,8 @@ def _validate_catalog_rules(
             )
             continue
 
-        mean_prod = sum(prods_pct) / len(prods_pct) if prods_pct else 50.0
-        prior_prob = round(min(max(mean_prod / 100.0, 0.01), 0.99), 4)
+        mean_prod = (sum(prods_pct) / len(prods_pct)) if prods_pct else None
+        prior_prob = round(min(max((mean_prod / 100.0) if mean_prod is not None else 0.5, 0.01), 0.99), 4)
         validated_rules.append(
             {
                 "rule_id": rule_id,
@@ -337,7 +337,7 @@ def _validate_catalog_rules(
                     f"{reference_prefix} ({len(source_files)} local exports: "
                     f"{', '.join(source_files[:3])}{'...' if len(source_files) > 3 else ''})"
                 ),
-                "cts_mean_production_pct": round(mean_prod, 2),
+                "cts_mean_production_pct": round(mean_prod, 2) if mean_prod is not None else None,
                 "rdkit_verified_pairs": f"{matched_pairs}/{total_pairs}",
             }
         )
@@ -348,7 +348,7 @@ def _validate_catalog_rules(
                 "status": "validated",
                 "matched_pairs": matched_pairs,
                 "total_unique_pairs": total_pairs,
-                "cts_mean_production_pct": round(mean_prod, 2),
+                "cts_mean_production_pct": round(mean_prod, 2) if mean_prod is not None else None,
                 "prior_probability": prior_prob,
                 "source_files_count": len(source_files),
             }

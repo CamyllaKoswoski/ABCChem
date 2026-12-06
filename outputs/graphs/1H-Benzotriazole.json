@@ -1,0 +1,49 @@
+{
+  "parent_name": "1H-Benzotriazole",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 1,
+    "total_edges": 0,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "1H-Benzotriazole",
+      "smiles": "c1ccc2n[nH]nc2c1",
+      "inchikey": "QRUDEWIWKLJBPS-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 119.127,
+      "logp": 0.9578999999999998,
+      "tpsa": 41.57,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 10.073043364447654,
+      "plc50_pred": 4.072849501400599,
+      "ci_low": 1.928407100418489,
+      "ci_high": 6.2172919023827085,
+      "uncertainty_std": 1.0941233619505817,
+      "lc50_ci_low_mg_L": 0.07223011438373722,
+      "lc50_ci_high_mg_L": 1404.7631446765145,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "MODERATE"
+    }
+  ],
+  "edges": []
+}

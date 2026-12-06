@@ -393,10 +393,11 @@ def generate_predictability_and_ad_figure(report: Dict[str, Any]) -> Path:
     draw.text((px0 + (px1 - px0) // 2 - 220, py1 + 56), "Observed ECOTOX 48 h pLC50 (−log10 mol/L)", fill=SLATE_700, font=f_leg)
     draw.text((px0 - 115, py0 - 44), "Predicted pLC50", fill=SLATE_700, font=f_leg)
 
+    n_cohort = len(report.get("cohort_predictability", []))
     draw.text((1780, 44), "(b) Error & Uncertainty Stratified by Applicability Domain", fill=SLATE_900, font=f_panel)
     draw.text(
         (1780, 96),
-        "Held-out RMSE, MAE & 95% PICP per AD tier + AD coverage of 27-compound cohort (parents & TPs)",
+        f"Held-out RMSE, MAE & 95% PICP per AD tier + AD coverage of {n_cohort}-compound cohort (parents & TPs)",
         fill=SLATE_500,
         font=f_sub,
     )
@@ -445,7 +446,7 @@ def generate_predictability_and_ad_figure(report: Dict[str, Any]) -> Path:
         draw.text((int(cx - lw / 2), sy1 + 18), tag, fill=AD_COLORS[ak], font=f_leg)
 
     draw.rounded_rectangle([1780, 1065, 3260, 1440], radius=14, fill=SLATE_100, outline=SLATE_200, width=3)
-    draw.text((1820, 1095), "Applicability Domain Across 27-Compound Cohort (All Parents + Transformation Products)", fill=SLATE_900, font=_load_font(27, bold=True))
+    draw.text((1820, 1095), f"Applicability Domain Across {n_cohort}-Compound Cohort (All Parents + Transformation Products)", fill=SLATE_900, font=_load_font(27, bold=True))
     tot_coh = sum(int(v) for v in cohort_ad.values()) or 1
     bar_x0, bar_x1 = 1820, 3220
     bar_y0, bar_y1 = 1165, 1245
@@ -468,9 +469,9 @@ def generate_predictability_and_ad_figure(report: Dict[str, Any]) -> Path:
     oo_c = int(cohort_ad.get("OUT_OF_DOMAIN", 0))
     draw.text(
         (1820, 1280),
-        f"Total cohort chemical space assessed: {tot_coh} nodes  |  IN_DOMAIN = {in_c}  |  BORDERLINE = {bd_c}  |  OUT_OF_DOMAIN = {oo_c}",
+        f"Cohort chemical space: {tot_coh} nodes  |  IN_DOMAIN = {in_c}  |  BORDERLINE = {bd_c}  |  OUT_OF_DOMAIN = {oo_c}",
         fill=SLATE_700,
-        font=f_leg,
+        font=_load_font(21, bold=True),
     )
     draw.text(
         (1820, 1326),

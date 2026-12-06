@@ -32,17 +32,17 @@
       "ws": 0.0007413102413009177,
       "cts_ws_mg_L": 159.0,
       "cts_logkow_klop": 3.99,
-      "lc50_pred": 3.727796065444042,
-      "plc50_pred": 4.78703664486209,
-      "ci_low": 2.4507629601658345,
-      "ci_high": 7.123310329558345,
-      "uncertainty_std": 1.191998263588645,
-      "lc50_ci_low_mg_L": 0.01718614457623449,
-      "lc50_ci_high_mg_L": 808.585278908715,
+      "lc50_pred": 0.9452365963437702,
+      "plc50_pred": 5.382948262786737,
+      "ci_low": 3.319977287655272,
+      "ci_high": 7.445919237918202,
+      "uncertainty_std": 1.0525555444546253,
+      "lc50_ci_low_mg_L": 0.00817653975302309,
+      "lc50_ci_high_mg_L": 109.27265690076472,
       "pathway_prob": 1.0,
       "pathway_prob_ci_low": 1.0,
       "pathway_prob_ci_high": 1.0,
-      "risk_level": "HIGH"
+      "risk_level": "CRITICAL"
     }
   ],
   "edges": []

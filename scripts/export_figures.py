@@ -178,7 +178,10 @@ def generate_qsar_benchmark_figure() -> Path:
     indiv = bench["individual_models"]
     comm = bench["committee"]
     n_test = int(comm["test_metrics"]["n_samples"])
-    n_compounds = int(audit.get("summary", {}).get("aggregated_qsar_compounds", 0))
+    n_compounds = int(
+        bench.get("dataset_counts", {}).get("input_rows")
+        or audit.get("summary", {}).get("aggregated_qsar_compounds", 0)
+    )
     ec_merged = audit.get("sources", {}).get("ecotox_merged", {})
     n_unique_rows = int(ec_merged.get("merged_unique_rows", 0))
 
@@ -317,10 +320,11 @@ def generate_qsar_benchmark_figure() -> Path:
     draw.text((p2_x0 - 80, p2_y0 - 46), "PICP", fill=SLATE_700, font=f_axis)
 
     draw.rectangle([80, 1260, W - 80, 1410], fill=SLATE_100, outline=SLATE_200, width=2)
+    best_lbl, best_data = min(order, key=lambda item: float(item[1]["test_metrics"]["rmse"]))
     summary_text = (
-        f"Dataset: {n_compounds:,} unique Daphnia magna 48 h compounds ({n_unique_rows:,} deduplicated ECOTOX CSV + Aquatic-Export XLSX records)  |  "
-        f"Best point accuracy: Bayesian Ridge (RMSE = {indiv['bayesian_ridge_meta']['test_metrics']['rmse']:.3f}, "
-        f"R² = {indiv['bayesian_ridge_meta']['test_metrics']['r2']:.3f}, PICP = {indiv['bayesian_ridge_meta']['test_uq_metrics']['picp']:.3f})  |  "
+        f"Dataset: {n_compounds:,} unique Daphnia magna 48 h compounds ({n_unique_rows:,} deduplicated local ECOTOX records)  |  "
+        f"Best point accuracy: {best_lbl} (RMSE = {best_data['test_metrics']['rmse']:.3f}, "
+        f"R² = {best_data['test_metrics']['r2']:.3f}, PICP = {best_data['test_uq_metrics']['picp']:.3f})  |  "
         f"Calibrated Committee scale = {comm['calibration_scale']:.3f}"
     )
     draw.text((110, 1320), summary_text, fill=SLATE_700, font=_load_font(22, bold=False))
@@ -333,6 +337,13 @@ def generate_qsar_benchmark_figure() -> Path:
 def generate_pilot_risk_overview_figure() -> Path:
     pilot_meta = _load_pilot_metadata()
     rules_audit = json.loads((REPORTS_DIR / "loaded_rules_audit.json").read_text(encoding="utf-8"))
+    cts_report_path = REPORTS_DIR / "cts_photolysis_extraction_report.json"
+    cts_report = (
+        json.loads(cts_report_path.read_text(encoding="utf-8"))
+        if cts_report_path.is_file()
+        else {}
+    )
+    n_cts_hydro = int(cts_report.get("validated_cts_hydrolysis_rules", 0))
     n_env = int(rules_audit.get("envmicro", {}).get("rule_count", 0))
     n_ox = int(rules_audit.get("oxidation", {}).get("rule_count", 0))
     n_hy = int(rules_audit.get("hydrolysis", {}).get("rule_count", 0))
@@ -353,25 +364,33 @@ def generate_pilot_risk_overview_figure() -> Path:
 
     items.sort(key=lambda x: (-x[2], -x[3], x[0]))
 
-    row_h = 72
+    n_ccd = sum(1 for it in items if it[1] == "pilot_ccd")
+    n_exp = sum(1 for it in items if it[1] == "cts_expansion")
+    n_inc = sum(1 for it in items if it[1] == "incremental_batch")
+    two_col = len(items) > 34
+    per_col = math.ceil(len(items) / 2) if two_col else len(items)
+    row_h = 56 if two_col else 72
     y_top = 265
-    W = 2960
-    H = y_top + len(items) * row_h + 215
+    W = 3680 if two_col else 2960
+    H = y_top + per_col * row_h + 215
     img = Image.new("RGB", (W, H), WHITE)
     draw = ImageDraw.Draw(img)
 
-    f_title = _load_font(39, bold=True)
-    f_sub = _load_font(25, bold=False)
-    f_name = _load_font(25, bold=True)
-    f_tag = _load_font(17, bold=True)
-    f_num = _load_font(22, bold=False)
-    f_leg = _load_font(23, bold=True)
+    f_title = _load_font(38, bold=True)
+    f_sub = _load_font(24, bold=False)
+    f_name = _load_font(21 if two_col else 25, bold=True)
+    f_tag = _load_font(15 if two_col else 17, bold=True)
+    f_num = _load_font(19 if two_col else 22, bold=False)
+    f_leg = _load_font(22, bold=True)
 
-    n_ccd = sum(1 for it in items if it[1] == "pilot_ccd")
-    n_exp = sum(1 for it in items if it[1] == "cts_expansion")
+    cohort_desc = (
+        f"{n_ccd} CompTox Pilots + {n_exp} CTS Expansion + {n_inc} Incremental Batch"
+        if n_inc > 0
+        else f"{n_ccd} CompTox Pilots + {n_exp} CTS Expansion"
+    )
     draw.text(
         (80, 46),
-        f"Expanded Cohort (n = {len(items)}: {n_ccd} CompTox Pilots + {n_exp} CTS Expansion): Cascade Size & Risk Profile",
+        f"Expanded Cohort (n = {len(items)}: {cohort_desc}): Cascade Size & Risk Profile",
         fill=SLATE_900,
         font=f_title,
     )
@@ -390,78 +409,99 @@ def generate_pilot_risk_overview_figure() -> Path:
     ]
     lx = 80
     for rkey, rlabel in risk_order:
-        draw.rounded_rectangle([lx, 162, lx + 30, 192], radius=5, fill=RISK_COLORS[rkey])
-        draw.text((lx + 42, 162), rlabel, fill=SLATE_700, font=f_leg)
+        draw.rounded_rectangle([lx, 162, lx + 28, 190], radius=5, fill=RISK_COLORS[rkey])
+        draw.text((lx + 38, 162), rlabel, fill=SLATE_700, font=f_leg)
         tw, _ = _text_size(draw, rlabel, f_leg)
-        lx += tw + 74
+        lx += tw + 66
 
-    draw.rounded_rectangle([lx, 162, lx + 64, 192], radius=6, fill=(37, 99, 235))
-    draw.text((lx + 11, 167), "EXP", fill=WHITE, font=f_tag)
-    draw.text((lx + 76, 162), "CTS Expansion Cohort", fill=(37, 99, 235), font=f_leg)
+    draw.rounded_rectangle([lx, 162, lx + 56, 190], radius=6, fill=(37, 99, 235))
+    draw.text((lx + 9, 166), "EXP", fill=WHITE, font=f_tag)
+    draw.text((lx + 66, 162), "CTS Expansion", fill=(37, 99, 235), font=f_leg)
+    lx += 270
+    if n_inc > 0:
+        draw.rounded_rectangle([lx, 162, lx + 56, 190], radius=6, fill=(109, 40, 217))
+        draw.text((lx + 11, 166), "INC", fill=WHITE, font=f_tag)
+        draw.text((lx + 66, 162), "Incremental Batch", fill=(109, 40, 217), font=f_leg)
 
-    x_left = 470
-    x_bar_max = 1910
     max_nodes = max(it[2] for it in items)
+    x_scale_max = max(40, int(math.ceil(max_nodes / 10.0) * 10))
+    tick_step = 10 if x_scale_max <= 60 else 20
 
-    for tick in [0, 10, 20, 30, 40]:
-        gx = int(x_left + (tick / max(max_nodes, 40)) * (x_bar_max - x_left))
-        draw.line([(gx, y_top - 10), (gx, y_top + len(items) * row_h + 10)], fill=SLATE_200, width=2)
-        tw, _ = _text_size(draw, str(tick), f_num)
-        draw.text((gx - tw // 2, y_top + len(items) * row_h + 22), str(tick), fill=SLATE_700, font=f_num)
-
-    draw.text(
-        (x_left + (x_bar_max - x_left) // 2 - 210, y_top + len(items) * row_h + 58),
-        "Total Nodes in Transformation Graph (G0 + G1 + G2)",
-        fill=SLATE_700,
-        font=f_leg,
-    )
-    draw.text(
-        (x_bar_max + 42, y_top - 42),
-        "Nodes | Edges | Active Pathways (Photo / Hydro / Oxid / EnvMicro)",
-        fill=SLATE_700,
-        font=f_leg,
+    col_specs = (
+        [(70, 455, 1140, 1790), (1890, 2275, 2960, 3610)]
+        if two_col
+        else [(75, 470, 1910, W - 75)]
     )
 
-    for idx, (name, cohort, nnodes, nedges, rcounts, pcounts) in enumerate(items):
-        y0 = y_top + idx * row_h
-        if idx % 2 == 0:
-            draw.rectangle([75, y0, W - 75, y0 + row_h - 4], fill=(248, 250, 252))
+    for col_idx, (c_left, x_left, x_bar_max, c_right) in enumerate(col_specs):
+        col_items = items[col_idx * per_col : (col_idx + 1) * per_col]
+        if not col_items:
+            continue
+        col_bottom = y_top + len(col_items) * row_h
+        for tick in range(0, x_scale_max + 1, tick_step):
+            gx = int(x_left + (tick / x_scale_max) * (x_bar_max - x_left))
+            draw.line([(gx, y_top - 10), (gx, col_bottom + 8)], fill=SLATE_200, width=2)
+            tw, _ = _text_size(draw, str(tick), f_num)
+            draw.text((gx - tw // 2, col_bottom + 18), str(tick), fill=SLATE_700, font=f_num)
 
-        name_right = x_left - 24
-        if cohort == "cts_expansion":
-            bw = 54
-            bx0 = x_left - bw - 16
-            draw.rounded_rectangle([bx0, y0 + 21, bx0 + bw, y0 + 49], radius=6, fill=(37, 99, 235))
-            draw.text((bx0 + 9, y0 + 25), "EXP", fill=WHITE, font=f_tag)
-            name_right = bx0 - 12
+        draw.text(
+            (x_left + (x_bar_max - x_left) // 2 - 140, col_bottom + 50),
+            "Total Graph Nodes (G0 + G1 + G2)",
+            fill=SLATE_700,
+            font=f_leg,
+        )
+        draw.text(
+            (x_bar_max + 22, y_top - 38),
+            "Nodes | Edges | Active Pathways",
+            fill=SLATE_700,
+            font=f_leg,
+        )
 
-        nw, nh = _text_size(draw, name, f_name)
-        draw.text((name_right - nw, y0 + (row_h - nh) // 2 - 2), name, fill=SLATE_900, font=f_name)
+        for idx, (name, cohort, nnodes, nedges, rcounts, pcounts) in enumerate(col_items):
+            y0 = y_top + idx * row_h
+            if idx % 2 == 0:
+                draw.rectangle([c_left, y0, c_right, y0 + row_h - 3], fill=(248, 250, 252))
 
-        cur_x = float(x_left)
-        bar_y0, bar_y1 = y0 + 15, y0 + row_h - 19
-        for rkey, _ in risk_order:
-            cnt = rcounts.get(rkey, 0)
-            if cnt <= 0:
-                continue
-            seg_w = (cnt / max(max_nodes, 40)) * (x_bar_max - x_left)
-            draw.rectangle([int(cur_x), bar_y0, int(cur_x + seg_w), bar_y1], fill=RISK_COLORS[rkey])
-            cur_x += seg_w
+            name_right = x_left - 18
+            if cohort == "cts_expansion":
+                bw = 48 if two_col else 54
+                bx0 = x_left - bw - 12
+                draw.rounded_rectangle([bx0, y0 + 15, bx0 + bw, y0 + row_h - 15], radius=6, fill=(37, 99, 235))
+                draw.text((bx0 + 7, y0 + (row_h - 18) // 2), "EXP", fill=WHITE, font=f_tag)
+                name_right = bx0 - 10
+            elif cohort == "incremental_batch":
+                bw = 48 if two_col else 54
+                bx0 = x_left - bw - 12
+                draw.rounded_rectangle([bx0, y0 + 15, bx0 + bw, y0 + row_h - 15], radius=6, fill=(109, 40, 217))
+                draw.text((bx0 + 9, y0 + (row_h - 18) // 2), "INC", fill=WHITE, font=f_tag)
+                name_right = bx0 - 10
 
-        pw_parts = []
-        for pkey, short in [("photolysis", "Photo"), ("hydrolysis", "Hydro"), ("oxidation", "Oxid"), ("envmicro", "EnvMicro")]:
-            c = pcounts.get(pkey, 0)
-            if c > 0:
-                pw_parts.append(f"{short}:{c}")
-        pw_txt = ", ".join(pw_parts) if pw_parts else "No TP under current rules (precursor only)"
-        n_lbl = "node " if nnodes == 1 else "nodes"
-        e_lbl = "edge " if nedges == 1 else "edges"
-        meta = f"{nnodes:2d} {n_lbl} | {nedges:2d} {e_lbl}  [{pw_txt}]"
-        draw.text((x_bar_max + 42, y0 + 22), meta, fill=SLATE_700, font=f_num)
+            disp_name = name if len(name) <= 24 else name[:22] + "…"
+            nw, nh = _text_size(draw, disp_name, f_name)
+            draw.text((name_right - nw, y0 + (row_h - nh) // 2 - 1), disp_name, fill=SLATE_900, font=f_name)
+
+            cur_x = float(x_left)
+            bar_y0, bar_y1 = y0 + 12, y0 + row_h - 14
+            for rkey, _ in risk_order:
+                cnt = rcounts.get(rkey, 0)
+                if cnt <= 0:
+                    continue
+                seg_w = (cnt / x_scale_max) * (x_bar_max - x_left)
+                draw.rectangle([int(cur_x), bar_y0, int(cur_x + seg_w), bar_y1], fill=RISK_COLORS[rkey])
+                cur_x += seg_w
+
+            pw_parts = []
+            for pkey, short in [("photolysis", "Ph"), ("hydrolysis", "Hy"), ("oxidation", "Ox"), ("envmicro", "EM")]:
+                c = pcounts.get(pkey, 0)
+                if c > 0:
+                    pw_parts.append(f"{short}:{c}")
+            pw_txt = " ".join(pw_parts) if pw_parts else "0 TPs (precursor only)"
+            meta = f"{nnodes:2d}n | {nedges:2d}e [{pw_txt}]"
+            draw.text((x_bar_max + 22, y0 + (row_h - 20) // 2), meta, fill=SLATE_700, font=f_num)
 
     draw.text(
         (80, H - 56),
-        "Pathways: Photo = Direct Photolysis (US EPA CTS, 41 rules)  |  Hydro = Hydrolysis (BioTransformer + 5 CTS rules)  |  Oxid = Oxidation  |  EnvMicro = Environmental Microbial",
+        f"Pathways: Ph = Direct Photolysis (US EPA CTS, {n_ph} rules)  |  Hy = Hydrolysis ({n_hy} total; {n_cts_hydro} CTS)  |  Ox = Oxidation ({n_ox})  |  EM = ENVMICRO ({n_env})",
         fill=SLATE_500,
         font=f_num,
     )
@@ -655,7 +695,7 @@ def generate_case_studies_figure() -> Path:
     draw.text((80, 1400), "(b) Diclofenac — Emerging Toxicity Escalation Across Direct Photolysis Products", fill=SLATE_900, font=f_panel)
     draw.text(
         (80, 1452),
-        f"Precursor predicted as {g0_d['risk_level']} ({g0_d['lc50_pred']:.2f} mg/L) transforms via CTS photolysis into HIGH G1 ({min(g1_lc50s):.2f}–{max(g1_lc50s):.2f} mg/L) and {peak_g2['risk_level']} G{peak_g2['generation']} ({peak_g2['lc50_pred']:.2f} mg/L)",
+        f"Precursor predicted as {g0_d['risk_level']} ({g0_d['lc50_pred']:.2f} mg/L) transforms via CTS photolysis into G1 products ({min(g1_lc50s):.2f}–{max(g1_lc50s):.2f} mg/L) and peak {peak_g2['risk_level']} G{peak_g2['generation']} ({peak_g2['lc50_pred']:.2f} mg/L)",
         fill=SLATE_500,
         font=f_sub,
     )
@@ -703,10 +743,14 @@ def generate_caffeine_and_expansion_cascades_figure() -> Path:
     ]
     c_g2_env_main = max(c_g2_env, key=lambda x: nc[x]["mw"]) if c_g2_env else None
 
+    c_hydro_p = next(
+        (float(e["step_prob_mean"]) for e in d_caf["edges"] if e.get("rule_id") == "CTS_HYDRO_001" and e.get("source") == "N000"),
+        0.0,
+    )
     draw.text((80, 44), "(a) Caffeine — Real 2-Generation Cascade (CTS Imide Hydrolysis -> Photodecarboxylation & ENVMICRO)", fill=SLATE_900, font=f_panel)
     draw.text(
         (80, 96),
-        f"{len(d_caf['nodes'])} nodes, {len(d_caf['edges'])} directed edges | Hydrolytic ring opening (p = 0.99) unlocks G2 photolysis yielding HIGH risk metabolite ({nc[c_g2_alc]['lc50_pred']:.2f} mg/L)",
+        f"{len(d_caf['nodes'])} nodes, {len(d_caf['edges'])} directed edges | Hydrolytic ring opening (p = {c_hydro_p:.2f}) unlocks G2 photolysis yielding {nc[c_g2_alc]['risk_level']} risk metabolite ({nc[c_g2_alc]['lc50_pred']:.2f} mg/L)",
         fill=SLATE_500,
         font=f_sub,
     )
@@ -765,7 +809,7 @@ def generate_caffeine_and_expansion_cascades_figure() -> Path:
             "Step 1: Imide Hydrolysis",
             "Step 2: Photodecarboxylation",
             f"Peak G2: {nc[c_g2_alc]['risk_level']} ({nc[c_g2_alc]['lc50_pred']:.2f} mg/L)",
-            f"Shift: +{nc[c_g2_alc]['plc50_pred'] - c_g0['plc50_pred']:.2f} pLC50",
+            f"Shift: {nc[c_g2_alc]['plc50_pred'] - c_g0['plc50_pred']:+.2f} pLC50",
         ]),
         ("Bisphenol A (80-05-7)", (100, 116, 139), [
             "CTS gentrans export:",
@@ -801,8 +845,12 @@ def generate_caffeine_and_expansion_cascades_figure() -> Path:
     _draw_mol_card(img, draw, 90, cy_e, cw_e, ch_e, na["N000"], "Parent: Acetaminophen")
     _draw_mol_card(img, draw, 790, cy_e, cw_e, ch_e, ace_tp, "G1 N-aryl Amide Photohydrolysis")
     _draw_arrow(draw, 90 + cw_e + 8, cy_e + ch_e // 2, 790 - 8, cy_e + ch_e // 2, PATHWAY_COLORS["photolysis"], width=6, head_len=18)
+    ace_photo_p = next(
+        (float(e["step_prob_mean"]) for e in d_ace["edges"] if e.get("target") == ace_tp["id"]),
+        0.0,
+    )
     draw.rounded_rectangle([650, cy_e + ch_e // 2 - 42, 770, cy_e + ch_e // 2 - 6], radius=6, fill=WHITE, outline=PATHWAY_COLORS["photolysis"], width=2)
-    draw.text((662, cy_e + ch_e // 2 - 36), "Photo (0.16)", fill=PATHWAY_COLORS["photolysis"], font=_load_font(17, bold=True))
+    draw.text((662, cy_e + ch_e // 2 - 36), f"Photo ({ace_photo_p:.2f})", fill=PATHWAY_COLORS["photolysis"], font=_load_font(17, bold=True))
 
     draw.line([(1395, 1545), (1395, 2170)], fill=SLATE_200, width=3)
 
@@ -886,11 +934,16 @@ def generate_escalation_and_concordance_figure() -> Path:
             )
 
     esc_rows.sort(key=lambda x: -x[6])
+    total_transforming = len(esc_rows)
+    n_escal = sum(
+        1 for _, _, _, r0, _, rtp, dlt in esc_rows if RISK_RANK.get(rtp, -1) > RISK_RANK.get(r0, -1) and dlt > 0
+    )
+    display_rows = esc_rows[:28] if len(esc_rows) > 30 else esc_rows
 
     row_h = 62
     y_top = 225
     W = 3420
-    H = max(1960, y_top + len(esc_rows) * row_h + 150)
+    H = max(1960, y_top + len(display_rows) * row_h + 150)
     img = Image.new("RGB", (W, H), WHITE)
     draw = ImageDraw.Draw(img)
 
@@ -901,16 +954,13 @@ def generate_escalation_and_concordance_figure() -> Path:
     f_val = _load_font(20, bold=True)
     f_leg = _load_font(22, bold=True)
 
-    n_escal = sum(
-        1 for _, _, _, r0, _, rtp, dlt in esc_rows if RISK_RANK.get(rtp, -1) > RISK_RANK.get(r0, -1) and dlt > 0
+    title_a = (
+        f"(a) Top {len(display_rows)} of {total_transforming} Transforming Compounds by ΔpLC50"
+        if len(display_rows) < total_transforming
+        else f"(a) Secondary Ecotoxicity Shift across {total_transforming} Transforming Compounds"
     )
-    draw.text(
-        (80, 44),
-        f"(a) Secondary Ecotoxicity Shift across {len(esc_rows)} Transforming Compounds",
-        fill=SLATE_900,
-        font=f_panel,
-    )
-    zero_note = f" (excl. {', '.join(zero_tp_names)}: 0 TPs)" if zero_tp_names else ""
+    draw.text((80, 44), title_a, fill=SLATE_900, font=f_panel)
+    zero_note = f" | {len(zero_tp_names)} compounds with 0 TPs" if zero_tp_names else ""
     draw.text(
         (80, 94),
         f"{n_escal} GHS/EPA risk escalations ordered by ΔpLC50 = max(pLC50_TP) − pLC50_G0{zero_note}",
@@ -920,36 +970,40 @@ def generate_escalation_and_concordance_figure() -> Path:
 
     draw.ellipse([80, 152, 106, 178], fill=WHITE, outline=SLATE_900, width=4)
     draw.text((118, 152), "Precursor (G0)", fill=SLATE_700, font=f_leg)
-    draw.ellipse([340, 152, 366, 178], fill=(220, 38, 38), outline=(220, 38, 38), width=3)
-    draw.text((378, 152), "Peak TP (colored by risk)", fill=SLATE_700, font=f_leg)
-    draw.line([(740, 165), (792, 165)], fill=(220, 38, 38), width=6)
-    draw.text((804, 152), "Escalation (Δ > 0)", fill=(220, 38, 38), font=f_leg)
-    draw.text((1085, 152), "* = CTS Expansion", fill=(37, 99, 235), font=f_leg)
+    draw.ellipse([330, 152, 356, 178], fill=(220, 38, 38), outline=(220, 38, 38), width=3)
+    draw.text((368, 152), "Peak TP", fill=SLATE_700, font=f_leg)
+    draw.line([(500, 165), (545, 165)], fill=(220, 38, 38), width=6)
+    draw.text((557, 152), "Escalation (Δ > 0)", fill=(220, 38, 38), font=f_leg)
+    draw.text((825, 152), "* = CTS Exp.", fill=(37, 99, 235), font=f_leg)
+    draw.text((1020, 152), "† = Incremental", fill=(109, 40, 217), font=f_leg)
 
     x0, x1 = 365, 1485
     xmin, xmax = 2.5, 8.5
 
     def _map_x(val: float) -> int:
-        return int(x0 + ((val - xmin) / (xmax - xmin)) * (x1 - x0))
+        vc = min(max(val, xmin), xmax)
+        return int(x0 + ((vc - xmin) / (xmax - xmin)) * (x1 - x0))
 
     for tick in [3, 4, 5, 6, 7, 8]:
         gx = _map_x(float(tick))
-        draw.line([(gx, y_top - 10), (gx, y_top + len(esc_rows) * row_h + 8)], fill=SLATE_200, width=2)
+        draw.line([(gx, y_top - 10), (gx, y_top + len(display_rows) * row_h + 8)], fill=SLATE_200, width=2)
         tw, _ = _text_size(draw, str(tick), f_tick)
-        draw.text((gx - tw // 2, y_top + len(esc_rows) * row_h + 18), str(tick), fill=SLATE_700, font=f_tick)
+        draw.text((gx - tw // 2, y_top + len(display_rows) * row_h + 18), str(tick), fill=SLATE_700, font=f_tick)
     draw.text(
-        (x0 + (x1 - x0) // 2 - 190, y_top + len(esc_rows) * row_h + 52),
+        (x0 + (x1 - x0) // 2 - 190, y_top + len(display_rows) * row_h + 52),
         "Predicted Acute Toxicity pLC50 (−log10 mol/L)",
         fill=SLATE_700,
         font=f_leg,
     )
 
-    for idx, (name, cohort, g0, r0, tp, rtp, delta) in enumerate(esc_rows):
+    for idx, (name, cohort, g0, r0, tp, rtp, delta) in enumerate(display_rows):
         yc = y_top + idx * row_h + row_h // 2
         if idx % 2 == 0:
             draw.rectangle([70, y_top + idx * row_h, 1745, y_top + (idx + 1) * row_h - 3], fill=(248, 250, 252))
-        lbl = f"{name} *" if cohort == "cts_expansion" else name
-        lcol = (30, 64, 175) if cohort == "cts_expansion" else SLATE_900
+        suffix = " *" if cohort == "cts_expansion" else (" †" if cohort == "incremental_batch" else "")
+        short_lbl = name if len(name) <= 22 else name[:20] + "…"
+        lbl = f"{short_lbl}{suffix}"
+        lcol = (30, 64, 175) if cohort == "cts_expansion" else ((109, 40, 217) if cohort == "incremental_batch" else SLATE_900)
         nw, nh = _text_size(draw, lbl, f_name)
         draw.text((x0 - nw - 18, yc - nh // 2), lbl, fill=lcol, font=f_name)
 
@@ -966,6 +1020,8 @@ def generate_escalation_and_concordance_figure() -> Path:
         draw.text((x1 + 16, yc - 11), tag, fill=line_col, font=f_val)
 
     def _stats(rows: List[Tuple[str, float, float, float, str]]) -> Tuple[float, float, float, int]:
+        if not rows:
+            return 0.0, 0.0, 0.0, 0
         diffs = [o - t for _, t, o, _, _ in rows]
         rmse = math.sqrt(sum(d * d for d in diffs) / len(diffs))
         mae = sum(abs(d) for d in diffs) / len(diffs)
@@ -1103,10 +1159,14 @@ def generate_pathway_and_property_analysis_figure() -> Path:
     all_nodes: List[Dict[str, Any]] = []
     pw_gen_counts: Dict[str, Counter] = defaultdict(Counter)
     pw_risk_counts: Dict[str, Counter] = defaultdict(Counter)
+    graph_files = sorted(GRAPHS_DIR.glob("*.json"))
+    n_transforming = 0
 
-    for p in sorted(GRAPHS_DIR.glob("*.json")):
+    for p in graph_files:
         d = json.loads(p.read_text(encoding="utf-8"))
         nodes_by_id = {n["id"]: n for n in d["nodes"]}
+        if len(d["edges"]) > 0:
+            n_transforming += 1
         for n in d["nodes"]:
             all_nodes.append(n)
         for e in d["edges"]:
@@ -1119,6 +1179,9 @@ def generate_pathway_and_property_analysis_figure() -> Path:
 
     total_nodes = len(all_nodes)
     total_edges = sum(sum(c.values()) for c in pw_gen_counts.values())
+    n_cascades = len(graph_files)
+    photo_edges = sum(pw_gen_counts["photolysis"].values())
+    photo_pct = (100.0 * photo_edges / total_edges) if total_edges > 0 else 0.0
 
     W, H = 3360, 1560
     img = Image.new("RGB", (W, H), WHITE)
@@ -1134,20 +1197,21 @@ def generate_pathway_and_property_analysis_figure() -> Path:
     draw.text((80, 46), f"(a) Transformation Pathways by Target Risk Class ({total_edges} Edges)", fill=SLATE_900, font=f_panel)
     draw.text(
         (80, 98),
-        "Distribution of directed reaction edges across 27 cascades by mechanism, generation (G1/G2), and product GHS/EPA risk",
+        f"Distribution of directed reaction edges across {n_cascades} cascades by mechanism, generation (G1/G2), and product GHS/EPA risk",
         fill=SLATE_500,
         font=f_sub,
     )
 
-    p1_x0, p1_y0, p1_x1, p1_y1 = 360, 260, 1540, 1140
+    p1_x0, p1_y0, p1_x1, p1_y1 = 360, 260, 1500, 1140
     pathways = [
         ("envmicro", "ENVMICRO"),
         ("photolysis", "Direct Photolysis"),
         ("oxidation", "Oxidation"),
         ("hydrolysis", "Hydrolysis"),
     ]
-    max_pw = max(sum(pw_gen_counts[k].values()) for k, _ in pathways)
-    x_scale_max = max(350, ((max_pw // 50) + 1) * 50)
+    max_pw = max((sum(pw_gen_counts[k].values()) for k, _ in pathways), default=100)
+    tick_step = 50 if max_pw <= 400 else (100 if max_pw <= 900 else 200)
+    x_scale_max = max(tick_step * 4, ((max_pw // tick_step) + 1) * tick_step)
 
     risk_order = ["CRITICAL", "HIGH", "MODERATE", "LOW"]
     lx = 80
@@ -1157,7 +1221,7 @@ def generate_pathway_and_property_analysis_figure() -> Path:
         tw, _ = _text_size(draw, rk, f_leg)
         lx += tw + 74
 
-    for tick in range(0, x_scale_max + 1, 50):
+    for tick in range(0, x_scale_max + 1, tick_step):
         gx = int(p1_x0 + (tick / x_scale_max) * (p1_x1 - p1_x0))
         draw.line([(gx, p1_y0 - 10), (gx, p1_y1)], fill=SLATE_200, width=2)
         tw, _ = _text_size(draw, str(tick), f_tick)
@@ -1204,7 +1268,7 @@ def generate_pathway_and_property_analysis_figure() -> Path:
     )
     draw.text(
         (115, 1396),
-        "Direct Photolysis accounts for 31.7% of all edges (171/539) across 26 transforming compounds.",
+        f"Direct Photolysis accounts for {photo_pct:.1f}% of all edges ({photo_edges}/{total_edges}) across {n_transforming} transforming compounds.",
         fill=SLATE_500,
         font=_load_font(21, bold=False),
     )
@@ -1212,14 +1276,16 @@ def generate_pathway_and_property_analysis_figure() -> Path:
     draw.text((1780, 46), f"(b) Physicochemical Space: LogP vs. MW ({total_nodes} Molecules)", fill=SLATE_900, font=f_panel)
     draw.text(
         (1780, 98),
-        "Diamonds = G0 parents (n = 27)  |  Circles = G1/G2 transformation products (n = 294) colored by GHS/EPA risk",
+        f"Diamonds = G0 parents (n = {n_parents})  |  Circles = G1/G2 transformation products (n = {n_g1 + n_g2}) colored by GHS/EPA risk",
         fill=SLATE_500,
         font=f_sub,
     )
 
     px0, py0, px1, py1 = 1910, 225, 3260, 1345
-    mw_min, mw_max = 0.0, 500.0
-    lp_min, lp_max = -3.0, 7.5
+    max_mw_obs = max((float(n["mw"]) for n in all_nodes if n.get("mw") is not None), default=500.0)
+    mw_min = 0.0
+    mw_max = max(500.0, float(math.ceil(max_mw_obs / 100.0) * 100))
+    lp_min, lp_max = -3.0, 8.5
 
     def _mx(mw: float) -> int:
         v = min(max(mw, mw_min), mw_max)
@@ -1229,13 +1295,14 @@ def generate_pathway_and_property_analysis_figure() -> Path:
         v = min(max(lp, lp_min), lp_max)
         return int(py1 - ((v - lp_min) / (lp_max - lp_min)) * (py1 - py0))
 
-    for mw_t in [0, 100, 200, 300, 400, 500]:
+    mw_step = 100 if mw_max <= 600 else 200
+    for mw_t in range(0, int(mw_max) + 1, mw_step):
         gx = _mx(float(mw_t))
         draw.line([(gx, py0), (gx, py1)], fill=SLATE_200, width=2)
         tw, _ = _text_size(draw, str(mw_t), f_tick)
         draw.text((gx - tw // 2, py1 + 18), str(mw_t), fill=SLATE_700, font=f_tick)
 
-    for lp_t in [-2, 0, 2, 4, 6]:
+    for lp_t in [-2, 0, 2, 4, 6, 8]:
         gy = _ly(float(lp_t))
         draw.line([(px0, gy), (px1, gy)], fill=SLATE_200, width=2)
         tw, th = _text_size(draw, str(lp_t), f_tick)

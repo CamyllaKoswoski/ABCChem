@@ -1,0 +1,49 @@
+{
+  "parent_name": "Bisphenol F",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 1,
+    "total_edges": 0,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "Bisphenol F",
+      "smiles": "Oc1ccc(Cc2ccc(O)cc2)cc1",
+      "inchikey": "PXKLMJQFEQBVLD-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 200.23700000000002,
+      "logp": 2.688600000000001,
+      "tpsa": 40.46,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 1.0307964688097584,
+      "plc50_pred": 5.288371407819434,
+      "ci_low": 4.601933667055054,
+      "ci_high": 5.974809148583814,
+      "uncertainty_std": 0.35022976991637594,
+      "lc50_ci_low_mg_L": 0.21219501712729724,
+      "lc50_ci_high_mg_L": 5.007381297145358,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "HIGH"
+    }
+  ],
+  "edges": []
+}

@@ -1,0 +1,49 @@
+{
+  "parent_name": "4-Nonylphenol",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 1,
+    "total_edges": 0,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "4-Nonylphenol",
+      "smiles": "CCCCCCCCCc1ccc(O)cc1",
+      "inchikey": "IGFHQQFPSIBGKE-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 220.35600000000002,
+      "logp": 4.685300000000005,
+      "tpsa": 20.23,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 0.1303350250987246,
+      "plc50_pred": 6.228063740355444,
+      "ci_low": 4.550242551917669,
+      "ci_high": 7.90588492879322,
+      "uncertainty_std": 0.8560469419018794,
+      "lc50_ci_low_mg_L": 0.002736780403603751,
+      "lc50_ci_high_mg_L": 6.2070083318035545,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "CRITICAL"
+    }
+  ],
+  "edges": []
+}

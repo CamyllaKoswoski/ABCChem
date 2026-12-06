@@ -1,0 +1,86 @@
+{
+  "parent_name": "5-Methyl-1H-benzotriazole",
+  "risk_classification_standard": "GHS_EPA_Acute_Aquatic_Toxicity_mg_L",
+  "risk_thresholds_mg_L": {
+    "critical_max": 1.0,
+    "high_max": 10.0,
+    "moderate_max": 100.0
+  },
+  "cascade_summary": {
+    "matrix": "surface_water",
+    "max_generations": 2,
+    "compiled_rules": 645,
+    "skipped_uncompilable_rules": 0,
+    "total_nodes": 2,
+    "total_edges": 1,
+    "pruned_by_probability": 0,
+    "pruned_by_mw": 0,
+    "pruned_by_node_limit": 0,
+    "rejected_invalid_products": 0
+  },
+  "nodes": [
+    {
+      "id": "N000",
+      "label": "5-Methyl-1H-benzotriazole",
+      "smiles": "Cc1ccc2[nH]nnc2c1",
+      "inchikey": "LRUDIIUSNGCQKF-UHFFFAOYSA-N",
+      "generation": 0,
+      "mw": 133.15400000000002,
+      "logp": 1.26632,
+      "tpsa": 41.57,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 18.972225544359638,
+      "plc50_pred": 3.8462359383912426,
+      "ci_low": 2.2701997010131283,
+      "ci_high": 5.422272175769357,
+      "uncertainty_std": 0.8041148905684566,
+      "lc50_ci_low_mg_L": 0.5035957329279931,
+      "lc50_ci_high_mg_L": 714.7505798217703,
+      "pathway_prob": 1.0,
+      "pathway_prob_ci_low": 1.0,
+      "pathway_prob_ci_high": 1.0,
+      "risk_level": "MODERATE"
+    },
+    {
+      "id": "N001",
+      "label": "TP_G1_UWJOSAIH",
+      "smiles": "OCc1ccc2[nH]nnc2c1",
+      "inchikey": "UWJOSAIHEQFOID-UHFFFAOYSA-N",
+      "generation": 1,
+      "mw": 149.15300000000002,
+      "logp": 0.4501999999999999,
+      "tpsa": 61.8,
+      "pka": null,
+      "ws": null,
+      "cts_ws_mg_L": null,
+      "cts_logkow_klop": null,
+      "lc50_pred": 46.11212740900976,
+      "plc50_pred": 3.509816833897889,
+      "ci_low": 1.5658721160470206,
+      "ci_high": 5.453761551748757,
+      "uncertainty_std": 0.9918267467417097,
+      "lc50_ci_low_mg_L": 0.5246509230161306,
+      "lc50_ci_high_mg_L": 4052.8439023052547,
+      "pathway_prob": 0.4915061620810439,
+      "pathway_prob_ci_low": 0.02613169326115386,
+      "pathway_prob_ci_high": 0.9712717813622425,
+      "risk_level": "MODERATE"
+    }
+  ],
+  "edges": [
+    {
+      "source": "N000",
+      "target": "N001",
+      "rule_id": "EAWAG_RULE_BT0036",
+      "rule_name": "EAWAG_RULE_BT0036",
+      "pathway_type": "envmicro",
+      "step_prob_mean": 0.4915061620810439,
+      "step_prob_ci_low": 0.02613169326115386,
+      "step_prob_ci_high": 0.9712717813622425,
+      "generation": 1
+    }
+  ]
+}
