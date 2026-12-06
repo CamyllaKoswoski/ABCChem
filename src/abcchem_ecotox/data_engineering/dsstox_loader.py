@@ -1,0 +1,188 @@
+"""Offline loader for US EPA DSSTox/CompTox dumps and CCD Batch Search spreadsheets."""
+
+from __future__ import annotations
+
+import csv
+import re
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+from .xlsx_reader import iter_xlsx_dicts
+
+_DIGITS_RE = re.compile(r"\D+")
+
+
+def normalize_casrn(raw_cas: str) -> Optional[str]:
+    """Normalize CAS registry numbers (with or without hyphens) to `XXXXX-XX-X`.
+
+    Handles ECOTOX digit-only CAS numbers (e.g., `121755` -> `121-75-5`) as well as
+    already-hyphenated CASRN (`121-75-5`) and Excel float strings (`50000.0`).
+    """
+    if not raw_cas:
+        return None
+    text = str(raw_cas).strip()
+    if text.endswith(".0"):
+        text = text[:-2]
+    digits = _DIGITS_RE.sub("", text)
+    if len(digits) < 5:
+        return None
+    return f"{digits[:-3]}-{digits[-3:-1]}-{digits[-1]}"
+
+
+def _find_dsstox_dump_csv(dsstox_dir: Path) -> Optional[Path]:
+    candidates = list(dsstox_dir.rglob("DSSToxCCDdump.csv"))
+    if candidates:
+        return candidates[0]
+    parts = sorted(dsstox_dir.rglob("DSSToxCCDdump*.csv"))
+    return parts[0] if parts else None
+
+
+def lookup_dsstox_by_cas(
+    dsstox_dir: Path,
+    target_casrns: Iterable[str],
+) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Any]]:
+    """Stream `DSSToxCCDdump.csv` offline and return records matching `target_casrns`.
+
+    Records missing columns and unmatched CAS numbers in the returned audit dictionary.
+    """
+    normalized_targets: Set[str] = {
+        cas for cas in (normalize_casrn(c) for c in target_casrns) if cas
+    }
+    audit: Dict[str, Any] = {
+        "source": "US_EPA_DSSTox",
+        "file_used": None,
+        "requested_unique_cas": len(normalized_targets),
+        "matched_unique_cas": 0,
+        "missing_expected_columns": [],
+    }
+    dump_csv = _find_dsstox_dump_csv(dsstox_dir)
+    if dump_csv is None:
+        audit["status"] = "missing_dump_file"
+        return {}, audit
+
+    audit["file_used"] = dump_csv.name
+    expected_cols = [
+        "DTXSID",
+        "PREFERRED_NAME",
+        "CASRN",
+        "INCHIKEY",
+        "SMILES",
+        "QSAR_READY_SMILES",
+        "AVERAGE_MASS",
+    ]
+    matched: Dict[str, Dict[str, Any]] = {}
+    with dump_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = reader.fieldnames or []
+        audit["missing_expected_columns"] = [
+            col for col in expected_cols if col not in fieldnames
+        ]
+        if "CASRN" not in fieldnames:
+            audit["status"] = "missing_casrn_column"
+            return {}, audit
+
+        for row in reader:
+            cas = normalize_casrn(row.get("CASRN", ""))
+            if not cas or cas not in normalized_targets or cas in matched:
+                continue
+            avg_mass_raw = (row.get("AVERAGE_MASS") or "").strip()
+            try:
+                avg_mass = float(avg_mass_raw) if avg_mass_raw else None
+            except ValueError:
+                avg_mass = None
+            matched[cas] = {
+                "dtxsid": (row.get("DTXSID") or "").strip() or None,
+                "preferred_name": (row.get("PREFERRED_NAME") or "").strip() or None,
+                "casrn": cas,
+                "inchikey": (row.get("INCHIKEY") or "").strip() or None,
+                "smiles": (row.get("SMILES") or "").strip() or None,
+                "qsar_ready_smiles": (row.get("QSAR_READY_SMILES") or "").strip() or None,
+                "average_mass": avg_mass,
+            }
+            if len(matched) == len(normalized_targets):
+                break
+
+    audit["matched_unique_cas"] = len(matched)
+    audit["unmatched_unique_cas"] = len(normalized_targets) - len(matched)
+    audit["status"] = "ok"
+    return matched, audit
+
+
+def _parse_optional_float(raw: str) -> Optional[float]:
+    text = (raw or "").strip()
+    if not text or text in {"-", "N/A", "NA", "null", "None"}:
+        return None
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def load_ccd_batch_pilots(
+    xlsx_path: Path,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Read a local CompTox `CCD-Batch-Search_*.xlsx` file containing pilot compounds."""
+    audit: Dict[str, Any] = {
+        "source": "US_EPA_CompTox_CCD_Batch",
+        "file_used": xlsx_path.name if xlsx_path.is_file() else None,
+        "compound_count": 0,
+        "missing_expected_columns": [],
+    }
+    if not xlsx_path.is_file():
+        audit["status"] = "missing_file"
+        return [], audit
+
+    headers, rows = iter_xlsx_dicts(xlsx_path, sheet_name="Main Data")
+    expected_cols = [
+        "DTXSID",
+        "PREFERRED_NAME",
+        "CASRN",
+        "INCHIKEY",
+        "SMILES",
+        "QSAR_READY_SMILES",
+        "AVERAGE_MASS",
+        "OCTANOL_WATER_PARTITION_LOGP_OPERA_PRED",
+        "WATER_SOLUBILITY_MOL/L_OPERA_PRED",
+        "OPERA_PKAA_OPERA_PRED",
+        "OPERA_PKAB_OPERA_PRED",
+        "48HR_DAPHNIA_LC50_MOL/L_TEST_PRED",
+    ]
+    audit["missing_expected_columns"] = [c for c in expected_cols if c not in headers]
+
+    pilots: List[Dict[str, Any]] = []
+    for row in rows:
+        smiles = (row.get("QSAR_READY_SMILES") or row.get("SMILES") or "").strip()
+        if not smiles:
+            continue
+        pilots.append(
+            {
+                "dtxsid": (row.get("DTXSID") or "").strip() or None,
+                "name": (row.get("PREFERRED_NAME") or "").strip() or None,
+                "casrn": normalize_casrn(row.get("CASRN", "")),
+                "inchikey": (row.get("INCHIKEY") or "").strip() or None,
+                "smiles": smiles,
+                "original_smiles": (row.get("SMILES") or "").strip() or None,
+                "mw": _parse_optional_float(row.get("AVERAGE_MASS", "")),
+                "opera_logp": _parse_optional_float(
+                    row.get("OCTANOL_WATER_PARTITION_LOGP_OPERA_PRED", "")
+                ),
+                "opera_ws_mol_L": _parse_optional_float(
+                    row.get("WATER_SOLUBILITY_MOL/L_OPERA_PRED", "")
+                ),
+                "opera_pkaa": _parse_optional_float(row.get("OPERA_PKAA_OPERA_PRED", "")),
+                "opera_pkab": _parse_optional_float(row.get("OPERA_PKAB_OPERA_PRED", "")),
+                "opera_hl_atm_m3_mol": _parse_optional_float(
+                    row.get("HENRYS_LAW_ATM-M3/MOLE_OPERA_PRED", "")
+                ),
+                "opera_koc_L_kg": _parse_optional_float(
+                    row.get("SOIL_ADSORPTION_COEFFICIENT_KOC_L/KG_OPERA_PRED", "")
+                ),
+                "test_daphnia_48h_lc50_mol_L": _parse_optional_float(
+                    row.get("48HR_DAPHNIA_LC50_MOL/L_TEST_PRED", "")
+                ),
+            }
+        )
+
+    audit["compound_count"] = len(pilots)
+    audit["status"] = "ok"
+    return pilots, audit

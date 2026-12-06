@@ -1,0 +1,242 @@
+"""Offline data integration pipeline: ECOTOX + DSSTox + ECHA + PubChem + OPERA."""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
+from typing import Any, Dict, List, Optional, Tuple
+
+from ..config import LocalDataPaths
+from .dsstox_loader import load_ccd_batch_pilots, lookup_dsstox_by_cas, normalize_casrn
+from .echa_loader import load_echa_local_sources
+from .ecotox_loader import load_ecotox_daphnia_dataset
+from .external_benchmarks_loader import (
+    _canonicalize_smiles_if_available,
+    load_cts_exports,
+    load_echa_chem_search_exports,
+    load_vega_hub_exports,
+)
+from .opera_loader import load_opera_physicochemical
+from .pubchem_loader import load_pubchem_local_cache
+
+
+def _collect_ecotox_cas_numbers(ecotox_csv: Path) -> List[str]:
+    cas_list: List[str] = []
+    if not ecotox_csv.is_file():
+        return cas_list
+    with ecotox_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            cas = normalize_casrn(row.get("cas_number", ""))
+            if cas:
+                cas_list.append(cas)
+    return cas_list
+
+
+def aggregate_daphnia_by_compound(
+    records: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Aggregate standardized ECOTOX records per compound (`inchikey` or `casrn`) using median."""
+    grouped: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for rec in records:
+        key = rec.get("inchikey") or rec.get("casrn")
+        if key:
+            grouped[key].append(rec)
+
+    aggregated: List[Dict[str, Any]] = []
+    for key in sorted(grouped.keys()):
+        items = grouped[key]
+        plc50_vals = sorted(float(x["pLC50"]) for x in items)
+        mg_vals = sorted(float(x["conc_mg_L"]) for x in items if x.get("conc_mg_L") is not None)
+        med_plc50 = float(median(plc50_vals))
+        med_mg = float(median(mg_vals)) if mg_vals else None
+        first = items[0]
+        aggregated.append(
+            {
+                "compound_key": key,
+                "dtxsid": first.get("dtxsid"),
+                "casrn": first.get("casrn"),
+                "inchikey": first.get("inchikey"),
+                "chemical_name": first.get("chemical_name"),
+                "smiles": first.get("smiles"),
+                "mw": first.get("mw"),
+                "n_records": len(items),
+                "endpoints_present": ";".join(sorted({x["endpoint_group"] for x in items})),
+                "original_units_present": ";".join(
+                    sorted({x["original_unit"] for x in items if x.get("original_unit")})
+                ),
+                "median_conc_mg_L": med_mg,
+                "median_pLC50": med_plc50,
+                "pLC50_min": plc50_vals[0],
+                "pLC50_max": plc50_vals[-1],
+            }
+        )
+    return aggregated
+
+
+def run_offline_data_integration(
+    paths: LocalDataPaths,
+    output_processed_dir: Path,
+    output_reports_dir: Path,
+    include_lc50: bool = True,
+    include_ec50: bool = False,
+    duration_h: Optional[float] = 48.0,
+    extra_pubchem_csvs: Optional[List[Path]] = None,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
+    """Execute end-to-end offline data engineering and emit a full data audit report."""
+    output_processed_dir.mkdir(parents=True, exist_ok=True)
+    output_reports_dir.mkdir(parents=True, exist_ok=True)
+
+    report: Dict[str, Any] = {
+        "mode": "offline_only",
+        "sources": {},
+    }
+
+    ecotox_csv = (
+        paths.ecotox_dir / "ecotox_daphnia_magna_LC50_EC50.csv"
+        if paths.ecotox_dir
+        else Path("__missing__")
+    )
+
+    pilots: List[Dict[str, Any]] = []
+    if paths.pilot_compounds_file and paths.pilot_compounds_file.is_file():
+        pilots, pilot_audit = load_ccd_batch_pilots(paths.pilot_compounds_file)
+        report["sources"]["pilot_compounds"] = pilot_audit
+    else:
+        report["sources"]["pilot_compounds"] = {"status": "not_configured"}
+
+    target_cas = set(_collect_ecotox_cas_numbers(ecotox_csv))
+    for p in pilots:
+        if p.get("casrn"):
+            target_cas.add(p["casrn"])
+
+    dsstox_map: Dict[str, Dict[str, Any]] = {}
+    if paths.dsstox_dir:
+        dsstox_map, dsstox_audit = lookup_dsstox_by_cas(paths.dsstox_dir, target_cas)
+        report["sources"]["dsstox"] = dsstox_audit
+    else:
+        report["sources"]["dsstox"] = {"status": "not_configured"}
+
+    raw_ecotox_records, ecotox_audit = load_ecotox_daphnia_dataset(
+        ecotox_csv=ecotox_csv,
+        dsstox_map=dsstox_map,
+        include_lc50=include_lc50,
+        include_ec50=include_ec50,
+        duration_h=duration_h,
+    )
+    report["sources"]["ecotox"] = ecotox_audit
+    qsar_rows = aggregate_daphnia_by_compound(raw_ecotox_records)
+
+    all_dtx = {r["dtxsid"] for r in qsar_rows if r.get("dtxsid")} | {
+        p["dtxsid"] for p in pilots if p.get("dtxsid")
+    }
+    all_cas = {r["casrn"] for r in qsar_rows if r.get("casrn")} | {
+        p["casrn"] for p in pilots if p.get("casrn")
+    }
+    all_ik = {r["inchikey"] for r in qsar_rows if r.get("inchikey")} | {
+        p["inchikey"] for p in pilots if p.get("inchikey")
+    }
+
+    echa_meta: Dict[str, Dict[str, Any]] = {}
+    if paths.echa_dir:
+        echa_meta, _, echa_audit = load_echa_local_sources(
+            paths.echa_dir, target_dtxsids=all_dtx, target_casrns=all_cas
+        )
+        report["sources"]["echa"] = echa_audit
+    else:
+        report["sources"]["echa"] = {"status": "not_configured"}
+
+    pubchem_map, pubchem_audit = load_pubchem_local_cache(
+        paths.pubchem_dir, extra_csv_paths=extra_pubchem_csvs
+    )
+    report["sources"]["pubchem_offline"] = pubchem_audit
+
+    opera_map, opera_audit = load_opera_physicochemical(
+        paths.opera_dir, target_casrns=all_cas, target_inchikeys=all_ik
+    )
+    report["sources"]["opera"] = opera_audit
+
+    search_dirs = [d for d in (paths.external_exports_dir, paths.echa_dir) if d]
+    echa_chem_map, echa_chem_audit = load_echa_chem_search_exports(search_dirs)
+    report["sources"]["echa_chem_search"] = echa_chem_audit
+
+    vega_dirs = [d for d in (paths.vega_dir, paths.external_exports_dir) if d]
+    vega_map, vega_audit = load_vega_hub_exports(vega_dirs)
+    report["sources"]["vega_hub"] = vega_audit
+
+    cts_dirs = [d for d in (paths.cts_dir, paths.cts_exports_dir, paths.external_exports_dir) if d]
+    cts_map, cts_audit = load_cts_exports(cts_dirs)
+    report["sources"]["us_epa_cts"] = cts_audit
+
+    for row in qsar_rows:
+        ik = row.get("inchikey")
+        cas = row.get("casrn")
+        dtx = row.get("dtxsid")
+        op = opera_map.get(ik or "") or opera_map.get(cas or "") or {}
+        pc = pubchem_map.get(ik or "") or pubchem_map.get(cas or "") or {}
+        ec = echa_meta.get(dtx or "") or echa_meta.get(cas or "") or {}
+        row["opera_logp"] = op.get("logp")
+        row["opera_ws"] = op.get("ws")
+        row["opera_ws_unit"] = op.get("ws_unit")
+        row["opera_hl"] = op.get("hl")
+        row["pubchem_cid"] = pc.get("pubchem_cid")
+        row["pubchem_xlogp"] = pc.get("xlogp")
+        row["pubchem_tpsa"] = pc.get("tpsa")
+        row["echa_iuclid_record_count"] = ec.get("echa_iuclid_record_count", 0)
+
+    missing_cts_pilots: List[str] = []
+    for p in pilots:
+        ik = p.get("inchikey")
+        cas = p.get("casrn")
+        dtx = p.get("dtxsid")
+        ec = echa_meta.get(dtx or "") or echa_meta.get(cas or "") or {}
+        ec_chem = echa_chem_map.get(cas or "") or {}
+        vega_rec = vega_map.get(cas or "") or vega_map.get(p.get("smiles") or "") or {}
+        pc = pubchem_map.get(ik or "") or pubchem_map.get(cas or "") or {}
+        canon_smi = _canonicalize_smiles_if_available(p.get("smiles") or "")
+        cts_rec = cts_map.get(canon_smi) or {}
+        if not cts_rec and p.get("name"):
+            missing_cts_pilots.append(str(p["name"]))
+        p["echa_iuclid_record_count"] = ec.get("echa_iuclid_record_count", 0)
+        p["echa_ec_numbers"] = ec_chem.get("echa_ec_numbers", [])
+        p["echa_chem_name"] = ec_chem.get("echa_chem_name")
+        p["cts_source_file"] = cts_rec.get("source_file")
+        p["cts_numeric_property_count"] = cts_rec.get("numeric_property_count", 0)
+        p["cts_water_sol_chemaxon_mg_L"] = cts_rec.get("water_sol_chemaxon_mg_L")
+        p["cts_kow_chemaxon_klop"] = cts_rec.get("kow_chemaxon_klop")
+        p["cts_mol_diss_hl"] = cts_rec.get("mol_diss_hl")
+        p["vega_hub_prediction"] = vega_rec if vega_rec else None
+        p["pubchem_cid"] = pc.get("pubchem_cid")
+        p["pubchem_tpsa"] = pc.get("tpsa")
+        if p.get("test_daphnia_48h_lc50_mol_L") and p["test_daphnia_48h_lc50_mol_L"] > 0:
+            p["test_daphnia_48h_pLC50"] = -math.log10(p["test_daphnia_48h_lc50_mol_L"])
+        else:
+            p["test_daphnia_48h_pLC50"] = None
+    report["sources"]["us_epa_cts"]["matched_pilot_compounds"] = len(pilots) - len(missing_cts_pilots)
+    report["sources"]["us_epa_cts"]["missing_pilot_compounds"] = sorted(missing_cts_pilots)
+
+    out_csv = output_processed_dir / "daphnia_qsar_dataset.csv"
+    if qsar_rows:
+        fieldnames = list(qsar_rows[0].keys())
+        with out_csv.open("w", encoding="utf-8", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(qsar_rows)
+
+    out_pilots = output_processed_dir / "pilot_compounds.json"
+    out_pilots.write_text(json.dumps(pilots, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    report["summary"] = {
+        "aggregated_qsar_compounds": len(qsar_rows),
+        "pilot_compounds_loaded": len(pilots),
+        "qsar_dataset_file": out_csv.name if qsar_rows else None,
+        "pilot_compounds_file": out_pilots.name,
+    }
+    out_report = output_reports_dir / "data_audit_report.json"
+    out_report.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    return qsar_rows, pilots, report

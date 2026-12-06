@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "abcchem-ecotox"
+version = "0.1.0"
+description = "Offline computational pipeline for environmental degradation cascades (SMARTS), QSAR acute toxicity (Daphnia magna LC50), hybrid AI/Bayesian uncertainty quantification, and transformation graphs."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.11",
+    "scikit-learn>=1.3",
+    "networkx>=3.1",
+    "openpyxl>=3.1",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+chem = [
+    "rdkit>=2023.9.1",
+]
+dl = [
+    "torch>=2.1",
+    "torch-geometric>=2.4",
+    "lightgbm>=4.0",
+]
+ui = [
+    "streamlit>=1.32",
+    "plotly>=5.18",
+    "pyvis>=0.3.2",
+]
+dev = [
+    "pytest>=7.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

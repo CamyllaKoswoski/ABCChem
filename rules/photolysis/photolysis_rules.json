@@ -1,0 +1,490 @@
+{
+  "schema_version": "1.0.0",
+  "pathway_type": "photolysis",
+  "environmental_matrix": "surface_water",
+  "status": "curated_from_local_us_epa_cts_gentrans",
+  "provenance": "Regras SMARTS/SMIRKS de fotólise direta extraídas e validadas no RDKit contra pares reais reagente->produto de 31 arquivos locais US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental).",
+  "rule_count": 32,
+  "rules": [
+    {
+      "rule_id": "CTS_PHOTO_001",
+      "name": "Aromatic Halide Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][Cl,Br,F,I]>>[c:1][OH]",
+      "reactant_smarts": [
+        "[c][Cl,Br,F,I]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0751,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (5 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 7.51,
+      "rdkit_verified_pairs": "24/27"
+    },
+    {
+      "rule_id": "CTS_PHOTO_002",
+      "name": "Aromatic Photohydrodehalogenation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][Cl,Br,F,I]>>[cH:1]",
+      "reactant_smarts": [
+        "[c][Cl,Br,F,I]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0201,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221926133521.csv, gentrans_20261205222015800354.csv)",
+      "cts_mean_production_pct": 2.01,
+      "rdkit_verified_pairs": "15/15"
+    },
+    {
+      "rule_id": "CTS_PHOTO_003",
+      "name": "Aromatic Amine Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][NH2]>>[c:1][OH]",
+      "reactant_smarts": [
+        "[c][NH2]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1863,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221354919153.csv, gentrans_20261205222409776995.csv)",
+      "cts_mean_production_pct": 18.63,
+      "rdkit_verified_pairs": "4/4"
+    },
+    {
+      "rule_id": "CTS_PHOTO_004",
+      "name": "Aromatic Carbamate Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[C:1][O:2][C](=[O])[NH:5][c:6]>>[C:1][OH:2].[NH2:5][c:6]",
+      "reactant_smarts": [
+        "[C][O][C](=[O])[NH][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.4375,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205220407746946.csv, gentrans_likely_20261205220406240904.csv)",
+      "cts_mean_production_pct": 43.75,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_005",
+      "name": "Aromatic Ether Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][O:2][C:3]>>[c:1][OH:2].[C:3]O",
+      "reactant_smarts": [
+        "[c][O][C]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0341,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221926133521.csv, gentrans_likely_20261205221923845014.csv)",
+      "cts_mean_production_pct": 3.41,
+      "rdkit_verified_pairs": "8/8"
+    },
+    {
+      "rule_id": "CTS_PHOTO_006",
+      "name": "Aromatic Acetic Acid Photodecarboxylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C;X4:2][C](=[O])[OH]>>[c:1][C:2]",
+      "reactant_smarts": [
+        "[c][C;X4][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1644,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 16.44,
+      "rdkit_verified_pairs": "4/4"
+    },
+    {
+      "rule_id": "CTS_PHOTO_007",
+      "name": "Aromatic Acetic Acid Photodecarboxylation to Alcohol",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C;X4:2][C](=[O])[OH]>>[c:1][C:2]O",
+      "reactant_smarts": [
+        "[c][C;X4][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1644,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 16.44,
+      "rdkit_verified_pairs": "4/4"
+    },
+    {
+      "rule_id": "CTS_PHOTO_008",
+      "name": "Aromatic Acetic Acid Photodecarboxylation to Carbonyl",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C;X4;!H0:2][C](=[O])[OH]>>[c:1][C:2]=O",
+      "reactant_smarts": [
+        "[c][C;X4;!H0][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1644,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 16.44,
+      "rdkit_verified_pairs": "4/4"
+    },
+    {
+      "rule_id": "CTS_PHOTO_009",
+      "name": "Benzaldehyde Photooxidation to Carboxylic Acid",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][CH1:2]=[O:3]>>[c:1][C:2](=[O:3])O",
+      "reactant_smarts": [
+        "[c][CH1]=[O]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1059,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221315232895.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv)",
+      "cts_mean_production_pct": 10.59,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_010",
+      "name": "Phenoxyacetic Acid Photodecarboxylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][O:2][CH2:3][C](=[O])[OH]>>[c:1][O:2][CH3:3]",
+      "reactant_smarts": [
+        "[c][O][CH2][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2025,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221926133521.csv, gentrans_likely_20261205221923845014.csv)",
+      "cts_mean_production_pct": 20.25,
+      "rdkit_verified_pairs": "3/3"
+    },
+    {
+      "rule_id": "CTS_PHOTO_011",
+      "name": "Phenoxyacetic Acid Photodecarboxylation to Carbonyl",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][O:2][CH2:3][C](=[O])[OH]>>[c:1][O:2][CH1:3]=O",
+      "reactant_smarts": [
+        "[c][O][CH2][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2025,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221926133521.csv, gentrans_likely_20261205221923845014.csv)",
+      "cts_mean_production_pct": 20.25,
+      "rdkit_verified_pairs": "3/3"
+    },
+    {
+      "rule_id": "CTS_PHOTO_012",
+      "name": "Phenoxyphenol Dehalogenative Photocyclization to Dioxin",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]([OH:2]):[c:3][O:4][c:5]:[c:6][Cl]>>[c:1]1:[c:3][O:4][c:5]:[c:6][O:2]1",
+      "reactant_smarts": [
+        "[c]([OH]):[c][O][c]:[c][Cl]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2865,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 28.65,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_013",
+      "name": "Phenoxyphenol Ether Photocleavage",
+      "pathway_type": "photolysis",
+      "smirks": "[c]([OH]):[c][O:3][c:4]>>[c:4][OH:3]",
+      "reactant_smarts": [
+        "[c]([OH]):[c][O][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2865,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 28.65,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_014",
+      "name": "Phenoxyphenol Dehalogenative Photorearrangement",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]([OH:2]):[c:3][O:4][c:5]:[c:6][Cl]>>[c:1]([OH:2]):[c:3]-[c:6]:[c:5][OH:4]",
+      "reactant_smarts": [
+        "[c]([OH]):[c][O][c]:[c][Cl]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2865,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 28.65,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_015",
+      "name": "Diphenylamine Dehalogenative Photocyclization to Carbazole",
+      "pathway_type": "photolysis",
+      "smirks": "[cH1:1]:[c:2][NH:3][c:4]:[c:5][Cl]>>[c:1]1:[c:2][NH:3][c:4]:[c:5]1",
+      "reactant_smarts": [
+        "[cH1]:[c][NH][c]:[c][Cl]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1545,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv)",
+      "cts_mean_production_pct": 15.45,
+      "rdkit_verified_pairs": "5/5"
+    },
+    {
+      "rule_id": "CTS_PHOTO_016",
+      "name": "Diphenylamine Photocyclization to Carbazole",
+      "pathway_type": "photolysis",
+      "smirks": "[cH1:1]:[c:2][NH:3][c:4]:[cH1:5]>>[c:1]1:[c:2][NH:3][c:4]:[c:5]1",
+      "reactant_smarts": [
+        "[cH1]:[c][NH][c]:[cH1]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.99,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221840520829.csv, gentrans_likely_20261205221841946026.csv)",
+      "cts_mean_production_pct": 100.0,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_017",
+      "name": "N-aryl Amide Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][N:2][C:3](=[O:4])[C:5]>>[c:1][N:2].[C:5][C:3](=[O:4])O",
+      "reactant_smarts": [
+        "[c][N][C](=[O])[C]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0774,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205222015800354.csv, gentrans_20261205222058350672.csv, gentrans_likely_20261205222057426413.csv...)",
+      "cts_mean_production_pct": 7.74,
+      "rdkit_verified_pairs": "6/6"
+    },
+    {
+      "rule_id": "CTS_PHOTO_018",
+      "name": "s-Triazine Side Chain N-alkyl Photooxidation to Carbonyl",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]1[n:2][c:3][n:4][c:5]([NH:6][CH2:7][C:8])[n:9]1>>[c:1]1[n:2][c:3][n:4][c:5]([NH:6][C:7](=O)[C:8])[n:9]1",
+      "reactant_smarts": [
+        "c1ncnc(N[CH2]C)n1"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1325,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222015800354.csv)",
+      "cts_mean_production_pct": 13.25,
+      "rdkit_verified_pairs": "5/5"
+    },
+    {
+      "rule_id": "CTS_PHOTO_019",
+      "name": "s-Triazine Side Chain Photochemical N-dealkylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]1[n:2][c:3][n:4][c:5]([NH:6][C;X4])[n:9]1>>[c:1]1[n:2][c:3][n:4][c:5]([NH2:6])[n:9]1",
+      "reactant_smarts": [
+        "c1ncnc([NH][C;X4])n1"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1325,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222015800354.csv)",
+      "cts_mean_production_pct": 13.25,
+      "rdkit_verified_pairs": "5/5"
+    },
+    {
+      "rule_id": "CTS_PHOTO_020",
+      "name": "Sulfonamide N-C Photocleavage (6-5)",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][S:2](=[O:3])(=[O:4])[NH:5][c:6]>>[c:1][S:2](=[O:3])(=[O:4])[NH2:5].[cH:6]",
+      "reactant_smarts": [
+        "[c][S](=[O])(=[O])[NH][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2333,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "cts_mean_production_pct": 23.33,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_021",
+      "name": "Sulfonamide Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][S:2](=[O:3])(=[O:4])[NH:5][c:6]>>[c:1][S:2](=[O:3])(=[O:4])O.[NH2:5][c:6]",
+      "reactant_smarts": [
+        "[c][S](=[O])(=[O])[NH][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2333,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "cts_mean_production_pct": 23.33,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_022",
+      "name": "Sulfonamide S-C Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][S:2](=[O:3])(=[O:4])[NH:5][c:6]>>[cH:1].O[S:2](=[O:3])(=[O:4])[NH:5][c:6]",
+      "reactant_smarts": [
+        "[c][S](=[O])(=[O])[NH][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0333,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "cts_mean_production_pct": 3.33,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_023",
+      "name": "Phenylurea Photochemical N-dealkylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][NH:2][C:3](=[O:4])[N:5]([C;X4])[#6,#1:6]>>[c:1][NH:2][C:3](=[O:4])[N:5][#6,#1:6]",
+      "reactant_smarts": [
+        "[c][NH][C](=[O])[N]([C;X4])"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0332,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222409776995.csv)",
+      "cts_mean_production_pct": 3.32,
+      "rdkit_verified_pairs": "1/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_024",
+      "name": "Phenylurea N-methyl Photooxidation to N-formyl",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][NH:2][C:3](=[O:4])[N:5]([CH3:6])[#6,#1:7]>>[c:1][NH:2][C:3](=[O:4])[N:5]([CH1:6]=O)[#6,#1:7]",
+      "reactant_smarts": [
+        "[c][NH][C](=[O])[N]([CH3])"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0332,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222409776995.csv)",
+      "cts_mean_production_pct": 3.32,
+      "rdkit_verified_pairs": "1/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_025",
+      "name": "Phenylurea N-formyl Photocleavage",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][NH:2][C:3](=[O:4])[N:5]([CH1]=O)[#6,#1:6]>>[c:1][NH:2][C:3](=[O:4])[N:5][#6,#1:6]",
+      "reactant_smarts": [
+        "[c][NH][C](=[O])[N]([CH1]=O)"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0597,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222409776995.csv)",
+      "cts_mean_production_pct": 5.97,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_026",
+      "name": "Diarylethene Photohydration",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][CH1:2]=[CH1:3][c:4]>>[c:1][CH2:2][CH1:3](O)[c:4]",
+      "reactant_smarts": [
+        "[c][CH1]=[CH1][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.6972,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_likely_20261205221313999812.csv)",
+      "cts_mean_production_pct": 69.72,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_027",
+      "name": "Carbamazepine Photoepoxidation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][CH1:2]=[CH1:3][c:4]>>[c:1][CH1:2]1O[CH1:3]1[c:4]",
+      "reactant_smarts": [
+        "[c][CH1]=[CH1][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0996,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205221315232895.csv)",
+      "cts_mean_production_pct": 9.96,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_028",
+      "name": "Diarylethene Photooxidation",
+      "pathway_type": "photolysis",
+      "smirks": "([c:1][CH1:2]=[CH1:3][c:4])>>([c:1][CH1:2]=O.[c:4][CH1:3]=O)",
+      "reactant_smarts": [
+        "[c][CH1]=[CH1][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0996,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205221315232895.csv)",
+      "cts_mean_production_pct": 9.96,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_029",
+      "name": "Zepine Photochemical Ring Contraction to Acridine",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]1[c:2][c:3][c:4][c:5]2[c:6]1[CH1:7]=[CH1][c:8]3[c:9][c:10][c:11][c:12][c:13]3[N:14]2[C](=[O])[NH2]>>[c:1]1[c:2][c:3][c:4][c:5]2[c:6]1[cH1:7][c:8]3[c:9][c:10][c:11][c:12][c:13]3[n:14]2",
+      "reactant_smarts": [
+        "c1ccc2c(c1)C=Cc1ccccc1N2C(=O)N"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0996,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_likely_20261205221313999812.csv)",
+      "cts_mean_production_pct": 9.96,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_030",
+      "name": "Organothiophosphorus Ester Photorearrangement",
+      "pathway_type": "photolysis",
+      "smirks": "[P:1](=[S:2])([O:3][C:4])([O:5][C:6])[O:7][c:8]>>[P:1](=[O:7])([O:3][C:4])([O:5][C:6])[S:2][c:8]",
+      "reactant_smarts": [
+        "[P](=[S])([O][C])([O][C])[O][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.5,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205220811969759.csv)",
+      "cts_mean_production_pct": 50.0,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_031",
+      "name": "Organophosphorus Ester Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[P:1](=[S,O:2])([O:3][C:4])([O:5][C:6])[O:7][c:8]>>[P:1](=[S,O:2])([O:3][C:4])([O:5][C:6])O.[c:8][OH:7]",
+      "reactant_smarts": [
+        "[P](=[S,O])([O][C])([O][C])[O][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0714,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205220811969759.csv)",
+      "cts_mean_production_pct": 7.14,
+      "rdkit_verified_pairs": "1/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_032",
+      "name": "Acetanilide O-dealkyl Dehalogenative Photocyclization to Morpholinone",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][N:2]([CH2:3][O:4][CH3])[C:5](=[O:6])[CH2:7][Cl]>>[c:1][N:2]1[CH2:3][O:4][CH2:7][C:5](=[O:6])1",
+      "reactant_smarts": [
+        "[c][N]([CH2][O][CH3])[C](=[O])[CH2][Cl]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.6972,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222058350672.csv)",
+      "cts_mean_production_pct": 69.72,
+      "rdkit_verified_pairs": "1/1"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+project:
+  name: "ABCChem 2026 — Risk Inference in Dynamic Chemical Systems"
+  mode: "offline_only"
+  random_seed: 42
+
+data_sources:
+  local_bases_dir_env: "LOCAL_BASES_DIR"
+  dsstox_dir_env: "DSSTOX_DUMP_DIR"
+  ecotox_dir_env: "ECOTOX_DATA_DIR"
+  echa_dir_env: "ECHA_DATA_DIR"
+  pubchem_dir_env: "PUBCHEM_LOCAL_DIR"
+  biotransformer_db_env: "BIOTRANSFORMER_DB_DIR"
+  envipath_dir_env: "ENVIPATH_LOCAL_DIR"
+  opera_dir_env: "OPERA_DATA_DIR"
+  vega_dir_env: "VEGA_LOCAL_DIR"
+  pilot_compounds_file_env: "PILOT_COMPOUNDS_FILE"
+
+transformation_cascade:
+  environmental_matrix: "surface_water"
+  max_generations: 2
+  deterministic_generation: true
+  pruning:
+    deduplicate_by_inchikey: true
+    max_nodes_per_generation: 25
+    max_total_nodes: 60
+    min_pathway_probability: 0.05
+    min_molecular_weight: 30.0
+  pathways:
+    hydrolysis:
+      enabled: true
+      rules_file: "rules/hydrolysis/biotransformer_hydrolysis_rules.json"
+    oxidation:
+      enabled: true
+      rules_file: "rules/oxidation/biotransformer_oxidation_rules.json"
+    envmicro:
+      enabled: true
+      rules_file: "rules/envmicro/biotransformer_envmicro_rules.json"
+    photolysis:
+      enabled: true
+      rules_file: "rules/photolysis/photolysis_rules.json"
+
+bayesian_inference:
+  scope: "both"
+  pathway_branching:
+    prior_strength: 2.0
+    default_uniform_prior: 0.5
+    credible_interval: 0.95
+    mc_samples: 1000
+  lc50_uncertainty:
+    credible_interval: 0.95
+    mc_dropout_passes: 30
+    use_bayesian_ridge_meta: true
+
+qsar_modeling:
+  target_organism: "Daphnia magna"
+  dataset_filters:
+    include_lc50: true
+    include_ec50: true
+    duration_h: 48.0
+    duration_tolerance_h: 0.0
+    aggregate_duplicates_by: "median"
+    target_column: "pLC50"
+  integration_strategy: "committee_benchmark"
+  splits:
+    test_size: 0.2
+    val_size: 0.1
+  models:
+    gnn:
+      enabled: true
+      hidden_dim: 64
+      num_layers: 3
+      dropout: 0.2
+      epochs: 50
+      learning_rate: 0.001
+    dnn:
+      enabled: true
+      hidden_dims: [128, 64]
+      dropout: 0.2
+      epochs: 50
+      learning_rate: 0.001
+    random_forest:
+      enabled: true
+      n_estimators: 200
+      max_depth: null
+    gradient_boosting:
+      enabled: true
+      n_estimators: 200
+      learning_rate: 0.05
+
+outputs_and_ui:
+  graph_export_formats:
+    - json
+    - graphml
+  risk_classification:
+    standard: "GHS_EPA_Acute_Aquatic_Toxicity_mg_L"
+    thresholds_mg_L:
+      critical_max: 1.0
+      high_max: 10.0
+      moderate_max: 100.0
+  visual_interface:
+    framework: "streamlit_pyvis_plotly"
+    node_attributes:
+      - id
+      - label
+      - smiles
+      - inchikey
+      - mw
+      - logp
+      - tpsa
+      - pka
+      - ws
+      - lc50_pred
+      - plc50_pred
+      - ci_low
+      - ci_high
+      - uncertainty_std
+      - risk_level
