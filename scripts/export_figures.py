@@ -167,15 +167,16 @@ def generate_qsar_benchmark_figure() -> Path:
     draw.line([(p1_x0, p1_y0), (p1_x0, p1_y1), (p1_x1, p1_y1)], fill=SLATE_700, width=3)
 
     metric_specs = [
-        ("RMSE", "rmse", (37, 99, 235)),
-        ("MAE", "mae", (14, 165, 233)),
-        ("R²", "r2", (16, 185, 129)),
+        ("RMSE (pLC50, ↓)", "rmse", (37, 99, 235)),
+        ("MAE (pLC50, ↓)", "mae", (14, 165, 233)),
+        ("R² (↑)", "r2", (16, 185, 129)),
     ]
-    lx = p1_x0 + 190
+    lx = p1_x0 + 185
     for mlabel, _, mcol in metric_specs:
         draw.rounded_rectangle([lx, 158, lx + 30, 188], radius=4, fill=mcol)
         draw.text((lx + 40, 158), mlabel, fill=SLATE_700, font=f_leg)
-        lx += 190
+        tw, _ = _text_size(draw, mlabel, f_leg)
+        lx += tw + 80
 
     group_w = (p1_x1 - p1_x0) / len(order)
     bar_w = int(group_w * 0.22)
@@ -202,7 +203,7 @@ def generate_qsar_benchmark_figure() -> Path:
             draw.text((int(cx - lw / 2), y_lbl), line, fill=SLATE_900, font=f_tick)
             y_lbl += lh + 6
 
-    draw.text((p1_x0 - 110, p1_y0 - 46), "Metric Value", fill=SLATE_700, font=f_axis)
+    draw.text((p1_x0 - 110, p1_y0 - 46), "Score / Error", fill=SLATE_700, font=f_axis)
 
     draw.text((1680, 48), "(b) Bayesian Uncertainty Calibration (95% CI)", fill=SLATE_900, font=f_panel)
     draw.text((1680, 102), "Empirical Coverage (PICP) vs. 0.95 Nominal Target & Interval Width (MPIW)", fill=SLATE_500, font=f_sub)
@@ -287,51 +288,51 @@ def generate_pilot_risk_overview_figure() -> Path:
 
     items.sort(key=lambda x: (-x[1], -x[2], x[0]))
 
-    W, H = 3000, 1980
+    W, H = 2820, 2030
     img = Image.new("RGB", (W, H), WHITE)
     draw = ImageDraw.Draw(img)
 
-    f_title = _load_font(42, bold=True)
-    f_sub = _load_font(28, bold=False)
+    f_title = _load_font(40, bold=True)
+    f_sub = _load_font(26, bold=False)
     f_name = _load_font(26, bold=True)
     f_num = _load_font(23, bold=False)
-    f_leg = _load_font(25, bold=True)
+    f_leg = _load_font(24, bold=True)
 
-    draw.text((90, 50), "Pilot Cohort (n = 20): Transformation Cascade Size, GHS/EPA Risk Profile & Active Pathways", fill=SLATE_900, font=f_title)
-    draw.text((90, 108), "Deterministic 2-generation cascades (surface water, 631 active SMARTS/SMIRKS rules: 299 ENVMICRO + 184 oxidation + 116 hydrolysis + 32 CTS photolysis)", fill=SLATE_500, font=f_sub)
+    draw.text((80, 46), "Pilot Cohort (n = 20): Transformation Cascade Size, GHS/EPA Risk Profile & Active Pathways", fill=SLATE_900, font=f_title)
+    draw.text((80, 102), "Deterministic 2-generation cascades (surface water, 631 active SMARTS/SMIRKS rules: 299 ENVMICRO + 184 oxidation + 116 hydrolysis + 32 CTS photolysis)", fill=SLATE_500, font=f_sub)
 
     risk_order = [
         ("CRITICAL", "CRITICAL (LC50 <= 1 mg/L)"),
-        ("HIGH", "HIGH (1-10 mg/L)"),
-        ("MODERATE", "MODERATE (10-100 mg/L)"),
+        ("HIGH", "HIGH (1–10 mg/L)"),
+        ("MODERATE", "MODERATE (10–100 mg/L)"),
         ("LOW", "LOW (> 100 mg/L)"),
     ]
-    lx = 90
+    lx = 80
     for rkey, rlabel in risk_order:
-        draw.rounded_rectangle([lx, 174, lx + 34, 206], radius=5, fill=RISK_COLORS[rkey])
-        draw.text((lx + 46, 174), rlabel, fill=SLATE_700, font=f_leg)
+        draw.rounded_rectangle([lx, 166, lx + 32, 198], radius=5, fill=RISK_COLORS[rkey])
+        draw.text((lx + 44, 166), rlabel, fill=SLATE_700, font=f_leg)
         tw, _ = _text_size(draw, rlabel, f_leg)
-        lx += tw + 95
+        lx += tw + 85
 
-    x_left = 430
-    x_bar_max = 1980
+    x_left = 410
+    x_bar_max = 1860
     max_nodes = max(it[1] for it in items)
-    y_top = 260
+    y_top = 265
     row_h = 78
 
     for tick in [0, 10, 20, 30, 40]:
         gx = int(x_left + (tick / max(max_nodes, 40)) * (x_bar_max - x_left))
         draw.line([(gx, y_top - 10), (gx, y_top + len(items) * row_h + 10)], fill=SLATE_200, width=2)
         tw, _ = _text_size(draw, str(tick), f_num)
-        draw.text((gx - tw // 2, y_top + len(items) * row_h + 24), str(tick), fill=SLATE_700, font=f_num)
+        draw.text((gx - tw // 2, y_top + len(items) * row_h + 22), str(tick), fill=SLATE_700, font=f_num)
 
-    draw.text((x_left + (x_bar_max - x_left) // 2 - 180, y_top + len(items) * row_h + 62), "Total Nodes in Transformation Graph (G0 + G1 + G2)", fill=SLATE_700, font=f_leg)
-    draw.text((x_bar_max + 45, y_top - 42), "Nodes | Edges | Active Pathways Breakdown", fill=SLATE_700, font=f_leg)
+    draw.text((x_left + (x_bar_max - x_left) // 2 - 210, y_top + len(items) * row_h + 58), "Total Nodes in Transformation Graph (G0 + G1 + G2)", fill=SLATE_700, font=f_leg)
+    draw.text((x_bar_max + 42, y_top - 42), "Nodes | Edges | Active Pathways (Photo / Hydro / Oxid / EnvMicro)", fill=SLATE_700, font=f_leg)
 
     for idx, (name, nnodes, nedges, rcounts, pcounts) in enumerate(items):
         y0 = y_top + idx * row_h
         if idx % 2 == 0:
-            draw.rectangle([80, y0, W - 80, y0 + row_h - 4], fill=(248, 250, 252))
+            draw.rectangle([75, y0, W - 75, y0 + row_h - 4], fill=(248, 250, 252))
         nw, nh = _text_size(draw, name, f_name)
         draw.text((x_left - nw - 24, y0 + (row_h - nh) // 2 - 2), name, fill=SLATE_900, font=f_name)
 
@@ -351,8 +352,12 @@ def generate_pilot_risk_overview_figure() -> Path:
             if c > 0:
                 pw_parts.append(f"{short}:{c}")
         pw_txt = ", ".join(pw_parts) if pw_parts else "No TP under current rules"
-        meta = f"{nnodes:2d} nodes | {nedges:2d} edges  [{pw_txt}]"
-        draw.text((x_bar_max + 45, y0 + 24), meta, fill=SLATE_700, font=f_num)
+        n_lbl = "node " if nnodes == 1 else "nodes"
+        e_lbl = "edge " if nedges == 1 else "edges"
+        meta = f"{nnodes:2d} {n_lbl} | {nedges:2d} {e_lbl}  [{pw_txt}]"
+        draw.text((x_bar_max + 42, y0 + 24), meta, fill=SLATE_700, font=f_num)
+
+    draw.text((80, H - 62), "Pathways: Photo = Direct Photolysis (US EPA CTS)  |  Hydro = Hydrolysis  |  Oxid = Oxidation  |  EnvMicro = Environmental Microbial (BioTransformer)", fill=SLATE_500, font=f_num)
 
     out_path = FIGURES_DIR / "pilot_degradation_risk_overview.png"
     _save_supersampled(img, out_path)
@@ -491,8 +496,10 @@ def generate_case_studies_figure() -> Path:
         draw.text((2635, sy + 14), f"{nid} · {desc}", fill=SLATE_900, font=_load_font(23, bold=True))
         draw.text((2635, sy + 52), f"LC50 = {item['lc50_pred']:.2f} mg/L  (pLC50 = {item['plc50_pred']:.2f} ± {item['uncertainty_std']:.2f})", fill=SLATE_700, font=_load_font(21, bold=False))
         draw.text((2635, sy + 88), f"95% CI pLC50: [{item['ci_low']:.2f}, {item['ci_high']:.2f}]  |  P = {item['pathway_prob']:.2f}", fill=SLATE_500, font=_load_font(20, bold=False))
-        draw.rounded_rectangle([2635, sy + 120, 2790, sy + 150], radius=6, fill=rcol)
-        draw.text((2650, sy + 123), item["risk_level"], fill=WHITE, font=_load_font(20, bold=True))
+        f_badge = _load_font(20, bold=True)
+        bw, _ = _text_size(draw, item["risk_level"], f_badge)
+        draw.rounded_rectangle([2635, sy + 120, 2635 + bw + 26, sy + 150], radius=6, fill=rcol)
+        draw.text((2648, sy + 123), item["risk_level"], fill=WHITE, font=f_badge)
         sy += 186
 
     draw.line([(80, 1365), (W - 80, 1365)], fill=SLATE_200, width=3)
@@ -523,12 +530,195 @@ def generate_case_studies_figure() -> Path:
     return out_path
 
 
+def generate_escalation_and_concordance_figure() -> Path:
+    pilots = json.loads((REPO_ROOT / "data" / "processed" / "pilot_compounds.json").read_text(encoding="utf-8"))
+    pilot_map = {p["name"]: p for p in pilots}
+
+    esc_rows = []
+    parity_rows = []
+    for p in sorted(GRAPHS_DIR.glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        raw_name = d["parent_name"]
+        short_name = "2,4-D" if raw_name == "2,4-Dichlorophenoxyacetic acid" else raw_name
+        nodes = d["nodes"]
+        parent = nodes[0]
+        tps = [n for n in nodes if n["generation"] > 0 and n.get("plc50_pred") is not None]
+        if tps:
+            max_tp = max(tps, key=lambda x: x["plc50_pred"])
+            delta = float(max_tp["plc50_pred"]) - float(parent["plc50_pred"])
+            esc_rows.append(
+                (
+                    short_name,
+                    float(parent["plc50_pred"]),
+                    parent["risk_level"],
+                    float(max_tp["plc50_pred"]),
+                    max_tp["risk_level"],
+                    delta,
+                )
+            )
+        t_val = pilot_map.get(raw_name, {}).get("test_daphnia_48h_pLC50")
+        if t_val is not None and parent.get("plc50_pred") is not None:
+            parity_rows.append(
+                (
+                    short_name,
+                    float(t_val),
+                    float(parent["plc50_pred"]),
+                    float(parent["uncertainty_std"]),
+                    parent["risk_level"],
+                )
+            )
+
+    esc_rows.sort(key=lambda x: -x[5])
+
+    W, H = 3360, 1740
+    img = Image.new("RGB", (W, H), WHITE)
+    draw = ImageDraw.Draw(img)
+
+    f_panel = _load_font(38, bold=True)
+    f_sub = _load_font(25, bold=False)
+    f_name = _load_font(23, bold=True)
+    f_tick = _load_font(22, bold=False)
+    f_val = _load_font(21, bold=True)
+    f_leg = _load_font(23, bold=True)
+
+    draw.text((80, 44), "(a) Secondary Ecotoxicity Shift: Precursor (G0) vs. Peak Metabolite", fill=SLATE_900, font=f_panel)
+    draw.text((80, 94), "18 transforming pilot compounds ordered by ΔpLC50 = max(pLC50_TP) − pLC50_G0 (higher pLC50 = higher acute toxicity)", fill=SLATE_500, font=f_sub)
+
+    draw.ellipse([80, 152, 108, 180], fill=WHITE, outline=SLATE_900, width=5)
+    draw.text((120, 152), "Precursor (G0)", fill=SLATE_700, font=f_leg)
+    draw.ellipse([365, 152, 393, 180], fill=(220, 38, 38), outline=(220, 38, 38), width=3)
+    draw.text((405, 152), "Peak TP (colored by GHS/EPA risk)", fill=SLATE_700, font=f_leg)
+    draw.line([(920, 166), (975, 166)], fill=(220, 38, 38), width=6)
+    draw.text((988, 152), "Risk Escalation (Δ > 0)", fill=(220, 38, 38), font=f_leg)
+
+    x0, x1 = 360, 1540
+    y_top = 225
+    row_h = 74
+    xmin, xmax = 2.0, 8.5
+
+    def _map_x(val: float) -> int:
+        return int(x0 + ((val - xmin) / (xmax - xmin)) * (x1 - x0))
+
+    for tick in [2, 3, 4, 5, 6, 7, 8]:
+        gx = _map_x(float(tick))
+        draw.line([(gx, y_top - 10), (gx, y_top + len(esc_rows) * row_h + 8)], fill=SLATE_200, width=2)
+        tw, _ = _text_size(draw, str(tick), f_tick)
+        draw.text((gx - tw // 2, y_top + len(esc_rows) * row_h + 18), str(tick), fill=SLATE_700, font=f_tick)
+    draw.text((x0 + (x1 - x0) // 2 - 190, y_top + len(esc_rows) * row_h + 52), "Predicted Acute Toxicity pLC50 (−log10 mol/L)", fill=SLATE_700, font=f_leg)
+
+    for idx, (name, g0, r0, tp, rtp, delta) in enumerate(esc_rows):
+        yc = y_top + idx * row_h + row_h // 2
+        if idx % 2 == 0:
+            draw.rectangle([70, y_top + idx * row_h, 1710, y_top + (idx + 1) * row_h - 4], fill=(248, 250, 252))
+        nw, nh = _text_size(draw, name, f_name)
+        draw.text((x0 - nw - 20, yc - nh // 2), name, fill=SLATE_900, font=f_name)
+
+        xg0 = _map_x(g0)
+        xtp = _map_x(tp)
+        line_col = (220, 38, 38) if delta > 0.05 else (22, 163, 74) if delta < -0.05 else SLATE_500
+        draw.line([(xg0, yc), (xtp, yc)], fill=line_col, width=7)
+        draw.ellipse([xg0 - 11, yc - 11, xg0 + 11, yc + 11], fill=WHITE, outline=RISK_COLORS[r0], width=5)
+        draw.ellipse([xtp - 12, yc - 12, xtp + 12, yc + 12], fill=RISK_COLORS[rtp], outline=SLATE_900, width=2)
+
+        d_txt = f"{delta:+.2f}"
+        escalated = r0 != rtp and delta > 0
+        tag = f"{d_txt} ({r0[:3]}→{rtp[:4]})" if escalated else d_txt
+        draw.text((x1 + 18, yc - 12), tag, fill=line_col, font=f_val)
+
+    draw.text((1820, 44), "(b) External Concordance vs. US EPA T.E.S.T. (n = 18)", fill=SLATE_900, font=f_panel)
+    draw.text((1820, 94), "Calibrated Bayesian Committee (±1σ) vs. US EPA T.E.S.T. 48 h Daphnia magna pLC50", fill=SLATE_500, font=f_sub)
+
+    px0, py0, px1, py1 = 1930, 225, 3260, 1555
+    pmin, pmax = 2.0, 9.0
+
+    def _px(v: float) -> int:
+        return int(px0 + ((v - pmin) / (pmax - pmin)) * (px1 - px0))
+
+    def _py(v: float) -> int:
+        return int(py1 - ((v - pmin) / (pmax - pmin)) * (py1 - py0))
+
+    band_poly = [
+        (_px(2.0), _py(3.0)),
+        (_px(8.0), _py(9.0)),
+        (_px(9.0), _py(9.0)),
+        (_px(9.0), _py(8.0)),
+        (_px(3.0), _py(2.0)),
+        (_px(2.0), _py(2.0)),
+    ]
+    draw.polygon(band_poly, fill=(239, 246, 255))
+
+    for tick in [2, 3, 4, 5, 6, 7, 8, 9]:
+        gx = _px(float(tick))
+        gy = _py(float(tick))
+        draw.line([(gx, py0), (gx, py1)], fill=SLATE_200, width=2)
+        draw.line([(px0, gy), (px1, gy)], fill=SLATE_200, width=2)
+        tw, th = _text_size(draw, str(tick), f_tick)
+        draw.text((gx - tw // 2, py1 + 18), str(tick), fill=SLATE_700, font=f_tick)
+        draw.text((px0 - tw - 16, gy - th // 2), str(tick), fill=SLATE_700, font=f_tick)
+
+    draw.line([(px0, py0), (px0, py1), (px1, py1)], fill=SLATE_700, width=3)
+    _draw_dashed_line(draw, _px(2.0), _py(2.0), _px(9.0), _py(9.0), (37, 99, 235), width=4, dash=14, gap=10)
+
+    diffs = [o - t for _, t, o, _, _ in parity_rows]
+    rmse = math.sqrt(sum(d * d for d in diffs) / len(diffs))
+    mae = sum(abs(d) for d in diffs) / len(diffs)
+    mean_t = sum(r[1] for r in parity_rows) / len(parity_rows)
+    mean_o = sum(r[2] for r in parity_rows) / len(parity_rows)
+    cov = sum((r[1] - mean_t) * (r[2] - mean_o) for r in parity_rows)
+    var_t = sum((r[1] - mean_t) ** 2 for r in parity_rows)
+    var_o = sum((r[2] - mean_o) ** 2 for r in parity_rows)
+    pearson_r = cov / math.sqrt(var_t * var_o) if var_t > 0 and var_o > 0 else 0.0
+    in_95 = sum(1 for _, t, o, s, _ in parity_rows if abs(o - t) <= 1.959964 * s)
+
+    label_offsets = {
+        "Chlorpyrifos": (-155, -36),
+        "Diazinon": (-110, -40),
+        "Malathion": (-120, 18),
+        "Triclosan": (16, -12),
+        "6PPD": (16, -24),
+        "Diclofenac": (16, 8),
+        "Ibuprofen": (16, 8),
+        "2,4-D": (16, 6),
+        "Caffeine": (16, -16),
+        "Diuron": (16, -12),
+    }
+
+    for name, t_val, o_val, s_val, r_lvl in parity_rows:
+        cx = _px(t_val)
+        cy = _py(o_val)
+        y_lo = min(py1, _py(o_val - s_val))
+        y_hi = max(py0, _py(o_val + s_val))
+        col = RISK_COLORS[r_lvl]
+        draw.line([(cx, y_hi), (cx, y_lo)], fill=SLATE_500, width=3)
+        draw.line([(cx - 8, y_hi), (cx + 8, y_hi)], fill=SLATE_500, width=3)
+        draw.line([(cx - 8, y_lo), (cx + 8, y_lo)], fill=SLATE_500, width=3)
+        draw.ellipse([cx - 12, cy - 12, cx + 12, cy + 12], fill=col, outline=SLATE_900, width=3)
+        if name in label_offsets:
+            dx, dy = label_offsets[name]
+            draw.text((cx + dx, cy + dy), name, fill=SLATE_900, font=_load_font(20, bold=True))
+
+    draw.rounded_rectangle([1965, 255, 2550, 465], radius=12, fill=WHITE, outline=SLATE_200, width=3)
+    draw.text((1990, 275), "External Concordance (n = 18)", fill=SLATE_900, font=_load_font(25, bold=True))
+    draw.text((1990, 315), f"Pearson r = {pearson_r:.3f}   |   RMSE = {rmse:.3f}", fill=SLATE_700, font=f_leg)
+    draw.text((1990, 355), f"MAE = {mae:.3f} log units", fill=SLATE_700, font=f_leg)
+    draw.text((1990, 395), f"Within 95% CI: {in_95}/{len(parity_rows)} ({100.0 * in_95 / len(parity_rows):.1f}%)", fill=(13, 148, 136), font=f_leg)
+    draw.text((1990, 430), "Shaded band: ±1.0 log unit around y = x", fill=SLATE_500, font=_load_font(20, bold=False))
+
+    draw.text((px0 + (px1 - px0) // 2 - 220, py1 + 52), "US EPA T.E.S.T. 48 h pLC50 (−log10 mol/L)", fill=SLATE_700, font=f_leg)
+    draw.text((px0 - 105, py0 - 46), "Committee pLC50", fill=SLATE_700, font=f_leg)
+
+    out_path = FIGURES_DIR / "secondary_toxicity_and_external_concordance.png"
+    _save_supersampled(img, out_path)
+    return out_path
+
+
 def main() -> int:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     outputs = [
         generate_qsar_benchmark_figure(),
         generate_pilot_risk_overview_figure(),
         generate_case_studies_figure(),
+        generate_escalation_and_concordance_figure(),
     ]
     for p in outputs:
         print(f"Generated {p.relative_to(REPO_ROOT)} ({p.stat().st_size / 1024:.1f} KB)")

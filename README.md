@@ -14,13 +14,19 @@ Pipeline computacional modular para modelagem de cascatas de degradação ambien
 
 *Comparação real no conjunto de teste held-out ($n_{\text{test}} = 336$, alvo $\text{pLC}_{50}$ em *Daphnia magna* 48 h, 1.679 compostos únicos do US EPA ECOTOX padronizados via DSSTox). **(a)** Métricas de regressão (RMSE, MAE e $R^2$) para Bayesian Ridge (meta), Gradient Boosting (LightGBM), Random Forest, Comitê Bayesiano Calibrado, DNN (MC Dropout) e GNN (MC Dropout). **(b)** Cobertura empírica do intervalo de credibilidade de 95% (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW).*
 
-### 2. Cascatas de Transformação Química e Escalada de Ecotoxicidade (6PPD e Diclofenac)
+### 2. Escalada de Ecotoxicidade Secundária e Concordância Externa (US EPA T.E.S.T.)
+
+![Escalada de Ecotoxicidade Secundária e Concordância Externa](docs/figures/secondary_toxicity_and_external_concordance.png)
+
+*Avaliação direta da hipótese central do estudo sobre a coorte piloto. **(a)** Comparação pareada entre o composto precursor (G0) e o metabólito de maior toxicidade aguda predita ($\Delta\text{pLC}_{50} = \max\text{pLC}_{50,\text{TP}} - \text{pLC}_{50,\text{G0}}$) nos 18 compostos-piloto com produtos gerados: 8 compostos escalam de classe de risco GHS/EPA após transformação ambiental (destaque para Diclofenac `+1,81`, 2,4-D `+1,51`, Ibuprofen `+1,03`, Carbamazepine `+0,87` e Sulfamethoxazole `+0,81`). **(b)** Concordância externa entre o Comitê Bayesiano Calibrado ($\pm 1\sigma$) e as predições oficiais do US EPA T.E.S.T. 48 h para *Daphnia magna* nos 18 compostos-piloto com valor disponível ($r = 0,925$, $\text{RMSE} = 0,577$, $\text{MAE} = 0,458$, com 17/18 = 94,4% dentro do IC de 95%).*
+
+### 3. Cascatas de Transformação Química e Estruturas 2D (6PPD e Diclofenac)
 
 ![Cascatas de Transformação Química — 6PPD e Diclofenac](docs/figures/transformation_cascade_case_studies.png)
 
 *Estudos de caso gerados deterministicamente via regras SMARTS/SMIRKS (631 regras ativas: hidrólise, oxidação, ENVMICRO e 32 regras de fotólise direta validadas no RDKit a partir do US EPA CTS), com estruturas 2D geradas pelo RDKit, predições de $\text{pLC}_{50} \pm \sigma$ / $\text{LC}_{50}$ (mg/L), probabilidade bayesiana acumulada por rota e classificação de risco agudo GHS/EPA. **(a)** Cascata completa de 2 gerações do 6PPD (6 nós, 5 arestas). **(b)** Escalada de risco ecotoxicológico nos produtos de fotólise direta do Diclofenac, passando do precursor `MODERATE` (39,52 mg/L) para metabólitos `HIGH` (1,60–1,91 mg/L) e `CRITICAL` (0,52 mg/L).*
 
-### 3. Panorama da Coorte Piloto (20 Compostos — Perfil de Risco e Vias Ativas)
+### 4. Panorama da Coorte Piloto (20 Compostos — Perfil de Risco e Vias Ativas)
 
 ![Panorama da Coorte Piloto de 20 Compostos](docs/figures/pilot_degradation_risk_overview.png)
 
