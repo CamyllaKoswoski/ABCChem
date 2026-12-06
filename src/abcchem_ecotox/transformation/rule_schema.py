@@ -260,18 +260,46 @@ def load_configured_rules(
 ) -> Tuple[List[ReactionRule], Dict[str, Any]]:
     """Load all enabled pathways from `configs/pipeline.yaml` in deterministic order."""
     all_rules: List[ReactionRule] = []
+    seen_ids = set()
     audit: Dict[str, Any] = {}
     for ptype in sorted(pathway_configs.keys()):
         cfg = pathway_configs[ptype]
         if not cfg.get("enabled", True):
             audit[ptype] = {"status": "disabled", "rule_count": 0}
             continue
-        rel_path = cfg.get("rules_file")
-        if not rel_path:
+        rel_files: List[str] = []
+        if cfg.get("rules_files"):
+            rel_files.extend(str(p) for p in cfg["rules_files"] if p)
+        elif cfg.get("rules_file"):
+            rel_files.append(str(cfg["rules_file"]))
+        if not rel_files:
             audit[ptype] = {"status": "no_rules_file_configured", "rule_count": 0}
             continue
-        rset, r_audit = load_rule_file(repo_root / rel_path)
-        all_rules.extend(rset.rules)
-        audit[ptype] = r_audit
+        if len(rel_files) == 1:
+            rset, r_audit = load_rule_file(repo_root / rel_files[0])
+            for rule in rset.rules:
+                if rule.rule_id not in seen_ids:
+                    seen_ids.add(rule.rule_id)
+                    all_rules.append(rule)
+            audit[ptype] = r_audit
+        else:
+            file_audits: List[Dict[str, Any]] = []
+            added_count = 0
+            for rel_path in rel_files:
+                rset, r_audit = load_rule_file(repo_root / rel_path)
+                file_audits.append(r_audit)
+                for rule in rset.rules:
+                    if rule.rule_id not in seen_ids:
+                        seen_ids.add(rule.rule_id)
+                        all_rules.append(rule)
+                        added_count += 1
+            statuses = {a["status"] for a in file_audits}
+            audit[ptype] = {
+                "files": [a["file"] for a in file_audits],
+                "pathway_type": ptype,
+                "status": "ok" if added_count > 0 else ("missing_file" if statuses == {"missing_file"} else "empty_rulebook"),
+                "rule_count": added_count,
+                "sources": file_audits,
+            }
     all_rules.sort(key=lambda r: (r.pathway_type, r.rule_id))
     return all_rules, audit

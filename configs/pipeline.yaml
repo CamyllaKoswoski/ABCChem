@@ -28,7 +28,9 @@ transformation_cascade:
   pathways:
     hydrolysis:
       enabled: true
-      rules_file: "rules/hydrolysis/biotransformer_hydrolysis_rules.json"
+      rules_files:
+        - "rules/hydrolysis/biotransformer_hydrolysis_rules.json"
+        - "rules/hydrolysis/cts_hydrolysis_rules.json"
     oxidation:
       enabled: true
       rules_file: "rules/oxidation/biotransformer_oxidation_rules.json"

@@ -6,90 +6,103 @@ Pipeline computacional modular para modelagem de cascatas de degradação ambien
 
 ---
 
-## Galeria Visual de Resultados (Versão 1)
+## Galeria Visual de Resultados
 
 ### 1. Desempenho Preditivo e Calibração Bayesiana de Incerteza (Comitê QSAR)
 
 ![Benchmark do Comitê QSAR e Calibração Bayesiana](docs/figures/qsar_committee_benchmark.png)
 
-*Comparação real no conjunto de teste held-out ($n_{\text{test}} = 336$, alvo $\text{pLC}_{50}$ em *Daphnia magna* 48 h, 1.679 compostos únicos do US EPA ECOTOX padronizados via DSSTox). **(a)** Métricas de regressão (RMSE, MAE e $R^2$) para Bayesian Ridge (meta), Gradient Boosting (LightGBM), Random Forest, Comitê Bayesiano Calibrado, DNN (MC Dropout) e GNN (MC Dropout). **(b)** Cobertura empírica do intervalo de credibilidade de 95% (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW).*
+*Comparação real no conjunto de teste held-out ($n_{\text{test}} = 340$, alvo $\text{pLC}_{50}$ em *Daphnia magna* 48 h, 1.698 compostos únicos integrados do US EPA ECOTOX CSV + Aquatic-Export XLSX e padronizados via DSSTox). **(a)** Métricas de regressão (RMSE, MAE e $R^2$) para Bayesian Ridge (meta), Gradient Boosting (LightGBM), Random Forest, Comitê Bayesiano Calibrado, DNN (MC Dropout) e GNN (MC Dropout). **(b)** Cobertura empírica do intervalo de credibilidade de 95% (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW).*
 
-### 2. Escalada de Ecotoxicidade Secundária e Concordância Externa (US EPA T.E.S.T.)
+### 2. Escalada de Ecotoxicidade Secundária e Paridade Externa / Experimental
 
-![Escalada de Ecotoxicidade Secundária e Concordância Externa](docs/figures/secondary_toxicity_and_external_concordance.png)
+![Escalada de Ecotoxicidade Secundária e Paridade](docs/figures/secondary_toxicity_and_external_concordance.png)
 
-*Avaliação direta da hipótese central do estudo sobre a coorte piloto. **(a)** Comparação pareada entre o composto precursor (G0) e o metabólito de maior toxicidade aguda predita ($\Delta\text{pLC}_{50} = \max\text{pLC}_{50,\text{TP}} - \text{pLC}_{50,\text{G0}}$) nos 18 compostos-piloto com produtos gerados: 8 compostos escalam de classe de risco GHS/EPA após transformação ambiental (destaque para Diclofenac `+1,81`, 2,4-D `+1,51`, Ibuprofen `+1,03`, Carbamazepine `+0,87` e Sulfamethoxazole `+0,81`). **(b)** Concordância externa entre o Comitê Bayesiano Calibrado ($\pm 1\sigma$) e as predições oficiais do US EPA T.E.S.T. 48 h para *Daphnia magna* nos 18 compostos-piloto com valor disponível ($r = 0,925$, $\text{RMSE} = 0,577$, $\text{MAE} = 0,458$, com 17/18 = 94,4% dentro do IC de 95%).*
+*Avaliação direta da hipótese central sobre a coorte ampliada (27 compostos: 20 pilotos CompTox CCD + 7 compostos de expansão do US EPA CTS). **(a)** Comparação pareada entre o precursor (G0) e o metabólito de maior toxicidade predita ($\Delta\text{pLC}_{50} = \max\text{pLC}_{50,\text{TP}} - \text{pLC}_{50,\text{G0}}$) nos 26 compostos com transformação (excluindo Bisphenol A, que permanece estritamente em 1 nó / 0 arestas): **10 compostos** escalam de classe de risco GHS/EPA (destaque para Sulfamethoxazole `+1,84`, Carbamazepine `+1,69`, 2,4-D `+1,60`, Diclofenac `+1,53`, Acetaminophen `+0,98`, Caffeine `+0,79`, Ibuprofen `+0,61` e (+)-(S)-Naproxen `+0,60`). **(b)** Paridade do Comitê Bayesiano Calibrado ($\pm 1\sigma$) frente ao benchmark externo independente **US EPA T.E.S.T.** ($n = 18$, $r = 0,891$, $\text{RMSE} = 0,679$, 17/18 = 94,4% no IC 95%) e aos valores experimentais do **US EPA ECOTOX** disponíveis para a coorte ($n = 24$, $r = 0,934$, $\text{RMSE} = 0,701$, 23/24 = 95,8% no IC 95%).*
 
-### 3. Cascatas de Transformação Química e Estruturas 2D (6PPD e Diclofenac)
+### 3. Cascatas Reais: Caffeine (Hidrólise de Imida + Fotólise) e Expansão (Acetaminophen e Naproxen)
+
+![Cascatas de Caffeine e Coorte de Expansão](docs/figures/caffeine_and_expansion_cascades.png)
+
+*Cascatas determinísticas geradas a partir das regras SMARTS/SMIRKS validadas no RDKit sobre os novos arquivos locais do US EPA CTS. **(a)** Cascata real de 2 gerações da **Caffeine** (6 nós, 5 arestas): a abertura hidrolítica do anel (`CTS_HYDRO_001`, *Imide Hydrolysis*, $p = 0,99$) desbloqueia fotodescarboxilação direta (`CTS_PHOTO_034` / `CTS_PHOTO_035`) e clivagem microbiana (`ENVMICRO`), elevando o risco de `MODERATE` (30,43 mg/L) para `HIGH` (4,63 mg/L, $+0,79$ $\text{pLC}_{50}$); no painel lateral, registra-se o contraste factual com o **Bisphenol A** (exportação CTS com 1 linha apenas do precursor, mantido rigorosamente em 1 nó / 0 arestas). **(b)** Destaques da coorte de expansão CTS: **Acetaminophen** (`MODERATE` 10,24 mg/L $\to$ 4-aminofenol `CRITICAL` 0,78 mg/L via fotohidrólise de amida $N$-arílica) e **(+)-(S)-Naproxen** (`MODERATE` 11,99 mg/L $\to$ produtos de foto-rearranjo e fotodescarboxilação `HIGH` 2,42–7,12 mg/L).*
+
+### 4. Estudos de Caso Clássicos: 6PPD e Diclofenac
 
 ![Cascatas de Transformação Química — 6PPD e Diclofenac](docs/figures/transformation_cascade_case_studies.png)
 
-*Estudos de caso gerados deterministicamente via regras SMARTS/SMIRKS (631 regras ativas: hidrólise, oxidação, ENVMICRO e 32 regras de fotólise direta validadas no RDKit a partir do US EPA CTS), com estruturas 2D geradas pelo RDKit, predições de $\text{pLC}_{50} \pm \sigma$ / $\text{LC}_{50}$ (mg/L), probabilidade bayesiana acumulada por rota e classificação de risco agudo GHS/EPA. **(a)** Cascata completa de 2 gerações do 6PPD (6 nós, 5 arestas). **(b)** Escalada de risco ecotoxicológico nos produtos de fotólise direta do Diclofenac, passando do precursor `MODERATE` (39,52 mg/L) para metabólitos `HIGH` (1,60–1,91 mg/L) e `CRITICAL` (0,52 mg/L).*
+*Estruturas 2D (RDKit), predições $\text{pLC}_{50} \pm \sigma$ / $\text{LC}_{50}$ (mg/L), probabilidades bayesianas acumuladas e classificação GHS/EPA. **(a)** Cascata completa de 2 gerações do **6PPD** (6 nós, 5 arestas). **(b)** Escalada de toxicidade aguda nos produtos de fotólise direta do **Diclofenac**, passando do precursor `MODERATE` (37,19 mg/L) para metabólitos G1 `HIGH` (1,05–8,34 mg/L) e G2 `CRITICAL` (0,80 mg/L).*
 
-### 4. Panorama da Coorte Piloto (20 Compostos — Perfil de Risco e Vias Ativas)
+### 5. Panorama da Coorte Ampliada (27 Compostos — Perfil de Risco e Vias Ativas)
 
-![Panorama da Coorte Piloto de 20 Compostos](docs/figures/pilot_degradation_risk_overview.png)
+![Panorama da Coorte Ampliada de 27 Compostos](docs/figures/pilot_degradation_risk_overview.png)
 
-*Distribuição do número total de nós (G0 + G1 + G2) e classes de risco agudo aquático (GHS/EPA) para os 20 compostos-piloto selecionados via US EPA CompTox/DSSTox, detalhando o número de arestas por mecanismo ativo (`Photo`, `Hydro`, `Oxid`, `EnvMicro`; total de 106 arestas de fotólise na coorte).*
+*Distribuição de nós (G0 + G1 + G2) e classes de risco agudo aquático (GHS/EPA) para todos os **27 compostos** (20 pilotos CompTox CCD + 7 compostos de expansão marcados com `EXP`), detalhando arestas por mecanismo (`Photo`, `Hydro`, `Oxid`, `EnvMicro`) sob as **645 regras SMARTS/SMIRKS ativas**.*
+
+### 6. Análise Comparativa de Vias de Transformação e Espaço Físico-Químico (321 Moléculas, 539 Arestas)
+
+![Análise de Vias de Transformação e Espaço Físico-Químico](docs/figures/pathway_and_property_analysis.png)
+
+*Síntese estrutural e mecanística sobre todo o espaço químico gerado pelas 27 cascatas (321 nós únicos: 27 G0, 144 G1, 150 G2; 539 arestas dirigidas). **(a)** Distribuição das 539 arestas por mecanismo (`ENVMICRO`: 311, `Direct Photolysis`: 171 [31,7%], `Oxidation`: 33, `Hydrolysis`: 24), geração (G1/G2) e classe de risco GHS/EPA do produto formado. **(b)** Espaço físico-químico ($\text{LogP}$ vs. massa molar) comparando precursores G0 (média MW = 253,6 Da, LogP = 2,79) e produtos de transformação G1/G2 (média MW = 212,1 Da, LogP = 1,85).*
 
 ---
 
 ## Resumo Metodológico e Arquitetura
 
 1. **Engenharia de Dados Offline (`src/abcchem_ecotox/data_engineering/`):**
-   - **US EPA ECOTOX + DSSTox:** filtragem de *Daphnia magna* 48 h (`LC50` e `EC50` rastreados separadamente), resolução `CASRN` $\leftrightarrow$ `DTXSID`/`SMILES`/`InChIKey`/`AVERAGE_MASS`, padronização física para `conc_mg_L` e `pLC50 = -log10(mol/L)` (**6.095 registros válidos** agregados em **1.679 compostos únicos**).
-   - **US EPA CTS (`pchemprop` e `gentrans`):** ingestão de propriedades físico-químicas dos 20 compostos-piloto e extração/validação de rotas de fotólise direta.
-   - **ECHA, PubChem e OPERA (offline):** cruzamento de metadados regulatórios (ECHA IUCLID), identificadores `EC number` (ECHA CHEM), cache local do PubChem e descritores físico-químicos do OPERA (`LogP`, `WS`, `HL`, `BP`, `MP`, `VP`).
+   - **US EPA ECOTOX (CSV + Aquatic-Export XLSX) + DSSTox:** filtragem de *Daphnia magna* 48 h (`LC50` e `EC50` rastreados separadamente), exclusão de operadores censurados (`>`, `<`, `>=`, `<=`), normalização de CAS (incluindo notação científica de planilhas Excel), deduplicação entre fontes e padronização física para `conc_mg_L` e `pLC50 = -log10(mol/L)` (**5.964 registros únicos deduplicados** agregados em **1.698 compostos únicos**, `1.682` InChIKeys).
+   - **US EPA CTS (`pchemprop` e `gentrans`):** ingestão de propriedades físico-químicas (20/20 pilotos CCD) e extração/validação RDKit de rotas ambientais a partir de **46 arquivos `gentrans_*.csv`** (26 compostos-pai únicos, incluindo Caffeine, Bisphenol A e 7 compostos de expansão resolvidos offline via DSSTox: Acetaminophen, (+)-(S)-Naproxen, Trimethoprim, Venlafaxine, Ciprofloxacin, Fluoxetine e 2-Hydroxy-4-methoxybenzophenone).
+   - **ECHA, PubChem e OPERA (offline):** metadados regulatórios ECHA IUCLID (`463` compostos vinculados), identificadores `EC number` ECHA CHEM (20/20 pilotos), cache local do PubChem e descritores físico-químicos do OPERA.
 2. **Motor Determinístico SMARTS/SMIRKS (`src/abcchem_ecotox/transformation/`):**
-   - Matriz aquosa superficial (`surface_water`), profundidade máxima de 2 gerações, deduplicação por `InChIKey` e poda configurável por probabilidade, número de nós e massa molar mínima.
-   - **631 regras ativas:** `299` `ENVMICRO`, `116` de hidrólise e `184` de oxidação extraídas localmente do BioTransformer, integradas a **`32` regras de fotólise direta** ([`rules/photolysis/photolysis_rules.json`](rules/photolysis/photolysis_rules.json)) com *priors* empíricos derivados do US EPA CTS.
+   - Matriz aquosa superficial (`surface_water`), profundidade máxima de 2 gerações, validação de sanidade química com round-trip SMILES/InChIKey, deduplicação por `InChIKey` e poda configurável.
+   - **645 regras ativas:** `299` `ENVMICRO`, `116` de hidrólise e `184` de oxidação extraídas localmente do BioTransformer, integradas a **`41` regras de fotólise direta** ([`rules/photolysis/photolysis_rules.json`](rules/photolysis/photolysis_rules.json)) e **`5` regras de hidrólise ambiental** ([`rules/hydrolysis/cts_hydrolysis_rules.json`](rules/hydrolysis/cts_hydrolysis_rules.json)) com *priors* empíricos derivados do US EPA CTS.
 3. **Comitê QSAR e Inferência Bayesiana (`src/abcchem_ecotox/models/`):**
    - Benchmark comparativo entre **GNN** (PyTorch Geometric), **DNN** (PyTorch), **Random Forest**, **Gradient Boosting (LightGBM)**, meta-modelo **Bayesian Ridge** e **Comitê Bayesiano Calibrado**.
-   - **Inferência Bayesiana dupla:** modelo Beta-Binomial + propagação Monte Carlo para incerteza de ramificação/rotas no grafo e calibração de variância total (epistêmica + intra-modelo) para $\text{pLC}_{50}/\text{LC}_{50}$.
+   - **Inferência Bayesiana dupla:** modelo Beta-Binomial + propagação Monte Carlo para incerteza de rotas no grafo e calibração de variância total (epistêmica + intra-modelo) para $\text{pLC}_{50}/\text{LC}_{50}$.
 4. **Grafos de Transformação e Interface Interativa (`src/abcchem_ecotox/graph/`, `app/streamlit_app.py`):**
-   - Exportação em JSON e GraphML com atributos físico-químicos, toxicológicos, incerteza e risco segundo limiares agudos **GHS / US EPA** (`CRITICAL` $\le 1$, `HIGH` $\le 10$, `MODERATE` $\le 100$, `LOW` $> 100$ mg/L).
-   - Painel interativo em **Streamlit + PyVis + Plotly**.
+   - Exportação em JSON e GraphML (27 compostos) com atributos físico-químicos, toxicológicos, incerteza e risco segundo limiares agudos **GHS / US EPA** (`CRITICAL` $\le 1$, `HIGH` $\le 10$, `MODERATE` $\le 100$, `LOW` $> 100$ mg/L).
+   - Painel interativo em **Streamlit + PyVis + Plotly** com filtro por coorte (Piloto CompTox / Expansão CTS) e tratamento explícito de compostos sem produtos de transformação.
 
-## Métricas Held-Out da Versão 1 ($n_{\text{test}} = 336$)
+## Métricas Held-Out Atualizadas ($n_{\text{total}} = 1.698$, $n_{\text{test}} = 340$)
 
 | Modelo | RMSE | MAE | $R^2$ | PICP (IC 95%) | MPIW |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Bayesian Ridge (meta) | 1,201 | 0,861 | 0,582 | 0,949 | 4,447 |
-| Gradient Boosting (LightGBM) | 1,210 | 0,874 | 0,576 | 0,518 | 1,477 |
-| Random Forest | 1,219 | 0,859 | 0,570 | 0,943 | 4,165 |
-| Comitê Bayesiano Calibrado | 1,279 | 0,912 | 0,526 | 0,938 | 4,735 |
-| DNN (PyTorch + MC Dropout) | 1,397 | 0,991 | 0,435 | 0,619 | 1,941 |
-| GNN (PyTorch Geometric + MC Dropout) | 1,701 | 1,299 | 0,163 | 0,420 | 1,807 |
+| Bayesian Ridge (meta) | 1,110 | 0,773 | 0,616 | 0,974 | 5,049 |
+| Gradient Boosting (LightGBM) | 1,131 | 0,783 | 0,602 | 0,553 | 1,427 |
+| Comitê Bayesiano Calibrado | 1,144 | 0,806 | 0,593 | 0,979 | 6,070 |
+| Random Forest | 1,146 | 0,787 | 0,591 | 0,956 | 4,162 |
+| DNN (PyTorch + MC Dropout) | 1,176 | 0,844 | 0,570 | 0,662 | 1,911 |
+| GNN (PyTorch Geometric + MC Dropout) | 1,555 | 1,173 | 0,248 | 0,521 | 1,901 |
 
 ## Estrutura do Repositório
 
 ```text
 abcchem-ecotox-pipeline/
 ├── app/
-│   └── streamlit_app.py                    (Painel interativo Streamlit + PyVis + Plotly)
+│   └── streamlit_app.py                       (Painel interativo Streamlit + PyVis + Plotly)
 ├── configs/
-│   └── pipeline.yaml                       (Parâmetros do pipeline, poda, modelos e limiares GHS/EPA)
+│   └── pipeline.yaml                          (Parâmetros do pipeline, poda, modelos e limiares GHS/EPA)
 ├── docs/
-│   ├── ARCHITECTURE_DECISIONS.md           (Decisões arquiteturais da versão 1)
-│   ├── DATA_PROVENANCE.md                  (Proveniência e inventário das bases locais)
-│   └── figures/                            (Figuras estáticas 300 DPI geradas pelo pipeline)
+│   ├── ARCHITECTURE_DECISIONS.md              (Decisões arquiteturais)
+│   ├── DATA_PROVENANCE.md                     (Proveniência e inventário das bases locais)
+│   └── figures/                               (6 figuras estáticas 300 DPI geradas pelo pipeline)
 ├── rules/
-│   ├── photolysis/photolysis_rules.json    (32 regras SMARTS/SMIRKS de fotólise direta — US EPA CTS)
+│   ├── hydrolysis/cts_hydrolysis_rules.json   (5 regras SMARTS/SMIRKS de hidrólise — US EPA CTS)
+│   ├── photolysis/photolysis_rules.json       (41 regras SMARTS/SMIRKS de fotólise direta — US EPA CTS)
 │   └── README.md
 ├── scripts/
-│   ├── extract_biotransformer_rules.py     (Extração local de hidrólise, oxidação e ENVMICRO)
-│   ├── extract_cts_photolysis_rules.py     (Extração e validação RDKit de regras de fotólise do CTS)
-│   ├── run_offline_etl.py                  (ETL offline e auditoria de dados)
-│   ├── run_pipeline.py                     (Treino do comitê QSAR e geração dos grafos)
-│   └── export_figures.py                   (Geração das figuras estáticas em docs/figures/)
+│   ├── extract_biotransformer_rules.py        (Extração local de hidrólise, oxidação e ENVMICRO)
+│   ├── extract_cts_photolysis_rules.py        (Extração e validação RDKit de fotólise e hidrólise do CTS)
+│   ├── run_offline_etl.py                     (ETL offline e auditoria de dados)
+│   ├── run_pipeline.py                        (Treino do comitê QSAR e geração dos 27 grafos)
+│   └── export_figures.py                      (Geração das 6 figuras estáticas em docs/figures/)
 ├── src/abcchem_ecotox/
-│   ├── data_engineering/                   (Leitores ECOTOX, DSSTox, ECHA, PubChem, OPERA, CTS)
-│   ├── transformation/                     (Motor determinístico SMARTS/SMIRKS)
-│   ├── models/                             (GNN, DNN, RF, GBM, Bayesian UQ e comitê)
-│   ├── graph/                              (Construção JSON/GraphML e classificação de risco GHS/EPA)
-│   └── evaluation/                         (Métricas de regressão e calibração de incerteza)
+│   ├── data_engineering/                      (Leitores ECOTOX CSV/XLSX, DSSTox, ECHA, PubChem, OPERA, CTS)
+│   ├── transformation/                        (Motor determinístico SMARTS/SMIRKS com validação química)
+│   ├── models/                                (GNN, DNN, RF, GBM, Bayesian UQ e comitê)
+│   ├── graph/                                 (Construção JSON/GraphML e classificação de risco GHS/EPA)
+│   └── evaluation/                            (Métricas de regressão e calibração de incerteza)
 ├── tests/
-│   └── test_offline_pipeline_core.py       (Testes unitários offline)
+│   └── test_offline_pipeline_core.py          (Testes unitários offline)
 ├── .env.example
 ├── .gitignore
 ├── environment.yml

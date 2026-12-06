@@ -68,15 +68,22 @@ def _require_rdkit():
         ) from exc
 
 
-def _mol_properties(mol, Chem, Descriptors, rdinchi) -> Tuple[str, str, float, float, float]:
+def _mol_properties(mol, Chem, Descriptors, rdinchi) -> Optional[Tuple[str, str, float, float, float]]:
     canon_smiles = Chem.MolToSmiles(mol, canonical=True)
+    if not canon_smiles or "~" in canon_smiles or "*" in canon_smiles:
+        return None
+    reparsed = Chem.MolFromSmiles(canon_smiles)
+    if reparsed is None:
+        return None
     try:
-        inchikey = rdinchi.MolToInchiKey(mol)
+        inchikey = (rdinchi.MolToInchiKey(reparsed) or "").strip()
     except Exception:
-        inchikey = f"NO_INCHIKEY::{canon_smiles}"
-    mw = float(Descriptors.MolWt(mol))
-    logp = float(Descriptors.MolLogP(mol))
-    tpsa = float(Descriptors.TPSA(mol))
+        inchikey = ""
+    if not inchikey:
+        return None
+    mw = float(Descriptors.MolWt(reparsed))
+    logp = float(Descriptors.MolLogP(reparsed))
+    tpsa = float(Descriptors.TPSA(reparsed))
     return canon_smiles, inchikey, mw, logp, tpsa
 
 
@@ -129,9 +136,10 @@ def run_deterministic_cascade(
         except Exception:
             skipped_rules.append(rule.rule_id)
 
-    p_smiles, p_ik, p_mw, p_logp, p_tpsa = _mol_properties(
-        parent_mol, Chem, Descriptors, rdinchi
-    )
+    parent_props = _mol_properties(parent_mol, Chem, Descriptors, rdinchi)
+    if parent_props is None:
+        raise ValueError(f"Parent SMILES failed canonicalization/InChIKey validation: {parent_smiles}")
+    p_smiles, p_ik, p_mw, p_logp, p_tpsa = parent_props
     root = CascadeNode(
         node_id="N000",
         label=parent_label or p_smiles,
@@ -154,6 +162,7 @@ def run_deterministic_cascade(
     pruned_by_prob = 0
     pruned_by_mw = 0
     pruned_by_limit = 0
+    rejected_invalid_products = 0
 
     for gen in range(1, config.max_generations + 1):
         next_candidates: List[Tuple[float, CascadeNode, CascadeEdge]] = []
@@ -183,11 +192,14 @@ def run_deterministic_cascade(
                     for pmol in pset:
                         try:
                             Chem.SanitizeMol(pmol)
-                            c_smi, c_ik, c_mw, c_logp, c_tpsa = _mol_properties(
-                                pmol, Chem, Descriptors, rdinchi
-                            )
+                            props = _mol_properties(pmol, Chem, Descriptors, rdinchi)
                         except Exception:
+                            rejected_invalid_products += 1
                             continue
+                        if props is None:
+                            rejected_invalid_products += 1
+                            continue
+                        c_smi, c_ik, c_mw, c_logp, c_tpsa = props
                         if c_mw < config.min_molecular_weight:
                             pruned_by_mw += 1
                             continue
@@ -272,5 +284,6 @@ def run_deterministic_cascade(
         "pruned_by_probability": pruned_by_prob,
         "pruned_by_mw": pruned_by_mw,
         "pruned_by_node_limit": pruned_by_limit,
+        "rejected_invalid_products": rejected_invalid_products,
     }
     return nodes, edges, summary

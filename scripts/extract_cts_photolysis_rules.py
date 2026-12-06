@@ -182,73 +182,98 @@ CTS_PHOTOLYSIS_SMIRKS_CATALOG: Dict[str, Tuple[str, str, List[str]]] = {
         "[c:1][N:2]([CH2:3][O:4][CH3])[C:5](=[O:6])[CH2:7][Cl]>>[c:1][N:2]1[CH2:3][O:4][CH2:7][C:5](=[O:6])1",
         ["[c][N]([CH2][O][CH3])[C](=[O])[CH2][Cl]"],
     ),
+    "2-Naphthoxy Photorearrangement (C1)": (
+        "CTS_PHOTO_033",
+        "[c:1]1([O:2][CH3:3]):[cH1:4]:[c:5]2:[c:6]:[c:7]:[c:8]:[c:9]:[c:10]2:[c:11]:[c:12]1>>[c:1]1([OH:2]):[c:4]([CH3:3]):[c:5]2:[c:6]:[c:7]:[c:8]:[c:9]:[c:10]2:[c:11]:[c:12]1",
+        ["[c]1([O][CH3]):[cH1]:[c]2:[c]:[c]:[c]:[c]:[c]2:[c]:[c]1"],
+    ),
+    "Aromatic Carboxylic Acid Photodecarboxylation": (
+        "CTS_PHOTO_034",
+        "[c:1][C](=[O])[OH]>>[cH:1]",
+        ["[c][C](=[O])[OH]"],
+    ),
+    "Aromatic Carboxylic Acid Photodecarboxylation to Alcohol": (
+        "CTS_PHOTO_035",
+        "[c:1][C](=[O])[OH]>>[c:1][OH]",
+        ["[c][C](=[O])[OH]"],
+    ),
+    "Benzyl Phenyl Ether Photorearrangement (o)": (
+        "CTS_PHOTO_036",
+        "[c:1]([O:2][C;X4:3][c:4]):[cH1:5]>>[c:1]([OH:2]):[c:5][C:3][c:4]",
+        ["[c]([O][C;X4][c]):[cH1]"],
+    ),
+    "Fluoroquinolone Ethylenediamine Photochemical N-dealkylation": (
+        "CTS_PHOTO_037",
+        "[c:1][NH:2][CH2][CH2][NH2]>>[c:1][NH2:2]",
+        ["[c][NH][CH2][CH2][NH2]"],
+    ),
+    "Fluoroquinolone Fluoride Photohydrolysis": (
+        "CTS_PHOTO_038",
+        "[c:1]([F]):[c:2][#7:3]>>[c:1]([OH]):[c:2][#7:3]",
+        ["[c]([F]):[c][#7]"],
+    ),
+    "Fluoroquinolone Photohydrodefluorination": (
+        "CTS_PHOTO_039",
+        "[c:1]([F]):[c:2][#7:3]>>[cH:1]:[c:2][#7:3]",
+        ["[c]([F]):[c][#7]"],
+    ),
+    "Fluoroquinolone Piperazine Photochemical Bis N-dealkylation": (
+        "CTS_PHOTO_040",
+        "[c:1][N:2]1[CH2:3][CH2:4][NH:5][CH2][CH2]1>>[c:1][NH:2][CH2:3][CH2:4][NH2:5]",
+        ["[c][N]1[CH2][CH2][NH][CH2][CH2]1"],
+    ),
+    "Trifluoromethyl Photohydrolysis": (
+        "CTS_PHOTO_041",
+        "[c:1][C:2]([F])([F])[F]>>[c:1][C:2](=O)O",
+        ["[c][C]([F])([F])[F]"],
+    ),
+}
+
+CTS_HYDROLYSIS_SMIRKS_CATALOG: Dict[str, Tuple[str, str, List[str]]] = {
+    "Imide Hydrolysis": (
+        "CTS_HYDRO_001",
+        "[c:1]1:[c:10][n,N:8]([#6:9])[c,C:6](=[O:7])[n,N:4]([#6:5])[c,C:2]1(=[O:3])>>[c:1]([C:2](=[O:3])[OH]):[c:10][N:8]([#6:9])[C:6](=[O:7])[NH:4][#6:5]",
+        ["[c]1:[c][n,N]([#6])[c,C](=[O])[n,N]([#6])[c,C]1(=[O])"],
+    ),
+    "Epoxide hydrolysis": (
+        "CTS_HYDRO_002",
+        "[C:1]1[O:2][C:3]1>>[C:1]([OH:2])[C:3][OH]",
+        ["[C]1[O][C]1"],
+    ),
+    "Carbamate Hydrolysis": (
+        "CTS_HYDRO_003",
+        "[C:1][O:2][C](=[O])[NH:3][c:4]>>[C:1][OH:2].[NH2:3][c:4]",
+        ["[C][O][C](=[O])[NH][c]"],
+    ),
+    "Lactam Hydrolysis": (
+        "CTS_HYDRO_004",
+        "[c:1][N:2]1[CH2:3][O:4][CH2:5][C:6]1(=[O:7])>>[c:1][NH:2][CH2:3][O:4][CH2:5][C:6](=[O:7])[OH]",
+        ["[c][N]1[CH2][O][CH2][C]1(=[O])"],
+    ),
+    "Halogenated Aliphatics: Nucleophilic Substitution (no adjacent X)": (
+        "CTS_HYDRO_005",
+        "[C:1](=[O:2])[CH2:3][Cl,Br,I]>>[C:1](=[O:2])[CH2:3][OH]",
+        ["[C](=[O])[CH2][Cl,Br,I]"],
+    ),
 }
 
 
-def main() -> int:
+def _validate_catalog_rules(
+    catalog: Dict[str, Tuple[str, str, List[str]]],
+    route_pairs: Dict[str, List[Tuple[str, str, str, float, str]]],
+    pathway_type: str,
+    reference_prefix: str,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     from rdkit import Chem
     from rdkit.Chem import rdChemReactions
-
-    parser = argparse.ArgumentParser(
-        description="Extract and RDKit-validate photolysis SMARTS/SMIRKS rules from local CTS gentrans CSVs."
-    )
-    parser.add_argument("--cts-dir", type=Path, default=None)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=REPO_ROOT / "rules" / "photolysis" / "photolysis_rules.json",
-    )
-    args = parser.parse_args()
-
-    paths = resolve_local_paths()
-    search_dirs = [
-        d for d in (args.cts_dir, paths.external_exports_dir, paths.cts_exports_dir, paths.cts_dir)
-        if d and d.is_dir()
-    ]
-
-    gentrans_files: List[Path] = []
-    seen = set()
-    for d in search_dirs:
-        for p in sorted(d.glob("gentrans_*.csv")):
-            if p.resolve() not in seen and p.stat().st_size > 0:
-                seen.add(p.resolve())
-                gentrans_files.append(p)
-
-    route_pairs: Dict[str, List[Tuple[str, str, str, float, str]]] = defaultdict(list)
-    unmapped_photo_routes = set()
-
-    for fpath in gentrans_files:
-        with fpath.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
-            rows = list(csv.DictReader(fh))
-        by_gk = {r["genKey"].strip(): r for r in rows if r.get("genKey")}
-        for gk, row in by_gk.items():
-            route = (row.get("routes") or "").strip()
-            if not route or "photo" not in route.lower():
-                continue
-            if route not in CTS_PHOTOLYSIS_SMIRKS_CATALOG:
-                unmapped_photo_routes.add(route)
-                continue
-            parts = gk.split(".")
-            parent_gk = ".".join(parts[:-1]) if len(parts) > 1 else None
-            parent_row = by_gk.get(parent_gk) if parent_gk else None
-            if not parent_row:
-                continue
-            p_smi = (parent_row.get("smiles") or "").strip()
-            t_smi = (row.get("smiles") or "").strip()
-            try:
-                prod_pct = float(row.get("production", ""))
-            except ValueError:
-                prod_pct = 0.0
-            if p_smi and t_smi:
-                route_pairs[route].append(
-                    (fpath.name, p_smi, t_smi, prod_pct, (row.get("likelihood") or "").strip())
-                )
 
     validated_rules: List[Dict[str, Any]] = []
     validation_details: List[Dict[str, Any]] = []
 
     for route_name in sorted(route_pairs.keys()):
-        rule_id, smirks, reactant_smarts = CTS_PHOTOLYSIS_SMIRKS_CATALOG[route_name]
+        if route_name not in catalog:
+            continue
+        rule_id, smirks, reactant_smarts = catalog[route_name]
         rxn = rdChemReactions.ReactionFromSmarts(smirks)
         pairs = route_pairs[route_name]
 
@@ -258,7 +283,7 @@ def main() -> int:
         source_files = sorted({p[0] for p in pairs})
         seen_pair_keys = set()
 
-        for fname, p_smi, t_smi, prod_pct, _ in pairs:
+        for _, p_smi, t_smi, prod_pct, _ in pairs:
             if prod_pct > 0:
                 prods_pct.append(prod_pct)
             if (p_smi, t_smi) in seen_pair_keys:
@@ -269,16 +294,19 @@ def main() -> int:
             if pmol is None or tmol is None:
                 continue
             total_pairs += 1
-            exp_canon = Chem.MolToSmiles(tmol, canonical=True)
-            got = set()
+            exp_iso = Chem.MolToSmiles(tmol, canonical=True, isomericSmiles=True)
+            exp_flat = Chem.MolToSmiles(tmol, canonical=True, isomericSmiles=False)
+            got_iso = set()
+            got_flat = set()
             for pset in rxn.RunReactants((pmol,)):
                 for out_m in pset:
                     try:
                         Chem.SanitizeMol(out_m)
-                        got.add(Chem.MolToSmiles(out_m, canonical=True))
+                        got_iso.add(Chem.MolToSmiles(out_m, canonical=True, isomericSmiles=True))
+                        got_flat.add(Chem.MolToSmiles(out_m, canonical=True, isomericSmiles=False))
                     except Exception:
                         pass
-            if exp_canon in got:
+            if exp_iso in got_iso or exp_flat in got_flat:
                 matched_pairs += 1
 
         if matched_pairs == 0:
@@ -299,13 +327,16 @@ def main() -> int:
             {
                 "rule_id": rule_id,
                 "name": route_name,
-                "pathway_type": "photolysis",
+                "pathway_type": pathway_type,
                 "smirks": smirks,
                 "reactant_smarts": reactant_smarts,
                 "excluded_reactant_smarts": [],
                 "prior_probability": prior_prob,
                 "matrix": "surface_water",
-                "reference": f"US EPA CTS Environmental Direct Photolysis ({len(source_files)} local exports: {', '.join(source_files[:3])}{'...' if len(source_files) > 3 else ''})",
+                "reference": (
+                    f"{reference_prefix} ({len(source_files)} local exports: "
+                    f"{', '.join(source_files[:3])}{'...' if len(source_files) > 3 else ''})"
+                ),
                 "cts_mean_production_pct": round(mean_prod, 2),
                 "rdkit_verified_pairs": f"{matched_pairs}/{total_pairs}",
             }
@@ -324,7 +355,88 @@ def main() -> int:
         )
 
     validated_rules.sort(key=lambda r: r["rule_id"])
-    payload = {
+    return validated_rules, validation_details
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Extract and RDKit-validate photolysis and hydrolysis SMARTS/SMIRKS rules from local CTS gentrans CSVs."
+    )
+    parser.add_argument("--cts-dir", type=Path, default=None)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=REPO_ROOT / "rules" / "photolysis" / "photolysis_rules.json",
+    )
+    parser.add_argument(
+        "--hydrolysis-output",
+        type=Path,
+        default=REPO_ROOT / "rules" / "hydrolysis" / "cts_hydrolysis_rules.json",
+    )
+    args = parser.parse_args()
+
+    paths = resolve_local_paths()
+    search_dirs = [
+        d for d in (args.cts_dir, paths.external_exports_dir, paths.cts_exports_dir, paths.cts_dir)
+        if d and d.is_dir()
+    ]
+
+    gentrans_files: List[Path] = []
+    seen = set()
+    for d in search_dirs:
+        for p in sorted(d.glob("gentrans_*.csv")):
+            if p.resolve() not in seen and p.stat().st_size > 0:
+                seen.add(p.resolve())
+                gentrans_files.append(p)
+
+    photo_route_pairs: Dict[str, List[Tuple[str, str, str, float, str]]] = defaultdict(list)
+    hydro_route_pairs: Dict[str, List[Tuple[str, str, str, float, str]]] = defaultdict(list)
+    unmapped_photo_routes = set()
+
+    for fpath in gentrans_files:
+        with fpath.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        by_gk = {r["genKey"].strip(): r for r in rows if r.get("genKey")}
+        for gk, row in by_gk.items():
+            route = (row.get("routes") or "").strip()
+            if not route:
+                continue
+            parts = gk.split(".")
+            parent_gk = ".".join(parts[:-1]) if len(parts) > 1 else None
+            parent_row = by_gk.get(parent_gk) if parent_gk else None
+            if not parent_row:
+                continue
+            p_smi = (parent_row.get("smiles") or "").strip()
+            t_smi = (row.get("smiles") or "").strip()
+            try:
+                prod_pct = float(row.get("production", ""))
+            except ValueError:
+                prod_pct = 0.0
+            if not (p_smi and t_smi):
+                continue
+            item = (fpath.name, p_smi, t_smi, prod_pct, (row.get("likelihood") or "").strip())
+            if "photo" in route.lower():
+                if route in CTS_PHOTOLYSIS_SMIRKS_CATALOG:
+                    photo_route_pairs[route].append(item)
+                else:
+                    unmapped_photo_routes.add(route)
+            elif route in CTS_HYDROLYSIS_SMIRKS_CATALOG:
+                hydro_route_pairs[route].append(item)
+
+    validated_photo, photo_details = _validate_catalog_rules(
+        CTS_PHOTOLYSIS_SMIRKS_CATALOG,
+        photo_route_pairs,
+        pathway_type="photolysis",
+        reference_prefix="US EPA CTS Environmental Direct Photolysis",
+    )
+    validated_hydro, hydro_details = _validate_catalog_rules(
+        CTS_HYDROLYSIS_SMIRKS_CATALOG,
+        hydro_route_pairs,
+        pathway_type="hydrolysis",
+        reference_prefix="US EPA CTS Environmental Hydrolysis",
+    )
+
+    photo_payload = {
         "schema_version": "1.0.0",
         "pathway_type": "photolysis",
         "environmental_matrix": "surface_water",
@@ -334,19 +446,39 @@ def main() -> int:
             f"contra pares reais reagente->produto de {len(gentrans_files)} arquivos locais "
             f"US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental)."
         ),
-        "rule_count": len(validated_rules),
-        "rules": validated_rules,
+        "rule_count": len(validated_photo),
+        "rules": validated_photo,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    args.output.write_text(json.dumps(photo_payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    schema_check = validate_rule_file_schema(args.output)
+    hydro_payload = {
+        "schema_version": "1.0.0",
+        "pathway_type": "hydrolysis",
+        "environmental_matrix": "surface_water",
+        "status": "curated_from_local_us_epa_cts_gentrans",
+        "provenance": (
+            f"Regras SMARTS/SMIRKS de hidrólise ambiental extraídas e validadas no RDKit "
+            f"contra pares reais reagente->produto de {len(gentrans_files)} arquivos locais "
+            f"US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental)."
+        ),
+        "rule_count": len(validated_hydro),
+        "rules": validated_hydro,
+    }
+    args.hydrolysis_output.parent.mkdir(parents=True, exist_ok=True)
+    args.hydrolysis_output.write_text(json.dumps(hydro_payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    photo_schema_check = validate_rule_file_schema(args.output)
+    hydro_schema_check = validate_rule_file_schema(args.hydrolysis_output)
     report = {
         "gentrans_files_scanned": len(gentrans_files),
-        "validated_photolysis_rules": len(validated_rules),
+        "validated_photolysis_rules": len(validated_photo),
+        "validated_cts_hydrolysis_rules": len(validated_hydro),
         "unmapped_photo_routes_in_cts": sorted(unmapped_photo_routes),
-        "schema_validation": schema_check,
-        "details": validation_details,
+        "schema_validation": photo_schema_check,
+        "hydrolysis_schema_validation": hydro_schema_check,
+        "details": photo_details,
+        "hydrolysis_details": hydro_details,
     }
     out_report = REPO_ROOT / "outputs" / "reports" / "cts_photolysis_extraction_report.json"
     out_report.parent.mkdir(parents=True, exist_ok=True)

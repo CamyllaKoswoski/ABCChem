@@ -13,6 +13,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from abcchem_ecotox.data_engineering.dsstox_loader import normalize_casrn
 from abcchem_ecotox.data_engineering.ecotox_loader import (
+    deduplicate_ecotox_records,
     parse_duration_hours,
     standardize_concentration,
 )
@@ -26,23 +27,40 @@ from abcchem_ecotox.models.bayesian.prediction_uncertainty import (
 from abcchem_ecotox.config import load_yaml_config, resolve_local_paths
 from abcchem_ecotox.data_engineering.external_benchmarks_loader import (
     load_cts_exports,
+    load_cts_gentrans_parents,
     load_echa_chem_search_exports,
     load_vega_hub_exports,
 )
-from abcchem_ecotox.transformation.rule_schema import load_rule_file, validate_rule_file_schema
+from abcchem_ecotox.transformation.rule_schema import (
+    load_configured_rules,
+    load_rule_file,
+    validate_rule_file_schema,
+)
 
 
 class TestNormalizationAndUnits(unittest.TestCase):
     def test_normalize_casrn(self) -> None:
         self.assertEqual(normalize_casrn("121755"), "121-75-5")
         self.assertEqual(normalize_casrn("50000.0"), "50-00-0")
+        self.assertEqual(normalize_casrn("1.0004441E7"), "10004-44-1")
         self.assertEqual(normalize_casrn("1912-24-9"), "1912-24-9")
         self.assertIsNone(normalize_casrn("NR"))
 
     def test_duration_parsing(self) -> None:
         self.assertEqual(parse_duration_hours("48", "h"), 48.0)
         self.assertEqual(parse_duration_hours("2", "d"), 48.0)
+        self.assertEqual(parse_duration_hours("2", "Day(s)"), 48.0)
         self.assertIsNone(parse_duration_hours("NR", "h"))
+
+    def test_deduplicate_ecotox_records(self) -> None:
+        recs = [
+            {"inchikey": "IK1", "casrn": "50-00-0", "endpoint_group": "LC50", "duration_h": 48.0, "pLC50": 4.1234, "reference_number": "344"},
+            {"inchikey": "IK1", "casrn": "50-00-0", "endpoint_group": "LC50", "duration_h": 48.0, "pLC50": 4.12341, "reference_number": "344.0"},
+            {"inchikey": "IK1", "casrn": "50-00-0", "endpoint_group": "EC50", "duration_h": 48.0, "pLC50": 4.1234, "reference_number": "344"},
+        ]
+        unique, removed = deduplicate_ecotox_records(recs)
+        self.assertEqual(len(unique), 2)
+        self.assertEqual(removed, 1)
 
     def test_concentration_standardization(self) -> None:
         mg_l, mol_l, plc50, err = standardize_concentration("100", "mg/L", molecular_weight=100.0)
@@ -101,12 +119,36 @@ class TestRulesAndMetrics(unittest.TestCase):
         photo_file = REPO_ROOT / "rules" / "photolysis" / "photolysis_rules.json"
         schema_res = validate_rule_file_schema(photo_file)
         self.assertTrue(schema_res["valid"], msg=str(schema_res))
-        self.assertGreaterEqual(schema_res["rule_count"], 32)
+        self.assertGreaterEqual(schema_res["rule_count"], 41)
 
         rset, audit = load_rule_file(photo_file)
         self.assertEqual(rset.pathway_type, "photolysis")
         self.assertEqual(len(rset.rules), schema_res["rule_count"])
         self.assertEqual(audit["status"], "ok")
+
+        hydro_file = REPO_ROOT / "rules" / "hydrolysis" / "cts_hydrolysis_rules.json"
+        h_schema = validate_rule_file_schema(hydro_file)
+        self.assertTrue(h_schema["valid"], msg=str(h_schema))
+        self.assertGreaterEqual(h_schema["rule_count"], 5)
+
+        rules, multi_audit = load_configured_rules(
+            REPO_ROOT,
+            {
+                "hydrolysis": {
+                    "enabled": True,
+                    "rules_files": [
+                        "rules/hydrolysis/cts_hydrolysis_rules.json",
+                    ],
+                },
+                "photolysis": {
+                    "enabled": True,
+                    "rules_file": "rules/photolysis/photolysis_rules.json",
+                },
+            },
+        )
+        self.assertEqual(multi_audit["hydrolysis"]["status"], "ok")
+        self.assertEqual(multi_audit["photolysis"]["status"], "ok")
+        self.assertEqual(len(rules), h_schema["rule_count"] + schema_res["rule_count"])
 
         with tempfile.TemporaryDirectory() as td:
             empty_path = Path(td) / "empty_photo.json"
@@ -117,6 +159,60 @@ class TestRulesAndMetrics(unittest.TestCase):
             e_rset, e_audit = load_rule_file(empty_path)
             self.assertEqual(len(e_rset.rules), 0)
             self.assertEqual(e_audit["status"], "empty_rulebook")
+
+    def test_cts_gentrans_parents_zero_product_and_transforming(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "gentrans_bpa.csv").write_text(
+                "genKey,routes,smiles,iupac,formula,mass,exactMass,preferredName,cas,production,accumulation,globalAccumulation,likelihood\n"
+                "molecule 1,,CC(C)(C1=CC=C(O)C=C1)C1=CC=C(O)C=C1,bpa,C15H16O2,228.29,228.11,Bisphenol A,80-05-7,100,100,100,LIKELY\n",
+                encoding="utf-8",
+            )
+            (root / "gentrans_caf.csv").write_text(
+                "genKey,routes,smiles,iupac,formula,mass,exactMass,preferredName,cas,production,accumulation,globalAccumulation,likelihood\n"
+                "molecule 1,,CN1C=NC2=C1C(=O)N(C)C(=O)N2C,caffeine,C8H10N4O2,194.19,194.08,Caffeine,58-08-2,100,0,0,UNLIKELY\n"
+                "molecule 1.1,Imide Hydrolysis,CNC(=O)N(C)C1=C(N(C)C=N1)C(O)=O,acid,C8H12N4O3,212.2,212.09,N/A,N/A,100,71.43,71.43,LIKELY\n",
+                encoding="utf-8",
+            )
+            parents, audit = load_cts_gentrans_parents([root])
+            self.assertEqual(audit["files_scanned"], 2)
+            self.assertEqual(audit["unique_parent_compounds"], 2)
+            self.assertEqual(audit["parents_without_cts_products"], ["Bisphenol A"])
+            by_name = {p["preferred_name"]: p for p in parents}
+            self.assertEqual(by_name["Bisphenol A"]["gentrans_max_tp_rows"], 0)
+            self.assertEqual(by_name["Caffeine"]["gentrans_routes"], ["Imide Hydrolysis"])
+
+    def test_caffeine_and_bpa_deterministic_cts_cascades(self) -> None:
+        from abcchem_ecotox.transformation.cascade_engine import CascadeConfig, run_deterministic_cascade
+
+        rules, _ = load_configured_rules(
+            REPO_ROOT,
+            {
+                "hydrolysis": {"enabled": True, "rules_file": "rules/hydrolysis/cts_hydrolysis_rules.json"},
+                "photolysis": {"enabled": True, "rules_file": "rules/photolysis/photolysis_rules.json"},
+            },
+        )
+        cfg = CascadeConfig(max_generations=2, min_pathway_probability=0.05)
+
+        caf_nodes, caf_edges, _ = run_deterministic_cascade(
+            parent_smiles="CN1C=NC2=C1C(=O)N(C)C(=O)N2C",
+            parent_label="Caffeine",
+            rules=rules,
+            config=cfg,
+        )
+        self.assertGreaterEqual(len(caf_nodes), 4)
+        self.assertTrue(any(e.rule_id == "CTS_HYDRO_001" for e in caf_edges))
+        self.assertTrue(any(e.pathway_type == "photolysis" for e in caf_edges))
+        self.assertTrue(all(bool(n.inchikey) for n in caf_nodes))
+
+        bpa_nodes, bpa_edges, _ = run_deterministic_cascade(
+            parent_smiles="CC(C)(C1=CC=C(O)C=C1)C1=CC=C(O)C=C1",
+            parent_label="Bisphenol A",
+            rules=rules,
+            config=cfg,
+        )
+        self.assertEqual(len(bpa_nodes), 1)
+        self.assertEqual(len(bpa_edges), 0)
 
     def test_yaml_config_and_gitignore_safety(self) -> None:
         cfg = load_yaml_config(REPO_ROOT / "configs" / "pipeline.yaml")

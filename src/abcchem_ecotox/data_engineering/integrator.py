@@ -11,12 +11,24 @@ from statistics import median
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..config import LocalDataPaths
-from .dsstox_loader import load_ccd_batch_pilots, lookup_dsstox_by_cas, normalize_casrn
+from .dsstox_loader import (
+    load_ccd_batch_pilots,
+    lookup_dsstox_by_cas,
+    lookup_dsstox_by_inchikey,
+    normalize_casrn,
+)
 from .echa_loader import load_echa_local_sources
-from .ecotox_loader import load_ecotox_daphnia_dataset
+from .ecotox_loader import (
+    collect_ecotox_xlsx_cas_numbers,
+    deduplicate_ecotox_records,
+    discover_ecotox_aquatic_xlsx_files,
+    load_ecotox_aquatic_xlsx_records,
+    load_ecotox_daphnia_dataset,
+)
 from .external_benchmarks_loader import (
     _canonicalize_smiles_if_available,
     load_cts_exports,
+    load_cts_gentrans_parents,
     load_echa_chem_search_exports,
     load_vega_hub_exports,
 )
@@ -101,15 +113,91 @@ def run_offline_data_integration(
         if paths.ecotox_dir
         else Path("__missing__")
     )
+    ecotox_xlsx_dirs = [d for d in (paths.ecotox_dir, paths.external_exports_dir) if d]
+    ecotox_xlsx_files = discover_ecotox_aquatic_xlsx_files(ecotox_xlsx_dirs)
 
     pilots: List[Dict[str, Any]] = []
     if paths.pilot_compounds_file and paths.pilot_compounds_file.is_file():
         pilots, pilot_audit = load_ccd_batch_pilots(paths.pilot_compounds_file)
+        for p in pilots:
+            p["cohort"] = "pilot_ccd"
         report["sources"]["pilot_compounds"] = pilot_audit
     else:
         report["sources"]["pilot_compounds"] = {"status": "not_configured"}
 
+    cts_dirs = [d for d in (paths.cts_dir, paths.cts_exports_dir, paths.external_exports_dir) if d]
+    gentrans_parents, gentrans_parents_audit = load_cts_gentrans_parents(cts_dirs)
+    report["sources"]["us_epa_cts_gentrans_parents"] = gentrans_parents_audit
+
+    pilot_ik_set = {p["inchikey"] for p in pilots if p.get("inchikey")}
+    pilot_ik14_set = {ik[:14] for ik in pilot_ik_set if len(ik) >= 14}
+    gentrans_by_ik: Dict[str, Dict[str, Any]] = {}
+    gentrans_by_ik14: Dict[str, Dict[str, Any]] = {}
+    expansion_candidates: List[Dict[str, Any]] = []
+    for gp in gentrans_parents:
+        ik = gp.get("inchikey")
+        if ik:
+            gentrans_by_ik[ik] = gp
+            if len(ik) >= 14 and ik[:14] not in gentrans_by_ik14:
+                gentrans_by_ik14[ik[:14]] = gp
+        is_existing = bool(ik and (ik in pilot_ik_set or ik[:14] in pilot_ik14_set))
+        if not is_existing:
+            expansion_candidates.append(gp)
+
+    expansion_dsstox: Dict[str, Dict[str, Any]] = {}
+    if expansion_candidates and paths.dsstox_dir:
+        exp_iks = [c["inchikey"] for c in expansion_candidates if c.get("inchikey")]
+        expansion_dsstox, exp_dss_audit = lookup_dsstox_by_inchikey(paths.dsstox_dir, exp_iks)
+        report["sources"]["dsstox_expansion_lookup"] = exp_dss_audit
+
+    expansion_compounds: List[Dict[str, Any]] = []
+    for cand in expansion_candidates:
+        ik = cand.get("inchikey")
+        drec = expansion_dsstox.get(ik or "") or {}
+        smiles = (
+            drec.get("qsar_ready_smiles")
+            or drec.get("smiles")
+            or cand.get("smiles")
+            or ""
+        ).strip()
+        if not smiles:
+            continue
+        name = (
+            drec.get("preferred_name")
+            or cand.get("preferred_name")
+            or cand.get("iupac")
+            or ik
+            or "expansion_compound"
+        )
+        casrn = drec.get("casrn") or (cand["cas_candidates"][0] if cand.get("cas_candidates") else None)
+        expansion_compounds.append(
+            {
+                "cohort": "cts_expansion",
+                "dtxsid": drec.get("dtxsid"),
+                "name": name,
+                "casrn": casrn,
+                "inchikey": drec.get("inchikey") or ik,
+                "smiles": smiles,
+                "original_smiles": cand.get("original_smiles"),
+                "mw": drec.get("average_mass") or cand.get("mw"),
+                "opera_logp": None,
+                "opera_ws_mol_L": None,
+                "opera_pkaa": None,
+                "opera_pkab": None,
+                "opera_hl_atm_m3_mol": None,
+                "opera_koc_L_kg": None,
+                "test_daphnia_48h_lc50_mol_L": None,
+            }
+        )
+    expansion_compounds.sort(key=lambda c: str(c.get("name") or "").lower())
+    pilots.extend(expansion_compounds)
+    report["sources"]["cts_expansion_compounds"] = {
+        "count": len(expansion_compounds),
+        "names": [c["name"] for c in expansion_compounds],
+    }
+
     target_cas = set(_collect_ecotox_cas_numbers(ecotox_csv))
+    target_cas.update(collect_ecotox_xlsx_cas_numbers(ecotox_xlsx_files))
     for p in pilots:
         if p.get("casrn"):
             target_cas.add(p["casrn"])
@@ -121,15 +209,40 @@ def run_offline_data_integration(
     else:
         report["sources"]["dsstox"] = {"status": "not_configured"}
 
-    raw_ecotox_records, ecotox_audit = load_ecotox_daphnia_dataset(
+    raw_ecotox_csv_records, ecotox_csv_audit = load_ecotox_daphnia_dataset(
         ecotox_csv=ecotox_csv,
         dsstox_map=dsstox_map,
         include_lc50=include_lc50,
         include_ec50=include_ec50,
         duration_h=duration_h,
     )
-    report["sources"]["ecotox"] = ecotox_audit
-    qsar_rows = aggregate_daphnia_by_compound(raw_ecotox_records)
+    report["sources"]["ecotox"] = ecotox_csv_audit
+
+    raw_ecotox_xlsx_records, ecotox_xlsx_audit = load_ecotox_aquatic_xlsx_records(
+        xlsx_paths=ecotox_xlsx_files,
+        dsstox_map=dsstox_map,
+        include_lc50=include_lc50,
+        include_ec50=include_ec50,
+        duration_h=duration_h,
+    )
+    report["sources"]["ecotox_aquatic_xlsx"] = ecotox_xlsx_audit
+
+    merged_ecotox_records, duplicates_removed = deduplicate_ecotox_records(
+        raw_ecotox_csv_records + raw_ecotox_xlsx_records
+    )
+    report["sources"]["ecotox_merged"] = {
+        "csv_kept_rows": len(raw_ecotox_csv_records),
+        "xlsx_kept_rows": len(raw_ecotox_xlsx_records),
+        "duplicates_removed": duplicates_removed,
+        "merged_unique_rows": len(merged_ecotox_records),
+        "unique_cas_merged": len({r["casrn"] for r in merged_ecotox_records}),
+        "unique_inchikey_merged": len(
+            {r["inchikey"] for r in merged_ecotox_records if r.get("inchikey")}
+        ),
+    }
+    qsar_rows = aggregate_daphnia_by_compound(merged_ecotox_records)
+    qsar_by_ik = {r["inchikey"]: r for r in qsar_rows if r.get("inchikey")}
+    qsar_by_cas = {r["casrn"]: r for r in qsar_rows if r.get("casrn")}
 
     all_dtx = {r["dtxsid"] for r in qsar_rows if r.get("dtxsid")} | {
         p["dtxsid"] for p in pilots if p.get("dtxsid")
@@ -168,7 +281,6 @@ def run_offline_data_integration(
     vega_map, vega_audit = load_vega_hub_exports(vega_dirs)
     report["sources"]["vega_hub"] = vega_audit
 
-    cts_dirs = [d for d in (paths.cts_dir, paths.cts_exports_dir, paths.external_exports_dir) if d]
     cts_map, cts_audit = load_cts_exports(cts_dirs)
     report["sources"]["us_epa_cts"] = cts_audit
 
@@ -197,10 +309,21 @@ def run_offline_data_integration(
         ec_chem = echa_chem_map.get(cas or "") or {}
         vega_rec = vega_map.get(cas or "") or vega_map.get(p.get("smiles") or "") or {}
         pc = pubchem_map.get(ik or "") or pubchem_map.get(cas or "") or {}
+        op = opera_map.get(ik or "") or opera_map.get(cas or "") or {}
+        qrec = qsar_by_ik.get(ik or "") or qsar_by_cas.get(cas or "") or {}
+        gp = (
+            gentrans_by_ik.get(ik or "")
+            or (gentrans_by_ik14.get(ik[:14]) if ik and len(ik) >= 14 else None)
+            or {}
+        )
         canon_smi = _canonicalize_smiles_if_available(p.get("smiles") or "")
         cts_rec = cts_map.get(canon_smi) or {}
-        if not cts_rec and p.get("name"):
+        if not cts_rec and p.get("cohort") == "pilot_ccd" and p.get("name"):
             missing_cts_pilots.append(str(p["name"]))
+        if p.get("opera_logp") is None and op.get("logp") is not None:
+            p["opera_logp"] = op.get("logp")
+        if p.get("opera_ws_mol_L") is None and op.get("ws") is not None:
+            p["opera_ws_mol_L"] = op.get("ws")
         p["echa_iuclid_record_count"] = ec.get("echa_iuclid_record_count", 0)
         p["echa_ec_numbers"] = ec_chem.get("echa_ec_numbers", [])
         p["echa_chem_name"] = ec_chem.get("echa_chem_name")
@@ -209,14 +332,20 @@ def run_offline_data_integration(
         p["cts_water_sol_chemaxon_mg_L"] = cts_rec.get("water_sol_chemaxon_mg_L")
         p["cts_kow_chemaxon_klop"] = cts_rec.get("kow_chemaxon_klop")
         p["cts_mol_diss_hl"] = cts_rec.get("mol_diss_hl")
+        p["cts_gentrans_files"] = gp.get("gentrans_files", [])
+        p["cts_gentrans_routes"] = gp.get("gentrans_routes", [])
+        p["cts_gentrans_max_tp_rows"] = gp.get("gentrans_max_tp_rows", 0)
         p["vega_hub_prediction"] = vega_rec if vega_rec else None
         p["pubchem_cid"] = pc.get("pubchem_cid")
         p["pubchem_tpsa"] = pc.get("tpsa")
+        p["ecotox_experimental_pLC50"] = qrec.get("median_pLC50")
+        p["ecotox_n_records"] = qrec.get("n_records", 0)
         if p.get("test_daphnia_48h_lc50_mol_L") and p["test_daphnia_48h_lc50_mol_L"] > 0:
             p["test_daphnia_48h_pLC50"] = -math.log10(p["test_daphnia_48h_lc50_mol_L"])
         else:
             p["test_daphnia_48h_pLC50"] = None
-    report["sources"]["us_epa_cts"]["matched_pilot_compounds"] = len(pilots) - len(missing_cts_pilots)
+    ccd_count = sum(1 for p in pilots if p.get("cohort") == "pilot_ccd")
+    report["sources"]["us_epa_cts"]["matched_pilot_compounds"] = ccd_count - len(missing_cts_pilots)
     report["sources"]["us_epa_cts"]["missing_pilot_compounds"] = sorted(missing_cts_pilots)
 
     out_csv = output_processed_dir / "daphnia_qsar_dataset.csv"
@@ -232,6 +361,9 @@ def run_offline_data_integration(
 
     report["summary"] = {
         "aggregated_qsar_compounds": len(qsar_rows),
+        "pilot_ccd_compounds_loaded": ccd_count,
+        "cts_expansion_compounds_loaded": len(expansion_compounds),
+        "total_cohort_compounds_loaded": len(pilots),
         "pilot_compounds_loaded": len(pilots),
         "qsar_dataset_file": out_csv.name if qsar_rows else None,
         "pilot_compounds_file": out_pilots.name,

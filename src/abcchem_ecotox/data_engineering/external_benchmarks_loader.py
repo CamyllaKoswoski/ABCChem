@@ -178,6 +178,115 @@ def _canonicalize_smiles_if_available(smiles: str) -> str:
     return raw
 
 
+def _inchikey_if_available(smiles: str) -> Optional[str]:
+    raw = (smiles or "").strip()
+    if not raw:
+        return None
+    try:
+        from rdkit import Chem
+        from rdkit.Chem.inchi import MolToInchiKey
+
+        mol = Chem.MolFromSmiles(raw)
+        if mol is not None:
+            return MolToInchiKey(mol)
+    except Exception:
+        pass
+    return None
+
+
+def load_cts_gentrans_parents(
+    cts_dirs: Iterable[Path],
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Extract unique parent compounds and route inventories from local CTS `gentrans_*.csv` files."""
+    by_key: Dict[str, Dict[str, Any]] = {}
+    seen_files = set()
+    files_scanned = 0
+    zero_route_parents: List[str] = []
+
+    for root in cts_dirs:
+        if not root or not root.is_dir():
+            continue
+        for path in sorted(root.glob("gentrans_*.csv")):
+            if not path.is_file() or path.stat().st_size == 0:
+                continue
+            resolved = path.resolve()
+            if resolved in seen_files:
+                continue
+            seen_files.add(resolved)
+            files_scanned += 1
+            with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+                rows = list(csv.DictReader(fh))
+            parent_rows = [r for r in rows if (r.get("genKey") or "").strip() == "molecule 1"]
+            if not parent_rows:
+                continue
+            prow = parent_rows[0]
+            raw_smi = (prow.get("smiles") or prow.get("SMILES") or "").strip()
+            if not raw_smi:
+                continue
+            canon_smi = _canonicalize_smiles_if_available(raw_smi)
+            ik = _inchikey_if_available(raw_smi)
+            key = ik or canon_smi
+            routes = sorted({(r.get("routes") or "").strip() for r in rows if (r.get("routes") or "").strip()})
+            tp_count = sum(1 for r in rows if (r.get("genKey") or "").strip() != "molecule 1" and (r.get("smiles") or "").strip())
+
+            pref = (prow.get("preferredName") or "").strip()
+            if pref.lower() in {"", "n/a", "nan", "none"}:
+                pref = ""
+            iupac = (prow.get("iupac") or "").strip()
+            if iupac.lower() in {"", "n/a", "nan", "none"}:
+                iupac = ""
+            mass_raw = (prow.get("mass") or "").strip()
+            try:
+                mass_val = float(mass_raw) if mass_raw and mass_raw.lower() != "n/a" else None
+            except ValueError:
+                mass_val = None
+            cas_tokens = [
+                c for c in (normalize_casrn(tok) for tok in (prow.get("cas") or "").split(",")) if c
+            ]
+
+            if key not in by_key:
+                by_key[key] = {
+                    "inchikey": ik,
+                    "smiles": canon_smi,
+                    "original_smiles": raw_smi,
+                    "preferred_name": pref or None,
+                    "iupac": iupac or None,
+                    "mw": mass_val,
+                    "cas_candidates": cas_tokens,
+                    "gentrans_files": [path.name],
+                    "gentrans_routes": set(routes),
+                    "gentrans_max_tp_rows": tp_count,
+                }
+            else:
+                entry = by_key[key]
+                entry["gentrans_files"].append(path.name)
+                entry["gentrans_routes"].update(routes)
+                entry["gentrans_max_tp_rows"] = max(entry["gentrans_max_tp_rows"], tp_count)
+                if not entry["preferred_name"] and pref:
+                    entry["preferred_name"] = pref
+                if not entry["iupac"] and iupac:
+                    entry["iupac"] = iupac
+                if entry["mw"] is None and mass_val is not None:
+                    entry["mw"] = mass_val
+
+    parents: List[Dict[str, Any]] = []
+    for key in sorted(by_key.keys()):
+        entry = by_key[key]
+        routes_sorted = sorted(entry["gentrans_routes"])
+        entry["gentrans_routes"] = routes_sorted
+        entry["gentrans_files"] = sorted(entry["gentrans_files"])
+        if not routes_sorted and entry["gentrans_max_tp_rows"] == 0:
+            zero_route_parents.append(entry["preferred_name"] or entry["inchikey"] or key)
+        parents.append(entry)
+
+    audit = {
+        "files_scanned": files_scanned,
+        "unique_parent_compounds": len(parents),
+        "parents_without_cts_products": sorted(zero_route_parents),
+    }
+    return parents, audit
+
+
 def load_cts_exports(
     cts_dirs: Iterable[Path],
 ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Any]]:

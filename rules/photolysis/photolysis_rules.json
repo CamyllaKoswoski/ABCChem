@@ -3,8 +3,8 @@
   "pathway_type": "photolysis",
   "environmental_matrix": "surface_water",
   "status": "curated_from_local_us_epa_cts_gentrans",
-  "provenance": "Regras SMARTS/SMIRKS de fotólise direta extraídas e validadas no RDKit contra pares reais reagente->produto de 31 arquivos locais US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental).",
-  "rule_count": 32,
+  "provenance": "Regras SMARTS/SMIRKS de fotólise direta extraídas e validadas no RDKit contra pares reais reagente->produto de 46 arquivos locais US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental).",
+  "rule_count": 41,
   "rules": [
     {
       "rule_id": "CTS_PHOTO_001",
@@ -15,11 +15,11 @@
         "[c][Cl,Br,F,I]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.0751,
+      "prior_probability": 0.0719,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (5 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
-      "cts_mean_production_pct": 7.51,
-      "rdkit_verified_pairs": "24/27"
+      "reference": "US EPA CTS Environmental Direct Photolysis (8 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 7.19,
+      "rdkit_verified_pairs": "38/41"
     },
     {
       "rule_id": "CTS_PHOTO_002",
@@ -30,11 +30,11 @@
         "[c][Cl,Br,F,I]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.0201,
+      "prior_probability": 0.0202,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221926133521.csv, gentrans_20261205222015800354.csv)",
-      "cts_mean_production_pct": 2.01,
-      "rdkit_verified_pairs": "15/15"
+      "reference": "US EPA CTS Environmental Direct Photolysis (5 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221926133521.csv, gentrans_20261205222015800354.csv...)",
+      "cts_mean_production_pct": 2.02,
+      "rdkit_verified_pairs": "20/20"
     },
     {
       "rule_id": "CTS_PHOTO_003",
@@ -45,11 +45,11 @@
         "[c][NH2]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.1863,
+      "prior_probability": 0.1929,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221354919153.csv, gentrans_20261205222409776995.csv)",
-      "cts_mean_production_pct": 18.63,
-      "rdkit_verified_pairs": "4/4"
+      "reference": "US EPA CTS Environmental Direct Photolysis (6 local exports: gentrans_20261205220316596962.csv, gentrans_20261205221354919153.csv, gentrans_20261205222409776995.csv...)",
+      "cts_mean_production_pct": 19.29,
+      "rdkit_verified_pairs": "5/5"
     },
     {
       "rule_id": "CTS_PHOTO_004",
@@ -75,11 +75,11 @@
         "[c][O][C]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.0341,
+      "prior_probability": 0.1207,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221926133521.csv, gentrans_likely_20261205221923845014.csv)",
-      "cts_mean_production_pct": 3.41,
-      "rdkit_verified_pairs": "8/8"
+      "reference": "US EPA CTS Environmental Direct Photolysis (7 local exports: gentrans_20261205221926133521.csv, gentrans_20261206001754238631.csv, gentrans_20261206001829012746.csv...)",
+      "cts_mean_production_pct": 12.07,
+      "rdkit_verified_pairs": "32/32"
     },
     {
       "rule_id": "CTS_PHOTO_006",
@@ -90,11 +90,11 @@
         "[c][C;X4][C](=[O])[OH]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.1644,
+      "prior_probability": 0.1401,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
-      "cts_mean_production_pct": 16.44,
-      "rdkit_verified_pairs": "4/4"
+      "reference": "US EPA CTS Environmental Direct Photolysis (6 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 14.01,
+      "rdkit_verified_pairs": "8/8"
     },
     {
       "rule_id": "CTS_PHOTO_007",
@@ -105,11 +105,11 @@
         "[c][C;X4][C](=[O])[OH]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.1644,
+      "prior_probability": 0.1401,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
-      "cts_mean_production_pct": 16.44,
-      "rdkit_verified_pairs": "4/4"
+      "reference": "US EPA CTS Environmental Direct Photolysis (6 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 14.01,
+      "rdkit_verified_pairs": "8/8"
     },
     {
       "rule_id": "CTS_PHOTO_008",
@@ -120,11 +120,11 @@
         "[c][C;X4;!H0][C](=[O])[OH]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.1644,
+      "prior_probability": 0.1401,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
-      "cts_mean_production_pct": 16.44,
-      "rdkit_verified_pairs": "4/4"
+      "reference": "US EPA CTS Environmental Direct Photolysis (6 local exports: gentrans_20261205221433421878.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 14.01,
+      "rdkit_verified_pairs": "7/8"
     },
     {
       "rule_id": "CTS_PHOTO_009",
@@ -135,10 +135,10 @@
         "[c][CH1]=[O]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.1059,
+      "prior_probability": 0.1049,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221315232895.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv)",
-      "cts_mean_production_pct": 10.59,
+      "reference": "US EPA CTS Environmental Direct Photolysis (5 local exports: gentrans_20261205221315232895.csv, gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv...)",
+      "cts_mean_production_pct": 10.49,
       "rdkit_verified_pairs": "2/2"
     },
     {
@@ -180,11 +180,11 @@
         "[c]([OH]):[c][O][c]:[c][Cl]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.2865,
+      "prior_probability": 0.1494,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
-      "cts_mean_production_pct": 28.65,
-      "rdkit_verified_pairs": "1/1"
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261206001459573665.csv, gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 14.94,
+      "rdkit_verified_pairs": "4/4"
     },
     {
       "rule_id": "CTS_PHOTO_013",
@@ -195,11 +195,11 @@
         "[c]([OH]):[c][O][c]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.2865,
+      "prior_probability": 0.1266,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
-      "cts_mean_production_pct": 28.65,
-      "rdkit_verified_pairs": "1/1"
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261206001459573665.csv, gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 12.66,
+      "rdkit_verified_pairs": "5/5"
     },
     {
       "rule_id": "CTS_PHOTO_014",
@@ -210,11 +210,11 @@
         "[c]([OH]):[c][O][c]:[c][Cl]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.2865,
+      "prior_probability": 0.1494,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_likely_20261205221145898825.csv)",
-      "cts_mean_production_pct": 28.65,
-      "rdkit_verified_pairs": "1/1"
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261206001459573665.csv, gentrans_likely_20261205221145898825.csv)",
+      "cts_mean_production_pct": 14.94,
+      "rdkit_verified_pairs": "4/4"
     },
     {
       "rule_id": "CTS_PHOTO_015",
@@ -227,9 +227,9 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.1545,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221643035692.csv, gentrans_20261205221804823248.csv, gentrans_20261206001633771007.csv)",
       "cts_mean_production_pct": 15.45,
-      "rdkit_verified_pairs": "5/5"
+      "rdkit_verified_pairs": "6/6"
     },
     {
       "rule_id": "CTS_PHOTO_016",
@@ -255,11 +255,11 @@
         "[c][N][C](=[O])[C]"
       ],
       "excluded_reactant_smarts": [],
-      "prior_probability": 0.0774,
+      "prior_probability": 0.1599,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (4 local exports: gentrans_20261205222015800354.csv, gentrans_20261205222058350672.csv, gentrans_likely_20261205222057426413.csv...)",
-      "cts_mean_production_pct": 7.74,
-      "rdkit_verified_pairs": "6/6"
+      "reference": "US EPA CTS Environmental Direct Photolysis (5 local exports: gentrans_20261205222015800354.csv, gentrans_20261205222058350672.csv, gentrans_20261206001543685919.csv...)",
+      "cts_mean_production_pct": 15.99,
+      "rdkit_verified_pairs": "8/8"
     },
     {
       "rule_id": "CTS_PHOTO_018",
@@ -302,7 +302,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.2333,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221354919153.csv, gentrans_20261206001008488747.csv, gentrans_likely_20261205221353622550.csv)",
       "cts_mean_production_pct": 23.33,
       "rdkit_verified_pairs": "2/2"
     },
@@ -317,7 +317,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.2333,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221354919153.csv, gentrans_20261206001008488747.csv, gentrans_likely_20261205221353622550.csv)",
       "cts_mean_production_pct": 23.33,
       "rdkit_verified_pairs": "2/2"
     },
@@ -332,7 +332,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.0333,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221354919153.csv, gentrans_likely_20261205221353622550.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221354919153.csv, gentrans_20261206001008488747.csv, gentrans_likely_20261205221353622550.csv)",
       "cts_mean_production_pct": 3.33,
       "rdkit_verified_pairs": "2/2"
     },
@@ -392,7 +392,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.6972,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_likely_20261205221313999812.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221315232895.csv, gentrans_20261206000921422130.csv, gentrans_likely_20261205221313999812.csv)",
       "cts_mean_production_pct": 69.72,
       "rdkit_verified_pairs": "1/1"
     },
@@ -407,7 +407,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.0996,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205221315232895.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_20261206000921422130.csv)",
       "cts_mean_production_pct": 9.96,
       "rdkit_verified_pairs": "1/1"
     },
@@ -422,7 +422,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.0996,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205221315232895.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_20261206000921422130.csv)",
       "cts_mean_production_pct": 9.96,
       "rdkit_verified_pairs": "1/1"
     },
@@ -437,7 +437,7 @@
       "excluded_reactant_smarts": [],
       "prior_probability": 0.0996,
       "matrix": "surface_water",
-      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_likely_20261205221313999812.csv)",
+      "reference": "US EPA CTS Environmental Direct Photolysis (3 local exports: gentrans_20261205221315232895.csv, gentrans_20261206000921422130.csv, gentrans_likely_20261205221313999812.csv)",
       "cts_mean_production_pct": 9.96,
       "rdkit_verified_pairs": "1/1"
     },
@@ -485,6 +485,141 @@
       "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261205222058350672.csv)",
       "cts_mean_production_pct": 69.72,
       "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_033",
+      "name": "2-Naphthoxy Photorearrangement (C1)",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]1([O:2][CH3:3]):[cH1:4]:[c:5]2:[c:6]:[c:7]:[c:8]:[c:9]:[c:10]2:[c:11]:[c:12]1>>[c:1]1([OH:2]):[c:4]([CH3:3]):[c:5]2:[c:6]:[c:7]:[c:8]:[c:9]:[c:10]2:[c:11]:[c:12]1",
+      "reactant_smarts": [
+        "[c]1([O][CH3]):[cH1]:[c]2:[c]:[c]:[c]:[c]:[c]2:[c]:[c]1"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1945,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206001754238631.csv)",
+      "cts_mean_production_pct": 19.45,
+      "rdkit_verified_pairs": "4/4"
+    },
+    {
+      "rule_id": "CTS_PHOTO_034",
+      "name": "Aromatic Carboxylic Acid Photodecarboxylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C](=[O])[OH]>>[cH:1]",
+      "reactant_smarts": [
+        "[c][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2155,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261206000432853721.csv, gentrans_20261206002112932127.csv)",
+      "cts_mean_production_pct": 21.55,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_035",
+      "name": "Aromatic Carboxylic Acid Photodecarboxylation to Alcohol",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C](=[O])[OH]>>[c:1][OH]",
+      "reactant_smarts": [
+        "[c][C](=[O])[OH]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2155,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (2 local exports: gentrans_20261206000432853721.csv, gentrans_20261206002112932127.csv)",
+      "cts_mean_production_pct": 21.55,
+      "rdkit_verified_pairs": "1/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_036",
+      "name": "Benzyl Phenyl Ether Photorearrangement (o)",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]([O:2][C;X4:3][c:4]):[cH1:5]>>[c:1]([OH:2]):[c:5][C:3][c:4]",
+      "reactant_smarts": [
+        "[c]([O][C;X4][c]):[cH1]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0706,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002112932127.csv)",
+      "cts_mean_production_pct": 7.06,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_037",
+      "name": "Fluoroquinolone Ethylenediamine Photochemical N-dealkylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][NH:2][CH2][CH2][NH2]>>[c:1][NH2:2]",
+      "reactant_smarts": [
+        "[c][NH][CH2][CH2][NH2]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.1107,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002035802030.csv)",
+      "cts_mean_production_pct": 11.07,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_PHOTO_038",
+      "name": "Fluoroquinolone Fluoride Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]([F]):[c:2][#7:3]>>[c:1]([OH]):[c:2][#7:3]",
+      "reactant_smarts": [
+        "[c]([F]):[c][#7]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2217,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002035802030.csv)",
+      "cts_mean_production_pct": 22.17,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_039",
+      "name": "Fluoroquinolone Photohydrodefluorination",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1]([F]):[c:2][#7:3]>>[cH:1]:[c:2][#7:3]",
+      "reactant_smarts": [
+        "[c]([F]):[c][#7]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.2217,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002035802030.csv)",
+      "cts_mean_production_pct": 22.17,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_PHOTO_040",
+      "name": "Fluoroquinolone Piperazine Photochemical Bis N-dealkylation",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][N:2]1[CH2:3][CH2:4][NH:5][CH2][CH2]1>>[c:1][NH:2][CH2:3][CH2:4][NH2:5]",
+      "reactant_smarts": [
+        "[c][N]1[CH2][CH2][NH][CH2][CH2]1"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.3314,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002035802030.csv)",
+      "cts_mean_production_pct": 33.14,
+      "rdkit_verified_pairs": "3/3"
+    },
+    {
+      "rule_id": "CTS_PHOTO_041",
+      "name": "Trifluoromethyl Photohydrolysis",
+      "pathway_type": "photolysis",
+      "smirks": "[c:1][C:2]([F])([F])[F]>>[c:1][C:2](=O)O",
+      "reactant_smarts": [
+        "[c][C]([F])([F])[F]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.3,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Direct Photolysis (1 local exports: gentrans_20261206002112932127.csv)",
+      "cts_mean_production_pct": 30.0,
+      "rdkit_verified_pairs": "3/3"
     }
   ]
 }

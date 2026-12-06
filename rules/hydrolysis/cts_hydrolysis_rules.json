@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0.0",
+  "pathway_type": "hydrolysis",
+  "environmental_matrix": "surface_water",
+  "status": "curated_from_local_us_epa_cts_gentrans",
+  "provenance": "Regras SMARTS/SMIRKS de hidrólise ambiental extraídas e validadas no RDKit contra pares reais reagente->produto de 46 arquivos locais US EPA CTS (gentrans*.csv, Reaction System Guidelines -> Environmental).",
+  "rule_count": 5,
+  "rules": [
+    {
+      "rule_id": "CTS_HYDRO_001",
+      "name": "Imide Hydrolysis",
+      "pathway_type": "hydrolysis",
+      "smirks": "[c:1]1:[c:10][n,N:8]([#6:9])[c,C:6](=[O:7])[n,N:4]([#6:5])[c,C:2]1(=[O:3])>>[c:1]([C:2](=[O:3])[OH]):[c:10][N:8]([#6:9])[C:6](=[O:7])[NH:4][#6:5]",
+      "reactant_smarts": [
+        "[c]1:[c][n,N]([#6])[c,C](=[O])[n,N]([#6])[c,C]1(=[O])"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.99,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Hydrolysis (1 local exports: gentrans_20261206000432853721.csv)",
+      "cts_mean_production_pct": 100.0,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_HYDRO_002",
+      "name": "Epoxide hydrolysis",
+      "pathway_type": "hydrolysis",
+      "smirks": "[C:1]1[O:2][C:3]1>>[C:1]([OH:2])[C:3][OH]",
+      "reactant_smarts": [
+        "[C]1[O][C]1"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.099,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Hydrolysis (2 local exports: gentrans_20261205221315232895.csv, gentrans_20261206000921422130.csv)",
+      "cts_mean_production_pct": 9.9,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_HYDRO_003",
+      "name": "Carbamate Hydrolysis",
+      "pathway_type": "hydrolysis",
+      "smirks": "[C:1][O:2][C](=[O])[NH:3][c:4]>>[C:1][OH:2].[NH2:3][c:4]",
+      "reactant_smarts": [
+        "[C][O][C](=[O])[NH][c]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0625,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Hydrolysis (1 local exports: gentrans_20261205220407746946.csv)",
+      "cts_mean_production_pct": 6.25,
+      "rdkit_verified_pairs": "2/2"
+    },
+    {
+      "rule_id": "CTS_HYDRO_004",
+      "name": "Lactam Hydrolysis",
+      "pathway_type": "hydrolysis",
+      "smirks": "[c:1][N:2]1[CH2:3][O:4][CH2:5][C:6]1(=[O:7])>>[c:1][NH:2][CH2:3][O:4][CH2:5][C:6](=[O:7])[OH]",
+      "reactant_smarts": [
+        "[c][N]1[CH2][O][CH2][C]1(=[O])"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.6972,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Hydrolysis (1 local exports: gentrans_20261205222058350672.csv)",
+      "cts_mean_production_pct": 69.72,
+      "rdkit_verified_pairs": "1/1"
+    },
+    {
+      "rule_id": "CTS_HYDRO_005",
+      "name": "Halogenated Aliphatics: Nucleophilic Substitution (no adjacent X)",
+      "pathway_type": "hydrolysis",
+      "smirks": "[C:1](=[O:2])[CH2:3][Cl,Br,I]>>[C:1](=[O:2])[CH2:3][OH]",
+      "reactant_smarts": [
+        "[C](=[O])[CH2][Cl,Br,I]"
+      ],
+      "excluded_reactant_smarts": [],
+      "prior_probability": 0.0996,
+      "matrix": "surface_water",
+      "reference": "US EPA CTS Environmental Hydrolysis (1 local exports: gentrans_20261205222058350672.csv)",
+      "cts_mean_production_pct": 9.96,
+      "rdkit_verified_pairs": "2/2"
+    }
+  ]
+}

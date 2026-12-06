@@ -7,11 +7,13 @@ import math
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .dsstox_loader import normalize_casrn
+from .xlsx_reader import iter_xlsx_dicts, list_xlsx_sheets
 
 _FLOAT_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+_CENSORED_OPS = {">", "<", ">=", "<=", ">>", "<<", "=>", "=<"}
 
 _MASS_UNIT_TO_MG_L: Dict[str, float] = {
     "mg/l": 1.0,
@@ -19,14 +21,19 @@ _MASS_UNIT_TO_MG_L: Dict[str, float] = {
     "ppm": 1.0,
     "ai mg/l": 1.0,
     "ai ppm": 1.0,
+    "ae mg/l": 1.0,
+    "ae ppm": 1.0,
     "ug/l": 1e-3,
     "ug/dm3": 1e-3,
     "ppb": 1e-3,
     "ai ug/l": 1e-3,
     "ai ppb": 1e-3,
+    "ae ug/l": 1e-3,
+    "ae ppb": 1e-3,
     "ng/l": 1e-6,
     "ppt": 1e-6,
     "ai ng/l": 1e-6,
+    "ae ng/l": 1e-6,
     "g/l": 1e3,
     "mg/ml": 1e3,
     "ug/ml": 1.0,
@@ -53,11 +60,11 @@ def parse_duration_hours(raw_mean: str, raw_unit: str) -> Optional[float]:
     val = float(val_txt)
     if val <= 0:
         return None
-    if unit_txt in {"h", "hr", "hrs", "hour", "hours"}:
+    if unit_txt in {"h", "hr", "hrs", "hr(s)", "hour", "hours", "hour(s)"}:
         return val
-    if unit_txt in {"d", "day", "days"}:
+    if unit_txt in {"d", "day", "days", "day(s)"}:
         return val * 24.0
-    if unit_txt in {"mi", "min", "mins", "minute", "minutes"}:
+    if unit_txt in {"mi", "min", "mins", "minute", "minutes", "minute(s)"}:
         return val / 60.0
     return None
 
@@ -250,3 +257,214 @@ def load_ecotox_daphnia_dataset(
     audit["dropped_reasons"] = dict(dropped.most_common())
     audit["status"] = "ok"
     return records, audit
+
+
+def discover_ecotox_aquatic_xlsx_files(search_dirs: Iterable[Path]) -> List[Path]:
+    """Locate non-empty US EPA ECOTOX Aquatic Export `.xlsx` spreadsheets in local directories."""
+    found: List[Path] = []
+    seen = set()
+    for root in search_dirs:
+        if not root or not root.is_dir():
+            continue
+        for path in sorted(root.glob("ECOTOX-Aquatic-Export_*.xlsx")):
+            if not path.is_file() or path.stat().st_size == 0:
+                continue
+            resolved = path.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                found.append(path)
+    return found
+
+
+def collect_ecotox_xlsx_cas_numbers(xlsx_paths: Sequence[Path]) -> List[str]:
+    """Collect normalized CAS numbers from ECOTOX Aquatic Export `.xlsx` files."""
+    cas_list: List[str] = []
+    for path in xlsx_paths:
+        if not path.is_file() or path.stat().st_size == 0:
+            continue
+        sheets = list_xlsx_sheets(path)
+        sheet = "Aquatic-Export" if "Aquatic-Export" in sheets else (sheets[0] if sheets else None)
+        if not sheet:
+            continue
+        _, rows = iter_xlsx_dicts(path, sheet_name=sheet)
+        for row in rows:
+            cas = normalize_casrn(row.get("CAS Number") or row.get("cas_number") or "")
+            if cas:
+                cas_list.append(cas)
+    return cas_list
+
+
+def load_ecotox_aquatic_xlsx_records(
+    xlsx_paths: Sequence[Path],
+    dsstox_map: Dict[str, Dict[str, Any]],
+    include_lc50: bool = True,
+    include_ec50: bool = False,
+    duration_h: Optional[float] = 48.0,
+    duration_tolerance_h: float = 0.0,
+    target_species: str = "daphnia magna",
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Load, filter, and standardize US EPA ECOTOX Aquatic Export `.xlsx` files offline.
+
+    Excludes censored concentration operators (`>`, `<`, `>=`, `<=`) and retains only
+    standardized positive endpoints resolved against DSSTox.
+    """
+    audit: Dict[str, Any] = {
+        "source": "US_EPA_ECOTOX_Aquatic_Export_XLSX",
+        "files_processed": [],
+        "total_rows_read": 0,
+        "kept_rows": 0,
+        "kept_by_endpoint": {},
+        "dropped_reasons": {},
+        "status": "no_xlsx_files_found",
+    }
+    if not xlsx_paths:
+        return [], audit
+
+    dropped = Counter()
+    kept_ep = Counter()
+    records: List[Dict[str, Any]] = []
+    target_species_norm = target_species.strip().lower()
+
+    for path in xlsx_paths:
+        if not path.is_file() or path.stat().st_size == 0:
+            dropped["empty_or_missing_xlsx"] += 1
+            continue
+        sheets = list_xlsx_sheets(path)
+        sheet = "Aquatic-Export" if "Aquatic-Export" in sheets else (sheets[0] if sheets else None)
+        if not sheet:
+            dropped["missing_sheet"] += 1
+            continue
+        headers, rows = iter_xlsx_dicts(path, sheet_name=sheet)
+        if "CAS Number" not in headers or "Endpoint" not in headers:
+            dropped["missing_required_columns"] += 1
+            continue
+
+        audit["files_processed"].append(path.name)
+        for row in rows:
+            audit["total_rows_read"] += 1
+
+            species = (row.get("Species Scientific Name") or "").strip().lower()
+            if species and target_species_norm and species != target_species_norm:
+                dropped["species_excluded"] += 1
+                continue
+
+            ep_group = _classify_endpoint(row.get("Endpoint", ""))
+            if ep_group == "LC50" and not include_lc50:
+                dropped["endpoint_excluded_LC50"] += 1
+                continue
+            if ep_group == "EC50" and not include_ec50:
+                dropped["endpoint_excluded_EC50"] += 1
+                continue
+            if ep_group is None:
+                dropped["endpoint_other"] += 1
+                continue
+
+            dur_h = parse_duration_hours(
+                row.get("Observed Duration Mean (Days)", ""),
+                row.get("Observed Duration Units (Days)", "") or "Day(s)",
+            )
+            if duration_h is not None:
+                if dur_h is None:
+                    dropped["missing_or_unparseable_duration"] += 1
+                    continue
+                if abs(dur_h - duration_h) > duration_tolerance_h:
+                    dropped["duration_outside_filter"] += 1
+                    continue
+
+            conc_op = (row.get("Conc 1 Mean Op (Standardized)") or "").strip()
+            if conc_op in _CENSORED_OPS:
+                dropped["censored_operator"] += 1
+                continue
+
+            casrn = normalize_casrn(row.get("CAS Number", ""))
+            if not casrn:
+                dropped["invalid_cas_number"] += 1
+                continue
+
+            dsstox_rec = dsstox_map.get(casrn)
+            if not dsstox_rec:
+                dropped["cas_not_found_in_dsstox"] += 1
+                continue
+
+            smiles = dsstox_rec.get("qsar_ready_smiles") or dsstox_rec.get("smiles")
+            if not smiles:
+                dropped["missing_smiles_in_dsstox"] += 1
+                continue
+
+            mw = dsstox_rec.get("average_mass")
+            raw_conc = (row.get("Conc 1 Mean (Standardized)") or "").strip()
+            raw_unit = (row.get("Conc 1 Units (Standardized)") or "").strip()
+            conc_mg_l, conc_mol_l, plc50, err = standardize_concentration(
+                raw_conc,
+                raw_unit,
+                molecular_weight=mw,
+            )
+            if err is not None or plc50 is None:
+                dropped[err or "standardization_failed"] += 1
+                continue
+
+            kept_ep[ep_group] += 1
+            ref_num = (row.get("Reference Number") or "").strip()
+            if ref_num.endswith(".0"):
+                ref_num = ref_num[:-2]
+            records.append(
+                {
+                    "test_id": "",
+                    "casrn": casrn,
+                    "dtxsid": dsstox_rec.get("dtxsid"),
+                    "inchikey": dsstox_rec.get("inchikey"),
+                    "chemical_name": dsstox_rec.get("preferred_name")
+                    or (row.get("Chemical Name") or "").strip(),
+                    "smiles": smiles,
+                    "mw": mw,
+                    "effect": (row.get("Effect") or "").strip(),
+                    "endpoint_group": ep_group,
+                    "endpoint_raw": (row.get("Endpoint") or "").strip(),
+                    "duration_h": dur_h,
+                    "original_conc": raw_conc,
+                    "original_unit": raw_unit,
+                    "conc_mg_L": conc_mg_l,
+                    "conc_mol_L": conc_mol_l,
+                    "pLC50": plc50,
+                    "exposure_type": (row.get("Exposure Type") or "").strip(),
+                    "media_type": (row.get("Media Type") or "").strip(),
+                    "reference_number": ref_num,
+                    "source_file": path.name,
+                }
+            )
+
+    audit["kept_rows"] = len(records)
+    audit["kept_by_endpoint"] = dict(kept_ep)
+    audit["unique_cas_kept"] = len({r["casrn"] for r in records})
+    audit["unique_inchikey_kept"] = len({r["inchikey"] for r in records if r.get("inchikey")})
+    audit["dropped_reasons"] = dict(dropped.most_common())
+    audit["status"] = "ok" if audit["files_processed"] else "no_valid_xlsx_processed"
+    return records, audit
+
+
+def deduplicate_ecotox_records(
+    records: Sequence[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], int]:
+    """Deduplicate merged ECOTOX records using compound, endpoint, duration, value, and reference."""
+    seen = set()
+    unique: List[Dict[str, Any]] = []
+    removed = 0
+    for rec in records:
+        ref = str(rec.get("reference_number") or "").strip()
+        if ref.endswith(".0"):
+            ref = ref[:-2]
+        dur = rec.get("duration_h")
+        dur_key = round(float(dur), 2) if dur is not None else None
+        key = (
+            rec.get("inchikey") or rec.get("casrn"),
+            rec.get("endpoint_group"),
+            dur_key,
+            round(float(rec["pLC50"]), 4),
+            ref,
+        )
+        if key in seen:
+            removed += 1
+            continue
+        seen.add(key)
+        unique.append(rec)
+    return unique, removed

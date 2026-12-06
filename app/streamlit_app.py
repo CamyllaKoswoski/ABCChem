@@ -109,38 +109,71 @@ def main() -> None:
                 "Execute `python scripts/run_pipeline.py` localmente para gerar os grafos reais."
             )
         else:
-            selected_name = st.selectbox(
-                "Selecione o composto-piloto:",
-                options=[p.name for p in graph_files],
+            pilots_path = REPO_ROOT / "data" / "processed" / "pilot_compounds.json"
+            cohort_by_name: Dict[str, str] = {}
+            if pilots_path.is_file():
+                for p in json.loads(pilots_path.read_text(encoding="utf-8")):
+                    if p.get("name"):
+                        cohort_by_name[str(p["name"])] = str(p.get("cohort", "pilot_ccd"))
+
+            cohort_filter = st.radio(
+                "Filtrar coorte:",
+                options=["Todos", "Piloto CompTox (CCD)", "Expansão CTS"],
+                horizontal=True,
             )
-            gdata = _load_json(GRAPHS_DIR / selected_name)
-            st.subheader(f"Cascata de Transformação — {gdata.get('parent_name')}")
-            st.caption(
-                f"Classificação de risco: `{gdata.get('risk_classification_standard')}` | "
-                f"Limiares (mg/L): {gdata.get('risk_thresholds_mg_L')}"
-            )
+            filtered_files = []
+            for gf in graph_files:
+                gd_meta = _load_json(gf)
+                c_tag = cohort_by_name.get(str(gd_meta.get("parent_name", "")), "pilot_ccd")
+                if cohort_filter == "Piloto CompTox (CCD)" and c_tag != "pilot_ccd":
+                    continue
+                if cohort_filter == "Expansão CTS" and c_tag != "cts_expansion":
+                    continue
+                filtered_files.append(gf)
 
-            html_graph = _render_pyvis_graph(gdata)
-            st.components.v1.html(html_graph, height=580, scrolling=True)
-
-            nodes_df = pd.DataFrame(gdata.get("nodes", []))
-            if not nodes_df.empty:
-                st.markdown("### Atributos Físico-Químicos, Toxicológicos e Incerteza por Nó")
-                st.dataframe(nodes_df, use_container_width=True)
-
-                if "plc50_pred" in nodes_df.columns and nodes_df["plc50_pred"].notna().any():
-                    plot_df = nodes_df.dropna(subset=["plc50_pred"]).copy()
-                    fig = px.scatter(
-                        plot_df,
-                        x="label",
-                        y="plc50_pred",
-                        error_y="uncertainty_std" if "uncertainty_std" in plot_df.columns else None,
-                        color="risk_level",
-                        color_discrete_map=RISK_COLORS,
-                        title="Predição pLC50 (Daphnia magna) com Incerteza Bayesiana por Nó",
-                        labels={"label": "Nó / Metabólito", "plc50_pred": "pLC50 (-log10 mol/L)"},
+            if not filtered_files:
+                st.warning("Nenhum grafo corresponde ao filtro selecionado.")
+            else:
+                selected_name = st.selectbox(
+                    f"Selecione o composto ({len(filtered_files)} disponíveis):",
+                    options=[p.name for p in filtered_files],
+                )
+                gdata = _load_json(GRAPHS_DIR / selected_name)
+                st.subheader(f"Cascata de Transformação — {gdata.get('parent_name')}")
+                n_nodes = len(gdata.get("nodes", []))
+                n_edges = len(gdata.get("edges", []))
+                st.caption(
+                    f"Nós: {n_nodes} | Arestas: {n_edges} | "
+                    f"Classificação de risco: `{gdata.get('risk_classification_standard')}` | "
+                    f"Limiares (mg/L): {gdata.get('risk_thresholds_mg_L')}"
+                )
+                if n_edges == 0:
+                    st.info(
+                        "Este composto permaneceu sem produtos de transformação (1 nó / 0 arestas) "
+                        "sob as regras SMARTS/SMIRKS ativas e os dados CTS locais."
                     )
-                    st.plotly_chart(fig, use_container_width=True)
+
+                html_graph = _render_pyvis_graph(gdata)
+                st.components.v1.html(html_graph, height=580, scrolling=True)
+
+                nodes_df = pd.DataFrame(gdata.get("nodes", []))
+                if not nodes_df.empty:
+                    st.markdown("### Atributos Físico-Químicos, Toxicológicos e Incerteza por Nó")
+                    st.dataframe(nodes_df, use_container_width=True)
+
+                    if "plc50_pred" in nodes_df.columns and nodes_df["plc50_pred"].notna().any():
+                        plot_df = nodes_df.dropna(subset=["plc50_pred"]).copy()
+                        fig = px.scatter(
+                            plot_df,
+                            x="label",
+                            y="plc50_pred",
+                            error_y="uncertainty_std" if "uncertainty_std" in plot_df.columns else None,
+                            color="risk_level",
+                            color_discrete_map=RISK_COLORS,
+                            title="Predição pLC50 (Daphnia magna) com Incerteza Bayesiana por Nó",
+                            labels={"label": "Nó / Metabólito", "plc50_pred": "pLC50 (-log10 mol/L)"},
+                        )
+                        st.plotly_chart(fig, use_container_width=True)
 
     with tab_bench:
         bench_path = REPORTS_DIR / "qsar_benchmark_report.json"
@@ -191,17 +224,20 @@ def main() -> None:
         pilots_path = REPO_ROOT / "data" / "processed" / "pilot_compounds.json"
         if pilots_path.is_file():
             pilots = json.loads(pilots_path.read_text(encoding="utf-8"))
-            st.markdown("### Compostos-Piloto — ECHA CHEM, US EPA CTS (`pchemprop`) e Referência TEST")
+            st.markdown("### Coorte Completa — Piloto CompTox (CCD) + Expansão US EPA CTS")
             p_rows = [
                 {
                     "Composto": p.get("name"),
+                    "Coorte": p.get("cohort", "pilot_ccd"),
                     "CASRN": p.get("casrn"),
                     "DTXSID": p.get("dtxsid"),
-                    "ECHA EC Number": ", ".join(p.get("echa_ec_numbers") or []) or None,
+                    "ECOTOX Exp. pLC50": p.get("ecotox_experimental_pLC50"),
+                    "N ECOTOX": p.get("ecotox_n_records", 0),
                     "TEST 48h pLC50": p.get("test_daphnia_48h_pLC50"),
+                    "ECHA EC Number": ", ".join(p.get("echa_ec_numbers") or []) or None,
                     "CTS WS ChemAxon (mg/L)": p.get("cts_water_sol_chemaxon_mg_L"),
                     "CTS LogKow (KLOP)": p.get("cts_kow_chemaxon_klop"),
-                    "CTS Props Numéricas": p.get("cts_numeric_property_count", 0),
+                    "Rotas CTS (gentrans)": len(p.get("cts_gentrans_routes") or []),
                 }
                 for p in pilots
             ]

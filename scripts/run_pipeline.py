@@ -27,7 +27,9 @@ from abcchem_ecotox.transformation.rule_schema import load_configured_rules
 
 
 def _safe_stem(name: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_") or "compound"
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", name)
+    cleaned = re.sub(r"[_-]{2,}", "_", cleaned).strip("_-")
+    return cleaned or "compound"
 
 
 def _check_runtime_dependencies() -> List[str]:

@@ -10,19 +10,25 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from .xlsx_reader import iter_xlsx_dicts
 
 _DIGITS_RE = re.compile(r"\D+")
+_NUMERIC_CAS_RE = re.compile(r"^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$")
 
 
 def normalize_casrn(raw_cas: str) -> Optional[str]:
     """Normalize CAS registry numbers (with or without hyphens) to `XXXXX-XX-X`.
 
-    Handles ECOTOX digit-only CAS numbers (e.g., `121755` -> `121-75-5`) as well as
-    already-hyphenated CASRN (`121-75-5`) and Excel float strings (`50000.0`).
+    Handles ECOTOX digit-only CAS numbers (e.g., `121755` -> `121-75-5`), already-hyphenated
+    CASRN (`121-75-5`), Excel float strings (`50000.0`), and scientific notation (`1.0004441E7`).
     """
     if not raw_cas:
         return None
     text = str(raw_cas).strip()
-    if text.endswith(".0"):
-        text = text[:-2]
+    if not text:
+        return None
+    if "-" not in text and _NUMERIC_CAS_RE.match(text):
+        try:
+            text = str(int(round(float(text))))
+        except (ValueError, OverflowError):
+            pass
     digits = _DIGITS_RE.sub("", text)
     if len(digits) < 5:
         return None
@@ -106,6 +112,75 @@ def lookup_dsstox_by_cas(
     audit["unmatched_unique_cas"] = len(normalized_targets) - len(matched)
     audit["status"] = "ok"
     return matched, audit
+
+
+def lookup_dsstox_by_inchikey(
+    dsstox_dir: Path,
+    target_inchikeys: Iterable[str],
+) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Any]]:
+    """Stream `DSSToxCCDdump.csv` offline and resolve compounds by exact or connectivity InChIKey."""
+    targets = {ik.strip() for ik in target_inchikeys if ik and str(ik).strip()}
+    target_ik14 = {ik[:14] for ik in targets if len(ik) >= 14}
+    audit: Dict[str, Any] = {
+        "source": "US_EPA_DSSTox_InChIKey_Lookup",
+        "file_used": None,
+        "requested_unique_inchikey": len(targets),
+        "matched_unique_inchikey": 0,
+    }
+    dump_csv = _find_dsstox_dump_csv(dsstox_dir)
+    if dump_csv is None or not targets:
+        audit["status"] = "missing_dump_file" if dump_csv is None else "no_targets"
+        return {}, audit
+
+    audit["file_used"] = dump_csv.name
+    exact_hits: Dict[str, Dict[str, Any]] = {}
+    conn_hits: Dict[str, Dict[str, Any]] = {}
+
+    with dump_csv.open("r", encoding="utf-8-sig", errors="replace", newline="") as fh:
+        reader = csv.DictReader(fh)
+        fieldnames = reader.fieldnames or []
+        if "INCHIKEY" not in fieldnames:
+            audit["status"] = "missing_inchikey_column"
+            return {}, audit
+
+        for row in reader:
+            ik = (row.get("INCHIKEY") or "").strip()
+            if not ik:
+                continue
+            ik14 = ik[:14]
+            need_exact = ik in targets and ik not in exact_hits
+            need_conn = ik14 in target_ik14 and ik14 not in conn_hits
+            if not need_exact and not need_conn:
+                continue
+            avg_mass_raw = (row.get("AVERAGE_MASS") or "").strip()
+            try:
+                avg_mass = float(avg_mass_raw) if avg_mass_raw else None
+            except ValueError:
+                avg_mass = None
+            rec = {
+                "dtxsid": (row.get("DTXSID") or "").strip() or None,
+                "preferred_name": (row.get("PREFERRED_NAME") or "").strip() or None,
+                "casrn": normalize_casrn(row.get("CASRN", "")),
+                "inchikey": ik,
+                "smiles": (row.get("SMILES") or "").strip() or None,
+                "qsar_ready_smiles": (row.get("QSAR_READY_SMILES") or "").strip() or None,
+                "average_mass": avg_mass,
+            }
+            if need_exact:
+                exact_hits[ik] = rec
+            if need_conn:
+                conn_hits[ik14] = rec
+
+    resolved: Dict[str, Dict[str, Any]] = {}
+    for ik in sorted(targets):
+        hit = exact_hits.get(ik) or conn_hits.get(ik[:14])
+        if hit is not None:
+            resolved[ik] = hit
+
+    audit["matched_unique_inchikey"] = len(resolved)
+    audit["unmatched_unique_inchikey"] = len(targets) - len(resolved)
+    audit["status"] = "ok"
+    return resolved, audit
 
 
 def _parse_optional_float(raw: str) -> Optional[float]:
