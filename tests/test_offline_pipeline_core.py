@@ -270,5 +270,45 @@ class TestRulesAndMetrics(unittest.TestCase):
             self.assertEqual(echa_audit["status"], "no_files_found")
 
 
+class TestStreamlitDashboardHelpers(unittest.TestCase):
+    def test_cohort_filtering_zero_tp_and_pyvis_rendering(self) -> None:
+        import importlib.util
+
+        app_path = REPO_ROOT / "app" / "streamlit_app.py"
+        spec = importlib.util.spec_from_file_location("abcchem_streamlit_app", app_path)
+        self.assertIsNotNone(spec)
+        module = importlib.util.module_from_spec(spec)
+        assert spec is not None and spec.loader is not None
+        spec.loader.exec_module(module)
+
+        self.assertEqual(module.COHORT_OPTIONS, ["Todos", "Piloto CompTox", "Expansão CTS"])
+
+        meta = module.load_cohort_metadata()
+        catalog = module.load_graph_catalog(cohort_metadata=meta)
+        self.assertEqual(len(catalog), 27)
+        self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Todos")), 27)
+        self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Piloto CompTox")), 20)
+        self.assertEqual(len(module.filter_catalog_by_cohort(catalog, "Expansão CTS")), 7)
+
+        by_name = {item["name"]: item for item in catalog}
+        self.assertIn("Bisphenol A", by_name)
+        self.assertFalse(by_name["Bisphenol A"]["has_transformation_products"])
+        self.assertEqual(by_name["Bisphenol A"]["n_nodes"], 1)
+        self.assertEqual(by_name["Bisphenol A"]["n_edges"], 0)
+
+        self.assertIn("Caffeine", by_name)
+        self.assertTrue(by_name["Caffeine"]["has_transformation_products"])
+        self.assertGreaterEqual(by_name["Caffeine"]["n_nodes"], 4)
+
+        html_caf = module.render_pyvis_graph_html(by_name["Caffeine"]["data"])
+        html_bpa = module.render_pyvis_graph_html(by_name["Bisphenol A"]["data"])
+        if module.PYVIS_AVAILABLE:
+            self.assertIsNotNone(html_caf)
+            self.assertIn("N000", html_caf)
+            self.assertIsNotNone(html_bpa)
+            self.assertIn("Bisphenol A", html_bpa)
+        self.assertFalse((REPO_ROOT / "lib").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

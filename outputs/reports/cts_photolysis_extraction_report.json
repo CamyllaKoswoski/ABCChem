@@ -1,0 +1,484 @@
+{
+  "gentrans_files_scanned": 46,
+  "validated_photolysis_rules": 41,
+  "validated_cts_hydrolysis_rules": 5,
+  "unmapped_photo_routes_in_cts": [],
+  "schema_validation": {
+    "valid": true,
+    "file": "photolysis_rules.json",
+    "pathway_type": "photolysis",
+    "rule_count": 41,
+    "errors": []
+  },
+  "hydrolysis_schema_validation": {
+    "valid": true,
+    "file": "cts_hydrolysis_rules.json",
+    "pathway_type": "hydrolysis",
+    "rule_count": 5,
+    "errors": []
+  },
+  "details": [
+    {
+      "rule_id": "CTS_PHOTO_033",
+      "route": "2-Naphthoxy Photorearrangement (C1)",
+      "status": "validated",
+      "matched_pairs": 4,
+      "total_unique_pairs": 4,
+      "cts_mean_production_pct": 19.45,
+      "prior_probability": 0.1945,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_032",
+      "route": "Acetanilide O-dealkyl Dehalogenative Photocyclization to Morpholinone",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 69.72,
+      "prior_probability": 0.6972,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_006",
+      "route": "Aromatic Acetic Acid Photodecarboxylation",
+      "status": "validated",
+      "matched_pairs": 8,
+      "total_unique_pairs": 8,
+      "cts_mean_production_pct": 14.01,
+      "prior_probability": 0.1401,
+      "source_files_count": 6
+    },
+    {
+      "rule_id": "CTS_PHOTO_007",
+      "route": "Aromatic Acetic Acid Photodecarboxylation to Alcohol",
+      "status": "validated",
+      "matched_pairs": 8,
+      "total_unique_pairs": 8,
+      "cts_mean_production_pct": 14.01,
+      "prior_probability": 0.1401,
+      "source_files_count": 6
+    },
+    {
+      "rule_id": "CTS_PHOTO_008",
+      "route": "Aromatic Acetic Acid Photodecarboxylation to Carbonyl",
+      "status": "validated",
+      "matched_pairs": 7,
+      "total_unique_pairs": 8,
+      "cts_mean_production_pct": 14.01,
+      "prior_probability": 0.1401,
+      "source_files_count": 6
+    },
+    {
+      "rule_id": "CTS_PHOTO_003",
+      "route": "Aromatic Amine Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 5,
+      "total_unique_pairs": 5,
+      "cts_mean_production_pct": 19.29,
+      "prior_probability": 0.1929,
+      "source_files_count": 6
+    },
+    {
+      "rule_id": "CTS_PHOTO_004",
+      "route": "Aromatic Carbamate Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 43.75,
+      "prior_probability": 0.4375,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_034",
+      "route": "Aromatic Carboxylic Acid Photodecarboxylation",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 21.55,
+      "prior_probability": 0.2155,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_035",
+      "route": "Aromatic Carboxylic Acid Photodecarboxylation to Alcohol",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 21.55,
+      "prior_probability": 0.2155,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_005",
+      "route": "Aromatic Ether Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 32,
+      "total_unique_pairs": 32,
+      "cts_mean_production_pct": 12.07,
+      "prior_probability": 0.1207,
+      "source_files_count": 7
+    },
+    {
+      "rule_id": "CTS_PHOTO_001",
+      "route": "Aromatic Halide Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 38,
+      "total_unique_pairs": 41,
+      "cts_mean_production_pct": 7.19,
+      "prior_probability": 0.0719,
+      "source_files_count": 8
+    },
+    {
+      "rule_id": "CTS_PHOTO_002",
+      "route": "Aromatic Photohydrodehalogenation",
+      "status": "validated",
+      "matched_pairs": 20,
+      "total_unique_pairs": 20,
+      "cts_mean_production_pct": 2.02,
+      "prior_probability": 0.0202,
+      "source_files_count": 5
+    },
+    {
+      "rule_id": "CTS_PHOTO_009",
+      "route": "Benzaldehyde Photooxidation to Carboxylic Acid",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 10.49,
+      "prior_probability": 0.1049,
+      "source_files_count": 5
+    },
+    {
+      "rule_id": "CTS_PHOTO_036",
+      "route": "Benzyl Phenyl Ether Photorearrangement (o)",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 7.06,
+      "prior_probability": 0.0706,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_027",
+      "route": "Carbamazepine Photoepoxidation",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 9.96,
+      "prior_probability": 0.0996,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_026",
+      "route": "Diarylethene Photohydration",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 69.72,
+      "prior_probability": 0.6972,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_028",
+      "route": "Diarylethene Photooxidation",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 9.96,
+      "prior_probability": 0.0996,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_015",
+      "route": "Diphenylamine Dehalogenative Photocyclization to Carbazole",
+      "status": "validated",
+      "matched_pairs": 6,
+      "total_unique_pairs": 6,
+      "cts_mean_production_pct": 15.45,
+      "prior_probability": 0.1545,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_016",
+      "route": "Diphenylamine Photocyclization to Carbazole",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 100.0,
+      "prior_probability": 0.99,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_037",
+      "route": "Fluoroquinolone Ethylenediamine Photochemical N-dealkylation",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 11.07,
+      "prior_probability": 0.1107,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_038",
+      "route": "Fluoroquinolone Fluoride Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 22.17,
+      "prior_probability": 0.2217,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_039",
+      "route": "Fluoroquinolone Photohydrodefluorination",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 22.17,
+      "prior_probability": 0.2217,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_040",
+      "route": "Fluoroquinolone Piperazine Photochemical Bis N-dealkylation",
+      "status": "validated",
+      "matched_pairs": 3,
+      "total_unique_pairs": 3,
+      "cts_mean_production_pct": 33.14,
+      "prior_probability": 0.3314,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_017",
+      "route": "N-aryl Amide Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 8,
+      "total_unique_pairs": 8,
+      "cts_mean_production_pct": 15.99,
+      "prior_probability": 0.1599,
+      "source_files_count": 5
+    },
+    {
+      "rule_id": "CTS_PHOTO_031",
+      "route": "Organophosphorus Ester Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 7.14,
+      "prior_probability": 0.0714,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_030",
+      "route": "Organothiophosphorus Ester Photorearrangement",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 50.0,
+      "prior_probability": 0.5,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_010",
+      "route": "Phenoxyacetic Acid Photodecarboxylation",
+      "status": "validated",
+      "matched_pairs": 3,
+      "total_unique_pairs": 3,
+      "cts_mean_production_pct": 20.25,
+      "prior_probability": 0.2025,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_011",
+      "route": "Phenoxyacetic Acid Photodecarboxylation to Carbonyl",
+      "status": "validated",
+      "matched_pairs": 3,
+      "total_unique_pairs": 3,
+      "cts_mean_production_pct": 20.25,
+      "prior_probability": 0.2025,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_012",
+      "route": "Phenoxyphenol Dehalogenative Photocyclization to Dioxin",
+      "status": "validated",
+      "matched_pairs": 4,
+      "total_unique_pairs": 4,
+      "cts_mean_production_pct": 14.94,
+      "prior_probability": 0.1494,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_014",
+      "route": "Phenoxyphenol Dehalogenative Photorearrangement",
+      "status": "validated",
+      "matched_pairs": 4,
+      "total_unique_pairs": 4,
+      "cts_mean_production_pct": 14.94,
+      "prior_probability": 0.1494,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_013",
+      "route": "Phenoxyphenol Ether Photocleavage",
+      "status": "validated",
+      "matched_pairs": 5,
+      "total_unique_pairs": 5,
+      "cts_mean_production_pct": 12.66,
+      "prior_probability": 0.1266,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_PHOTO_025",
+      "route": "Phenylurea N-formyl Photocleavage",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 5.97,
+      "prior_probability": 0.0597,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_024",
+      "route": "Phenylurea N-methyl Photooxidation to N-formyl",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 3.32,
+      "prior_probability": 0.0332,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_023",
+      "route": "Phenylurea Photochemical N-dealkylation",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 3.32,
+      "prior_probability": 0.0332,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_020",
+      "route": "Sulfonamide N-C Photocleavage (6-5)",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 23.33,
+      "prior_probability": 0.2333,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_021",
+      "route": "Sulfonamide Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 23.33,
+      "prior_probability": 0.2333,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_022",
+      "route": "Sulfonamide S-C Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 3.33,
+      "prior_probability": 0.0333,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_041",
+      "route": "Trifluoromethyl Photohydrolysis",
+      "status": "validated",
+      "matched_pairs": 3,
+      "total_unique_pairs": 3,
+      "cts_mean_production_pct": 30.0,
+      "prior_probability": 0.3,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_029",
+      "route": "Zepine Photochemical Ring Contraction to Acridine",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 9.96,
+      "prior_probability": 0.0996,
+      "source_files_count": 3
+    },
+    {
+      "rule_id": "CTS_PHOTO_018",
+      "route": "s-Triazine Side Chain N-alkyl Photooxidation to Carbonyl",
+      "status": "validated",
+      "matched_pairs": 5,
+      "total_unique_pairs": 5,
+      "cts_mean_production_pct": 13.25,
+      "prior_probability": 0.1325,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_PHOTO_019",
+      "route": "s-Triazine Side Chain Photochemical N-dealkylation",
+      "status": "validated",
+      "matched_pairs": 5,
+      "total_unique_pairs": 5,
+      "cts_mean_production_pct": 13.25,
+      "prior_probability": 0.1325,
+      "source_files_count": 1
+    }
+  ],
+  "hydrolysis_details": [
+    {
+      "rule_id": "CTS_HYDRO_003",
+      "route": "Carbamate Hydrolysis",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 6.25,
+      "prior_probability": 0.0625,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_HYDRO_002",
+      "route": "Epoxide hydrolysis",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 9.9,
+      "prior_probability": 0.099,
+      "source_files_count": 2
+    },
+    {
+      "rule_id": "CTS_HYDRO_005",
+      "route": "Halogenated Aliphatics: Nucleophilic Substitution (no adjacent X)",
+      "status": "validated",
+      "matched_pairs": 2,
+      "total_unique_pairs": 2,
+      "cts_mean_production_pct": 9.96,
+      "prior_probability": 0.0996,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_HYDRO_001",
+      "route": "Imide Hydrolysis",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 100.0,
+      "prior_probability": 0.99,
+      "source_files_count": 1
+    },
+    {
+      "rule_id": "CTS_HYDRO_004",
+      "route": "Lactam Hydrolysis",
+      "status": "validated",
+      "matched_pairs": 1,
+      "total_unique_pairs": 1,
+      "cts_mean_production_pct": 69.72,
+      "prior_probability": 0.6972,
+      "source_files_count": 1
+    }
+  ]
+}

@@ -10,12 +10,10 @@
 *credential*
 *password*
 
-data/raw/*
-!data/raw/.gitkeep
-data/interim/*
-!data/interim/.gitkeep
+data/raw/
+data/interim/
 data/processed/*
-!data/processed/.gitkeep
+!data/processed/pilot_compounds.json
 
 rules/**/biotransformer_*.json
 
@@ -37,12 +35,8 @@ rules/**/biotransformer_*.json
 *.db
 *.pdf
 
-models/artifacts/*
-!models/artifacts/.gitkeep
-outputs/graphs/*
-!outputs/graphs/.gitkeep
-outputs/reports/*
-!outputs/reports/.gitkeep
+models/artifacts/
+outputs/graphs/*.graphml
 *.pt
 *.pth
 *.ckpt

@@ -1,0 +1,43 @@
+{
+  "envmicro": {
+    "file": "biotransformer_envmicro_rules.json",
+    "pathway_type": "envmicro",
+    "status": "ok",
+    "rule_count": 299
+  },
+  "hydrolysis": {
+    "files": [
+      "biotransformer_hydrolysis_rules.json",
+      "cts_hydrolysis_rules.json"
+    ],
+    "pathway_type": "hydrolysis",
+    "status": "ok",
+    "rule_count": 121,
+    "sources": [
+      {
+        "file": "biotransformer_hydrolysis_rules.json",
+        "pathway_type": "hydrolysis",
+        "status": "ok",
+        "rule_count": 116
+      },
+      {
+        "file": "cts_hydrolysis_rules.json",
+        "pathway_type": "hydrolysis",
+        "status": "ok",
+        "rule_count": 5
+      }
+    ]
+  },
+  "oxidation": {
+    "file": "biotransformer_oxidation_rules.json",
+    "pathway_type": "oxidation",
+    "status": "ok",
+    "rule_count": 184
+  },
+  "photolysis": {
+    "file": "photolysis_rules.json",
+    "pathway_type": "photolysis",
+    "status": "ok",
+    "rule_count": 41
+  }
+}

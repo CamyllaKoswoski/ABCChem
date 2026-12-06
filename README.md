@@ -58,9 +58,9 @@ Pipeline computacional modular para modelagem de cascatas de degradação ambien
 3. **Comitê QSAR e Inferência Bayesiana (`src/abcchem_ecotox/models/`):**
    - Benchmark comparativo entre **GNN** (PyTorch Geometric), **DNN** (PyTorch), **Random Forest**, **Gradient Boosting (LightGBM)**, meta-modelo **Bayesian Ridge** e **Comitê Bayesiano Calibrado**.
    - **Inferência Bayesiana dupla:** modelo Beta-Binomial + propagação Monte Carlo para incerteza de rotas no grafo e calibração de variância total (epistêmica + intra-modelo) para $\text{pLC}_{50}/\text{LC}_{50}$.
-4. **Grafos de Transformação e Interface Interativa (`src/abcchem_ecotox/graph/`, `app/streamlit_app.py`):**
-   - Exportação em JSON e GraphML (27 compostos) com atributos físico-químicos, toxicológicos, incerteza e risco segundo limiares agudos **GHS / US EPA** (`CRITICAL` $\le 1$, `HIGH` $\le 10$, `MODERATE` $\le 100$, `LOW` $> 100$ mg/L).
-   - Painel interativo em **Streamlit + PyVis + Plotly** com filtro por coorte (Piloto CompTox / Expansão CTS) e tratamento explícito de compostos sem produtos de transformação.
+4. **Grafos de Transformação e Painel Interativo (`src/abcchem_ecotox/graph/`, `app/streamlit_app.py`):**
+   - Exportação em JSON (versionados em `outputs/graphs/*.json` para visualização imediata) e GraphML (gerados localmente) com atributos físico-químicos, toxicológicos, incerteza e risco segundo limiares agudos **GHS / US EPA** (`CRITICAL` $\le 1$, `HIGH` $\le 10$, `MODERATE` $\le 100$, `LOW` $> 100$ mg/L).
+   - Painel interativo em **Streamlit + PyVis + Plotly** com 4 abas (`Grafo de Transformação`, `Visão Geral da Coorte`, `Benchmark QSAR & Paridade` e `Auditoria de Dados Locais`), filtro funcional por coorte (`Todos` / `Piloto CompTox` / `Expansão CTS`), fallback seguro caso `pyvis` ou `plotly` não estejam instalados e aviso explícito para compostos sem produtos de transformação (ex.: `Bisphenol A`, mantido em 1 nó / 0 arestas).
 
 ## Métricas Held-Out Atualizadas ($n_{\text{total}} = 1.698$, $n_{\text{test}} = 340$)
 
@@ -78,13 +78,18 @@ Pipeline computacional modular para modelagem de cascatas de degradação ambien
 ```text
 abcchem-ecotox-pipeline/
 ├── app/
-│   └── streamlit_app.py                       (Painel interativo Streamlit + PyVis + Plotly)
+│   └── streamlit_app.py                       (Painel interativo Streamlit + PyVis + Plotly, 4 abas)
 ├── configs/
 │   └── pipeline.yaml                          (Parâmetros do pipeline, poda, modelos e limiares GHS/EPA)
+├── data/
+│   └── processed/pilot_compounds.json         (Metadados leves da coorte de 27 compostos para o painel)
 ├── docs/
 │   ├── ARCHITECTURE_DECISIONS.md              (Decisões arquiteturais)
 │   ├── DATA_PROVENANCE.md                     (Proveniência e inventário das bases locais)
 │   └── figures/                               (6 figuras estáticas 300 DPI geradas pelo pipeline)
+├── outputs/
+│   ├── graphs/*.json                          (27 grafos de transformação em JSON para o painel interativo)
+│   └── reports/*.json                         (Relatórios JSON de benchmark QSAR, regras e auditoria)
 ├── rules/
 │   ├── hydrolysis/cts_hydrolysis_rules.json   (5 regras SMARTS/SMIRKS de hidrólise — US EPA CTS)
 │   ├── photolysis/photolysis_rules.json       (41 regras SMARTS/SMIRKS de fotólise direta — US EPA CTS)
@@ -127,13 +132,15 @@ abcchem-ecotox-pipeline/
    pip install -e .
    ```
 
-2. **Configurar os caminhos das bases locais em `.env` (não versionado):**
+2. **Executar imediatamente o painel interativo (usando os JSONs já publicados em `outputs/` e `data/processed/pilot_compounds.json`) e os testes:**
    ```bash
-   cp .env.example .env
+   streamlit run app/streamlit_app.py
+   pytest -v
    ```
 
-3. **Extrair regras locais, executar ETL offline e rodar o pipeline completo:**
+3. **Reprocessar o pipeline completo a partir das bases locais (opcional, requer `.env` apontando para os dumps locais):**
    ```bash
+   cp .env.example .env
    python scripts/extract_biotransformer_rules.py
    python scripts/extract_cts_photolysis_rules.py
    python scripts/run_offline_etl.py --include-ec50
@@ -141,12 +148,6 @@ abcchem-ecotox-pipeline/
    python scripts/export_figures.py
    ```
 
-4. **Executar a interface visual interativa e os testes automatizados:**
-   ```bash
-   streamlit run app/streamlit_app.py
-   pytest -v
-   ```
-
 ## Segurança e Organização de Dados
 
-Dumps de bases externas, arquivos `.env`, ambientes virtuais (`.venv/`), PDFs, binários de terceiros e artefatos brutos de `outputs/` permanecem fora do controle de versão via [`.gitignore`](.gitignore). Consulte [`SECURITY.md`](SECURITY.md) e [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).
+Dumps de bases externas, arquivos `.env`, ambientes virtuais (`.venv/`), PDFs, planilhas `.xlsx`, binários de terceiros, regras do BioTransformer (`rules/**/biotransformer_*.json`), o dataset QSAR bruto (`data/processed/daphnia_qsar_dataset.csv`) e exportações `.graphml` permanecem fora do controle de versão via [`.gitignore`](.gitignore). Apenas os resumos JSON leves (`outputs/graphs/*.json`, `outputs/reports/*.json` e `data/processed/pilot_compounds.json`) e as figuras em `docs/figures/` são versionados para reprodutibilidade e execução imediata do painel. Consulte [`SECURITY.md`](SECURITY.md) e [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).

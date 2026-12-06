@@ -1,0 +1,19 @@
+{
+  "source": "BioTransformer_Local_Offline",
+  "extracted": {
+    "hydrolysis": {
+      "file": "biotransformer_hydrolysis_rules.json",
+      "rule_count": 116
+    },
+    "oxidation": {
+      "file": "biotransformer_oxidation_rules.json",
+      "rule_count": 184
+    },
+    "envmicro": {
+      "file": "biotransformer_envmicro_rules.json",
+      "rule_count": 299
+    }
+  },
+  "photolysis_rules_in_biotransformer": 0,
+  "status": "ok"
+}
