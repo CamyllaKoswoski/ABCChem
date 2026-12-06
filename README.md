@@ -3,6 +3,8 @@
 Pipeline computacional modular para modelagem de cascatas de degradação ambiental, predição de ecotoxicidade aguda ($\text{LC}_{50}/\text{EC}_{50}$ 48 h em *Daphnia magna*), quantificação bayesiana de incerteza e exploração visual de grafos de transformação química.
 
 > Trabalho submetido à **ABCChem 2026**: *"Risk inference in dynamic chemical systems: computational modeling of environmental transformations and emerging ecotoxicity"*.
+>
+> **Painel HTML Interativo Autocontido (sem precisar de Python/Streamlit):** [`docs/interactive_dashboard.html`](docs/interactive_dashboard.html) — basta baixar/clonar o repositório e abrir o arquivo diretamente em qualquer navegador moderno (100% offline, com gráficos SVG interativos, estruturas 2D RDKit e filtro por coorte `Todas` / `Piloto CompTox` / `Expansão CTS`).
 
 ---
 
@@ -86,6 +88,7 @@ abcchem-ecotox-pipeline/
 ├── docs/
 │   ├── ARCHITECTURE_DECISIONS.md              (Decisões arquiteturais)
 │   ├── DATA_PROVENANCE.md                     (Proveniência e inventário das bases locais)
+│   ├── interactive_dashboard.html             (Painel HTML autocontido 100% offline para navegador)
 │   └── figures/                               (6 figuras estáticas 300 DPI geradas pelo pipeline)
 ├── outputs/
 │   ├── graphs/*.json                          (27 grafos de transformação em JSON para o painel interativo)
@@ -99,7 +102,8 @@ abcchem-ecotox-pipeline/
 │   ├── extract_cts_photolysis_rules.py        (Extração e validação RDKit de fotólise e hidrólise do CTS)
 │   ├── run_offline_etl.py                     (ETL offline e auditoria de dados)
 │   ├── run_pipeline.py                        (Treino do comitê QSAR e geração dos 27 grafos)
-│   └── export_figures.py                      (Geração das 6 figuras estáticas em docs/figures/)
+│   ├── export_figures.py                      (Geração das 6 figuras estáticas em docs/figures/)
+│   └── build_interactive_html.py              (Geração de docs/interactive_dashboard.html a partir de outputs/)
 ├── src/abcchem_ecotox/
 │   ├── data_engineering/                      (Leitores ECOTOX CSV/XLSX, DSSTox, ECHA, PubChem, OPERA, CTS)
 │   ├── transformation/                        (Motor determinístico SMARTS/SMIRKS com validação química)
@@ -118,7 +122,10 @@ abcchem-ecotox-pipeline/
 
 ## Instalação e Execução Local
 
-1. **Criar e ativar o ambiente isolado:**
+1. **Explorar os resultados imediatamente no navegador (sem Python/Streamlit):**
+   Abra [`docs/interactive_dashboard.html`](docs/interactive_dashboard.html) diretamente no navegador (ex.: `xdg-open docs/interactive_dashboard.html` no Linux, `open docs/interactive_dashboard.html` no macOS ou clique duplo no explorador de arquivos).
+
+2. **Criar e ativar o ambiente isolado (para Streamlit, testes ou reprocessamento):**
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
@@ -132,13 +139,13 @@ abcchem-ecotox-pipeline/
    pip install -e .
    ```
 
-2. **Executar imediatamente o painel interativo (usando os JSONs já publicados em `outputs/` e `data/processed/pilot_compounds.json`) e os testes:**
+3. **Executar o painel Streamlit interativo e os testes automatizados:**
    ```bash
    streamlit run app/streamlit_app.py
    pytest -v
    ```
 
-3. **Reprocessar o pipeline completo a partir das bases locais (opcional, requer `.env` apontando para os dumps locais):**
+4. **Reprocessar o pipeline completo e regenerar figuras + HTML interativo (opcional, requer `.env` apontando para os dumps locais):**
    ```bash
    cp .env.example .env
    python scripts/extract_biotransformer_rules.py
@@ -146,6 +153,7 @@ abcchem-ecotox-pipeline/
    python scripts/run_offline_etl.py --include-ec50
    python scripts/run_pipeline.py
    python scripts/export_figures.py
+   python scripts/build_interactive_html.py
    ```
 
 ## Segurança e Organização de Dados

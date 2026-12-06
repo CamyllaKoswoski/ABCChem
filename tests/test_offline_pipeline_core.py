@@ -309,6 +309,49 @@ class TestStreamlitDashboardHelpers(unittest.TestCase):
             self.assertIn("Bisphenol A", html_bpa)
         self.assertFalse((REPO_ROOT / "lib").exists())
 
+    def test_interactive_html_builder_and_embedded_real_data(self) -> None:
+        import importlib.util
+        import json
+        import re
+        from html.parser import HTMLParser
+
+        builder_path = REPO_ROOT / "scripts" / "build_interactive_html.py"
+        spec = importlib.util.spec_from_file_location("abcchem_html_builder", builder_path)
+        self.assertIsNotNone(spec)
+        module = importlib.util.module_from_spec(spec)
+        assert spec is not None and spec.loader is not None
+        spec.loader.exec_module(module)
+
+        with tempfile.TemporaryDirectory() as td:
+            out_html = Path(td) / "interactive_dashboard.html"
+            module.build_interactive_html(output_path=out_html)
+            self.assertTrue(out_html.is_file())
+            txt = out_html.read_text(encoding="utf-8")
+
+        class CommentScanner(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.comments: list[str] = []
+
+            def handle_comment(self, data: str) -> None:
+                self.comments.append(data)
+
+        scanner = CommentScanner()
+        scanner.feed(txt)
+        self.assertEqual(scanner.comments, [])
+
+        m = re.search(r'<script id="dashboard-data" type="application/json">(.*?)</script>', txt, flags=re.S)
+        self.assertIsNotNone(m)
+        assert m is not None
+        payload = json.loads(m.group(1).replace("<\\/", "</"))
+        self.assertEqual(len(payload["compounds"]), 27)
+        self.assertGreaterEqual(len(payload["structures"]), 250)
+        by_name = {c["name"]: c for c in payload["compounds"]}
+        self.assertFalse(by_name["Bisphenol A"]["has_tps"])
+        self.assertEqual(by_name["Bisphenol A"]["n_edges"], 0)
+        self.assertTrue(by_name["Caffeine"]["has_tps"])
+        self.assertNotIn("/home/", txt)
+
 
 if __name__ == "__main__":
     unittest.main()
