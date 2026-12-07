@@ -927,6 +927,96 @@
   .synergy-k { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-soft); }
   .synergy-v { font-size: 1.25rem; font-weight: 800; color: var(--text); margin: 3px 0; }
   .synergy-s { font-size: 0.78rem; color: var(--text-muted); }
+  .pres-btn {
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .pres-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .pres-btn.active {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    color: #0f172a;
+  }
+  body.presentation-mode header { padding: 12px 24px; }
+  body.presentation-mode header p,
+  body.presentation-mode .header-badges,
+  body.presentation-mode footer { display: none; }
+  body.presentation-mode main { max-width: 1720px; padding: 18px 28px 36px 28px; }
+  body.presentation-mode .explorer-layout { grid-template-columns: 1fr; }
+  body.presentation-mode .sidebar { display: none; }
+  body.presentation-mode .card { padding: 22px 24px; box-shadow: 0 3px 14px rgba(15, 23, 42, 0.08); }
+  body.presentation-mode .kpi-val { font-size: 1.8rem; }
+  body.presentation-mode .stage3d-layout { grid-template-columns: 1fr 370px; }
+  .svg-dl-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+  }
+  .svg-dl-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-soft);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .svg-dl-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #eff6ff;
+  }
+  .quad-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .quad-btn {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 7px 10px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .quad-btn:hover { border-color: var(--primary); }
+  .quad-btn.active {
+    background: #eff6ff;
+    border-color: var(--primary);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  .quad-btn strong { display: block; font-size: 0.74rem; color: var(--text); }
+  .quad-btn span { font-size: 0.72rem; color: var(--text-soft); }
+  .hub-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    background: #f3e8ff;
+    color: #6b21a8;
+    border: 1px solid #d8b4fe;
+  }
+  .late-peak-strip {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #ea580c;
+    border-radius: 9px;
+    font-size: 0.8rem;
+  }
   footer {
     text-align: center;
     padding: 18px 20px;
@@ -948,6 +1038,7 @@
     <div class="header-right">
       <div class="header-badges" id="header-badges"></div>
       <button class="compare-shortcut" id="btn-open-compare" type="button"></button>
+      <button class="pres-btn" id="btn-presentation" type="button" data-i18n="btn_pres_enter">Modo Apresentação</button>
       <div class="lang-switch" role="group" aria-label="Language">
         <button class="lang-btn active" id="lang-pt" type="button" data-lang="pt">PT</button>
         <button class="lang-btn" id="lang-en" type="button" data-lang="en">EN</button>
@@ -1204,6 +1295,7 @@
                   <button class="pill-btn" id="btn-zoom-in" data-i18n="zoom_in">Zoom +</button>
                   <button class="pill-btn" id="btn-zoom-out" data-i18n="zoom_out">Zoom &minus;</button>
                   <button class="pill-btn" id="btn-zoom-reset" data-i18n="btn_reset">Resetar</button>
+                  <button class="pill-btn" id="btn-export-graph-svg" type="button" data-i18n="btn_dl_svg">SVG &darr;</button>
                 </div>
               </div>
               <div id="graph-svg-container" style="width:100%;height:500px;overflow:auto;"></div>
@@ -1411,6 +1503,51 @@
         </div>
         <div class="table-wrap" id="rules-ranking-table" style="max-height:390px;overflow-y:auto;"></div>
       </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div>
+            <h2 data-i18n="gen_dyn_title">Dinâmica Geracional (G0 &rarr; G1 &rarr; G2) e Pico Tardio de 2ª Geração</h2>
+            <p class="card-sub" style="margin-bottom:6px;" data-i18n="gen_dyn_sub">Evolução da toxicidade (pLC50) e da incerteza bayesiana (&sigma;) por profundidade da cascata, destacando compostos com pico tardio estrito (G2 &gt; G1 &gt; G0)</p>
+          </div>
+          <div class="btn-group">
+            <button class="pill-btn active" id="gen-metric-plc50" type="button">pLC50</button>
+            <button class="pill-btn" id="gen-metric-std" type="button" data-i18n="gen_metric_sigma">&sigma; (Incerteza)</button>
+          </div>
+        </div>
+        <div id="chart-gen-dynamics"></div>
+        <div id="late-peak-list"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div>
+            <h2 data-i18n="quad_title">Quadrante de Priorização Ambiental (P Acumulada vs. pLC50)</h2>
+            <p class="card-sub" style="margin-bottom:6px;" data-i18n="quad_sub">Probabilidade acumulada de formação (pathway_prob) cruzada com toxicidade aguda (pLC50) e incerteza (&sigma;, raio) dos metabólitos G1/G2</p>
+          </div>
+          <button class="pill-btn" id="btn-quad-all" type="button" data-i18n="quad_show_all">Todos os Quadrantes</button>
+        </div>
+        <div class="quad-grid" id="quad-filter-grid"></div>
+        <div id="chart-priority-quadrant"></div>
+        <div id="quad-top-list"></div>
+      </div>
+    </div>
+
+    <div class="card" id="hubs-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;" data-i18n="hubs_title">Convergência Multi-Via e Hubs Metabólicos</h2>
+          <p class="card-sub" style="margin:3px 0 0 0;" data-i18n="hubs_sub">Metabólitos convergentes com maior grau de entrada e formação simultânea por múltiplas vias ambientais distintas</p>
+        </div>
+        <div class="btn-group" id="hubs-filter-btns">
+          <button class="pill-btn active" type="button" data-hmode="ALL" data-i18n="hubs_flt_all">Todos Convergentes (&ge;2)</button>
+          <button class="pill-btn" type="button" data-hmode="MULTI" data-i18n="hubs_flt_multi">Multi-Via (&ge;2 vias)</button>
+          <button class="pill-btn" type="button" data-hmode="TRI" data-i18n="hubs_flt_tri">3 Vias Simultâneas</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="hubs-kpis" style="margin-bottom:12px;"></div>
+      <div class="table-wrap" id="hubs-table-wrap" style="max-height:360px;overflow-y:auto;"></div>
     </div>
 
     <div class="card">
@@ -1903,7 +2040,56 @@
       th_bio_rate: "Taxa (%)",
       th_mean_delta: "ΔpLC50 Médio",
       th_max_delta: "ΔpLC50 Máx.",
-      th_top_case: "Maior Amplificação"
+      th_top_case: "Maior Amplificação",
+      btn_pres_enter: "Modo Apresentação",
+      btn_pres_exit: "Sair da Apresentação",
+      btn_dl_svg: "SVG ↓",
+      toast_svg: "Gráfico SVG exportado: {file}",
+      toast_pres_on: "Modo Apresentação ativado (pressione Esc para sair).",
+      toast_pres_off: "Modo Apresentação desativado.",
+      gen_dyn_title: "Dinâmica Geracional (G0 → G1 → G2) e Pico Tardio de 2ª Geração",
+      gen_dyn_sub: "Evolução da toxicidade (pLC50) e da incerteza bayesiana (σ) por profundidade da cascata, destacando compostos com pico tardio estrito (G2 > G1 > G0)",
+      gen_metric_sigma: "σ (Incerteza)",
+      gen_axis_y_plc: "pLC50 Máximo por Geração (−log10 mol/L)",
+      gen_axis_y_std: "Incerteza Bayesiana Média por Geração (σ)",
+      gen_mean_lbl: "Média ± 1 DP",
+      gen_late_hdr: "Pico Tardio Estrito em 2ª Geração (G2 > G1 > G0): {n} composto(s) — clique para focar o metabólito G2",
+      gen_late_none: "Nenhum composto com pico tardio estrito (G2 > G1 > G0) nesta seleção.",
+      quad_title: "Quadrante de Priorização Ambiental (P Acumulada vs. pLC50)",
+      quad_sub: "Probabilidade acumulada de formação (pathway_prob) cruzada com toxicidade aguda (pLC50) e incerteza (σ, raio) dos metabólitos G1/G2",
+      quad_show_all: "Todos os Quadrantes",
+      quad_x: "Probabilidade Acumulada de Formação — P (pathway_prob)",
+      quad_y: "Toxicidade Aguda Predita — pLC50 (−log10 mol/L)",
+      quad_q1_t: "Q1 · Prioridade Máxima",
+      quad_q1_s: "P ≥ 0,25 · pLC50 ≥ 5,0",
+      quad_q2_t: "Q2 · Risco Oculto",
+      quad_q2_s: "P < 0,25 · pLC50 ≥ 5,0",
+      quad_q3_t: "Q3 · Alta Formação",
+      quad_q3_s: "P ≥ 0,25 · pLC50 < 5,0",
+      quad_q4_t: "Q4 · Menor Prioridade",
+      quad_q4_s: "P < 0,25 · pLC50 < 5,0",
+      quad_size_note: "Raio proporcional à incerteza σ · Clique em um ponto para abrir no Explorador",
+      quad_list_hdr: "Principais metabólitos em {q} ({n} no recorte)",
+      hubs_title: "Convergência Multi-Via e Hubs Metabólicos",
+      hubs_sub: "Metabólitos convergentes com maior grau de entrada e formação simultânea por múltiplas vias ambientais distintas",
+      hubs_flt_all: "Todos Convergentes (≥2)",
+      hubs_flt_multi: "Multi-Via (≥2 vias)",
+      hubs_flt_tri: "3 Vias Simultâneas",
+      hubs_kpi_conv: "Nós Convergentes (Grau ≥ 2)",
+      hubs_kpi_conv_s: "Metabólitos formados por ≥ 2 rotas na seleção",
+      hubs_kpi_multi: "Hubs Multi-Via (≥ 2 Vias)",
+      hubs_kpi_multi_s: "Convergência entre mecanismos distintos",
+      hubs_kpi_tri: "Hubs de 3 Vias Simultâneas",
+      hubs_kpi_tri_s: "Convergência máxima de vias ambientais",
+      hubs_kpi_maxdeg: "Maior Grau de Entrada",
+      hubs_kpi_maxdeg_s: "{comp} · {nid} ({pws})",
+      hubs_none: "Nenhum hub metabólico corresponde ao filtro nesta seleção.",
+      th_in_deg: "Grau de Entrada",
+      th_n_pws: "Vias Distintas",
+      kv_convergence: "Convergência",
+      conv_hub_val: "Grau de entrada {deg} · {n} via(s): {pws}",
+      conv_hub_tag: "Hub Multi-Via",
+      conv_root: "Precursor (nó de origem)"
     },
     en: {
       page_title: "ABCChem 2026 — Interactive Environmental Transformation & Ecotoxicity Dashboard (Daphnia magna 48 h)",
@@ -2323,7 +2509,56 @@
       th_bio_rate: "Rate (%)",
       th_mean_delta: "Mean ΔpLC50",
       th_max_delta: "Max ΔpLC50",
-      th_top_case: "Top Escalation"
+      th_top_case: "Top Escalation",
+      btn_pres_enter: "Presentation Mode",
+      btn_pres_exit: "Exit Presentation",
+      btn_dl_svg: "SVG ↓",
+      toast_svg: "SVG chart exported: {file}",
+      toast_pres_on: "Presentation Mode enabled (press Esc to exit).",
+      toast_pres_off: "Presentation Mode disabled.",
+      gen_dyn_title: "Generational Dynamics (G0 → G1 → G2) & Late 2nd-Generation Peaks",
+      gen_dyn_sub: "Evolution of toxicity (pLC50) and Bayesian uncertainty (σ) across cascade depth, highlighting compounds with strict late peaks (G2 > G1 > G0)",
+      gen_metric_sigma: "σ (Uncertainty)",
+      gen_axis_y_plc: "Peak pLC50 by Generation (−log10 mol/L)",
+      gen_axis_y_std: "Mean Bayesian Uncertainty by Generation (σ)",
+      gen_mean_lbl: "Mean ± 1 SD",
+      gen_late_hdr: "Strict 2nd-Generation Late Peaks (G2 > G1 > G0): {n} compound(s) — click to focus the G2 metabolite",
+      gen_late_none: "No compounds with strict late peaks (G2 > G1 > G0) in this selection.",
+      quad_title: "Environmental Prioritization Quadrant (Cumulative P vs. pLC50)",
+      quad_sub: "Cumulative formation probability (pathway_prob) crossed with acute toxicity (pLC50) and uncertainty (σ, radius) of G1/G2 metabolites",
+      quad_show_all: "All Quadrants",
+      quad_x: "Cumulative Formation Probability — P (pathway_prob)",
+      quad_y: "Predicted Acute Toxicity — pLC50 (−log10 mol/L)",
+      quad_q1_t: "Q1 · Top Priority",
+      quad_q1_s: "P ≥ 0.25 · pLC50 ≥ 5.0",
+      quad_q2_t: "Q2 · Hidden Risk",
+      quad_q2_s: "P < 0.25 · pLC50 ≥ 5.0",
+      quad_q3_t: "Q3 · High Formation",
+      quad_q3_s: "P ≥ 0.25 · pLC50 < 5.0",
+      quad_q4_t: "Q4 · Lower Priority",
+      quad_q4_s: "P < 0.25 · pLC50 < 5.0",
+      quad_size_note: "Radius proportional to uncertainty σ · Click any point to open in Explorer",
+      quad_list_hdr: "Top metabolites in {q} ({n} in slice)",
+      hubs_title: "Multi-Pathway Convergence & Metabolic Hubs",
+      hubs_sub: "Convergent metabolites with the highest in-degree and simultaneous formation across multiple distinct environmental pathways",
+      hubs_flt_all: "All Convergent (≥2)",
+      hubs_flt_multi: "Multi-Pathway (≥2 pathways)",
+      hubs_flt_tri: "3 Simultaneous Pathways",
+      hubs_kpi_conv: "Convergent Nodes (In-Degree ≥ 2)",
+      hubs_kpi_conv_s: "Metabolites formed via ≥ 2 routes in selection",
+      hubs_kpi_multi: "Multi-Pathway Hubs (≥ 2 Pathways)",
+      hubs_kpi_multi_s: "Convergence across distinct mechanisms",
+      hubs_kpi_tri: "3-Pathway Simultaneous Hubs",
+      hubs_kpi_tri_s: "Maximum environmental pathway convergence",
+      hubs_kpi_maxdeg: "Highest In-Degree",
+      hubs_kpi_maxdeg_s: "{comp} · {nid} ({pws})",
+      hubs_none: "No metabolic hubs match this filter in the current selection.",
+      th_in_deg: "In-Degree",
+      th_n_pws: "Distinct Pathways",
+      kv_convergence: "Convergence",
+      conv_hub_val: "In-degree {deg} · {n} pathway(s): {pws}",
+      conv_hub_tag: "Multi-Pathway Hub",
+      conv_root: "Parent (origin node)"
     }
   };
 
@@ -2363,7 +2598,11 @@
     simConservativeCi: false,
     bioAxis: "logp",
     bioPathway: "ALL",
-    rankMode: "rules"
+    rankMode: "rules",
+    genMetric: "plc50",
+    quadFilter: "ALL",
+    hubsFilter: "ALL",
+    presentationMode: false
   };
 
   const state3d = {
@@ -2634,6 +2873,71 @@
     downloadCsv(`abcchem_${tag}_${state.lang}.csv`, dict().csv_comp_headers, rows);
   }
 
+  function exportSvgElement(svgEl, baseName) {
+    if (!svgEl) return;
+    const clone = svgEl.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    bg.setAttribute("width", "100%");
+    bg.setAttribute("height", "100%");
+    bg.setAttribute("fill", "#ffffff");
+    clone.insertBefore(bg, clone.firstChild);
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    const filename = `abcchem_${baseName}_${state.lang}.svg`;
+    const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    showToast(t("toast_svg", { file: filename }));
+  }
+
+  function ensureSvgExportButton(container) {
+    if (!container || !container.id || container.id === "graph-svg-container") return;
+    const svg = container.querySelector("svg");
+    if (!svg) return;
+    const wrap = document.createElement("div");
+    wrap.className = "svg-dl-wrap";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "svg-dl-btn";
+    btn.textContent = t("btn_dl_svg");
+    const cleanName = container.id.replace(/^chart-/, "");
+    btn.addEventListener("click", () => exportSvgElement(svg, cleanName));
+    wrap.appendChild(btn);
+    container.insertBefore(wrap, container.firstChild);
+  }
+
+  function setPresentationMode(active, silent) {
+    state.presentationMode = Boolean(active);
+    document.body.classList.toggle("presentation-mode", state.presentationMode);
+    const btn = document.getElementById("btn-presentation");
+    btn.classList.toggle("active", state.presentationMode);
+    btn.textContent = state.presentationMode ? t("btn_pres_exit") : t("btn_pres_enter");
+    if (document.getElementById("tab-3d").classList.contains("active")) {
+      requestAnimationFrame(() => {
+        resizeCanvas3D();
+        draw3DScene();
+      });
+    }
+    if (!silent) {
+      showToast(state.presentationMode ? t("toast_pres_on") : t("toast_pres_off"));
+    }
+  }
+
+  document.getElementById("btn-presentation").addEventListener("click", () => {
+    setPresentationMode(!state.presentationMode, false);
+  });
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.presentationMode) {
+      setPresentationMode(false, false);
+    }
+  });
+
   function switchTab(tabId) {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === tabId));
@@ -2691,6 +2995,8 @@
       const v = Number(btn.dataset.val);
       btn.textContent = `${fmt(v, 1)} mg/L`;
     });
+    const presBtn = document.getElementById("btn-presentation");
+    if (presBtn) presBtn.textContent = state.presentationMode ? t("btn_pres_exit") : t("btn_pres_enter");
     updateCompareShortcut();
   }
 
@@ -2715,6 +3021,7 @@
   document.getElementById("lang-en").addEventListener("click", () => setLanguage("en"));
 
   function bindSvgTips(container) {
+    ensureSvgExportButton(container);
     container.querySelectorAll(".tip-target").forEach(el => {
       el.addEventListener("mousemove", e => showTip(e, el.getAttribute("data-tip")));
       el.addEventListener("mouseleave", hideTip);
@@ -3983,6 +4290,13 @@
       }
     });
 
+    const convMap = {};
+    comp.edges.forEach(e => {
+      if (!convMap[e.target]) convMap[e.target] = { deg: 0, pws: new Set() };
+      convMap[e.target].deg += 1;
+      convMap[e.target].pws.add(e.pathway_type);
+    });
+
     comp.nodes.forEach(n => {
       const p = pos[n.id];
       if (!p) return;
@@ -3991,11 +4305,17 @@
       const inLin = lineage.activeNodes.has(n.id);
       const nodeOpacity = !useDim || inLin ? 1.0 : 0.22;
       const shortLbl = n.generation === 0 ? comp.name : n.id;
-      const tip = `<b>${esc(n.label)}</b> (${esc(n.id)} · G${n.generation})<br>pLC50: <b>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</b><br>LC50: <b>${fmt(n.lc50_pred, 2)} mg/L</b> (${esc(riskLabel(n.risk_level))})<br>${esc(t("kv_prob"))}: ${fmt(n.pathway_prob, 2)}`;
+      const cv = convMap[n.id];
+      const isMultiHub = cv && cv.pws.size >= 2;
+      const hubTip = isMultiHub ? `<br><b>${esc(t("conv_hub_tag"))}</b> (${cv.deg} · ${Array.from(cv.pws).map(pwShort).join(", ")})` : "";
+      const tip = `<b>${esc(n.label)}</b> (${esc(n.id)} · G${n.generation})<br>pLC50: <b>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</b><br>LC50: <b>${fmt(n.lc50_pred, 2)} mg/L</b> (${esc(riskLabel(n.risk_level))})<br>${esc(t("kv_prob"))}: ${fmt(n.pathway_prob, 2)}${hubTip}`;
 
       svg += `<g class="node-hit tip-target" data-nid="${esc(n.id)}" data-tip="${esc(tip)}" style="cursor:pointer;" opacity="${nodeOpacity}">`;
       if (n.risk_level === "CRITICAL") {
         svg += `<circle cx="${p.x}" cy="${p.y}" r="${n.generation === 0 ? 27 : 23}" fill="rgba(220, 38, 38, 0.14)" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>`;
+      }
+      if (isMultiHub) {
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="22" fill="none" stroke="#9333ea" stroke-width="2" stroke-dasharray="2.5,2.5"/>`;
       }
       if (isSel) {
         svg += `<circle cx="${p.x}" cy="${p.y}" r="28" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="4,3"/>`;
@@ -4157,6 +4477,11 @@
     }
     const nKey = `${comp.id}::${n.id}`;
     const isPinned = state.compareKeys.includes(nKey);
+    const inEdges = comp.edges.filter(e => e.target === n.id);
+    const inPws = Array.from(new Set(inEdges.map(e => e.pathway_type)));
+    const convHtml = n.generation === 0
+      ? esc(t("conv_root"))
+      : `${esc(t("conv_hub_val", { deg: inEdges.length, n: inPws.length, pws: inPws.map(pwShort).join(", ") || "—" }))}${inPws.length >= 2 ? ` <span class="hub-badge">${esc(t("conv_hub_tag"))}</span>` : ""}`;
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
         <h3 style="margin:0;">${esc(t("node_label_h", { id: n.id }))} (${esc(genRoleLabel(n.generation))})</h3>
@@ -4169,6 +4494,7 @@
         <div class="kv-k">${esc(t("kv_ci95"))}</div><div class="kv-v">[${fmt(n.ci_low, 2)}; ${fmt(n.ci_high, 2)}]</div>
         <div class="kv-k">LC50 (mg/L)</div><div class="kv-v"><b>${fmt(n.lc50_pred, 3)} mg/L</b></div>
         <div class="kv-k">${esc(t("kv_prob"))}</div><div class="kv-v">${fmt(n.pathway_prob, 3)} [${fmt(n.pathway_prob_ci_low, 3)}; ${fmt(n.pathway_prob_ci_high, 3)}]</div>
+        <div class="kv-k">${esc(t("kv_convergence"))}</div><div class="kv-v">${convHtml}</div>
         <div class="kv-k">${esc(t("kv_mw"))} / LogP</div><div class="kv-v">${fmt(n.mw, 1)} Da / ${fmt(n.logp, 2)}</div>
         <div class="kv-k">TPSA / pKa</div><div class="kv-v">${fmt(n.tpsa, 1)} Å² / ${n.pka != null ? fmt(n.pka, 2) : t("na")}</div>
         <div class="kv-k">${esc(t("kv_solubility"))}</div><div class="kv-v">${n.cts_ws_mg_L != null ? fmt(n.cts_ws_mg_L, 2) + " mg/L" : (n.ws != null ? n.ws.toExponential(2) + " mol/L" : t("na"))}</div>
@@ -4289,6 +4615,11 @@
   document.getElementById("btn-zoom-reset").addEventListener("click", () => {
     state.zoom = 1.0;
     renderSelectedCompound();
+  });
+  document.getElementById("btn-export-graph-svg").addEventListener("click", () => {
+    const svg = document.getElementById("graph-svg-container").querySelector("svg");
+    const cid = state.selectedCompoundId || "cascade";
+    exportSvgElement(svg, `cascade_${cid}`);
   });
   document.getElementById("btn-view-in-3d").addEventListener("click", () => {
     if (!state.selectedCompoundId) return;
@@ -4595,6 +4926,9 @@
     renderThresholdSimulator(items);
     renderBioactivationSvg(items);
     renderRulesRanking(items);
+    renderGenerationalDynamics(items);
+    renderPriorityQuadrant(items);
+    renderMetabolicHubs(items);
     renderPanoramaTable(items);
   }
 
@@ -5336,6 +5670,327 @@
   });
   document.getElementById("btn-csv-panorama").addEventListener("click", () => {
     exportCompoundsCsv(getPanoramaItems(), `panorama_${state.panoramaFilter.toLowerCase()}`);
+  });
+
+  function renderGenerationalDynamics(items) {
+    const isPlc = state.genMetric === "plc50";
+    const series = [];
+    const byGen = { 0: [], 1: [], 2: [] };
+    const latePeaks = [];
+
+    items.forEach(c => {
+      const g0 = c.nodes.find(n => n.generation === 0);
+      const g1s = c.nodes.filter(n => n.generation === 1);
+      const g2s = c.nodes.filter(n => n.generation === 2);
+      c.nodes.forEach(n => {
+        const v = isPlc ? n.plc50_pred : n.uncertainty_std;
+        if (typeof v === "number" && isFinite(v) && byGen[n.generation]) byGen[n.generation].push(v);
+      });
+      if (!g0 || !g1s.length || !g2s.length) return;
+      const v0 = isPlc ? g0.plc50_pred : g0.uncertainty_std;
+      const g1Vals = g1s.map(n => (isPlc ? n.plc50_pred : n.uncertainty_std)).filter(v => typeof v === "number" && isFinite(v));
+      const g2Vals = g2s.map(n => (isPlc ? n.plc50_pred : n.uncertainty_std)).filter(v => typeof v === "number" && isFinite(v));
+      if (v0 == null || !g1Vals.length || !g2Vals.length) return;
+      const v1 = isPlc ? Math.max(...g1Vals) : g1Vals.reduce((a, b) => a + b, 0) / g1Vals.length;
+      const v2 = isPlc ? Math.max(...g2Vals) : g2Vals.reduce((a, b) => a + b, 0) / g2Vals.length;
+
+      const p0 = g0.plc50_pred;
+      const p1Nodes = g1s.filter(n => typeof n.plc50_pred === "number");
+      const p2Nodes = g2s.filter(n => typeof n.plc50_pred === "number");
+      let isLateStrict = false;
+      let peakG2Node = null;
+      if (p0 != null && p1Nodes.length && p2Nodes.length) {
+        const m1 = Math.max(...p1Nodes.map(n => n.plc50_pred));
+        peakG2Node = p2Nodes.reduce((a, b) => (b.plc50_pred > a.plc50_pred ? b : a));
+        if (peakG2Node.plc50_pred > m1 && m1 > p0) {
+          isLateStrict = true;
+          latePeaks.push({ comp: c, g0: p0, g1: m1, g2: peakG2Node.plc50_pred, g2Node: peakG2Node });
+        }
+      }
+      series.push({ comp: c, v0, v1, v2, isLateStrict, peakG2Node });
+    });
+
+    const host = document.getElementById("chart-gen-dynamics");
+    if (!series.length && !byGen[0].length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_tp_in_sel"))}</div>`;
+      document.getElementById("late-peak-list").innerHTML = "";
+      return;
+    }
+
+    const W = 600, H = 265, ml = 52, mr = 24, mt = 20, mb = 36;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const yMin = isPlc ? 2.5 : 0.3;
+    const yMax = isPlc ? 8.6 : 1.75;
+    const gx = g => ml + (g / 2) * pw;
+    const sy = v => mt + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    const yTicks = isPlc ? [3, 4, 5, 6, 7, 8] : [0.4, 0.8, 1.2, 1.6];
+    yTicks.forEach(yv => {
+      const y = sy(yv);
+      svg += `<line x1="${ml}" y1="${y.toFixed(1)}" x2="${W - mr}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${ml - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#475569">${fmt(yv, isPlc ? 0 : 1)}</text>`;
+    });
+    [0, 1, 2].forEach(g => {
+      const x = gx(g);
+      svg += `<line x1="${x.toFixed(1)}" y1="${mt}" x2="${x.toFixed(1)}" y2="${mt + ph}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>`;
+      svg += `<text x="${x.toFixed(1)}" y="${mt + ph + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">G${g}</text>`;
+    });
+
+    series.forEach(s => {
+      const col = s.isLateStrict ? "#ea580c" : "#94a3b8";
+      const op = s.isLateStrict ? 0.88 : 0.24;
+      const sw = s.isLateStrict ? 2.1 : 1.1;
+      const tip = `<b>${esc(s.comp.name)}</b>${s.isLateStrict ? " ★ G2 &gt; G1 &gt; G0" : ""}<br>G0: <b>${fmt(s.v0, 2)}</b> &rarr; G1: <b>${fmt(s.v1, 2)}</b> &rarr; G2: <b>${fmt(s.v2, 2)}</b>`;
+      const targetNid = s.peakG2Node ? s.peakG2Node.id : "N000";
+      svg += `<polyline points="${gx(0).toFixed(1)},${sy(s.v0).toFixed(1)} ${gx(1).toFixed(1)},${sy(s.v1).toFixed(1)} ${gx(2).toFixed(1)},${sy(s.v2).toFixed(1)}" fill="none" stroke="${col}" stroke-width="${sw}" opacity="${op}" style="cursor:pointer;" class="gen-jump tip-target" data-cid="${esc(s.comp.id)}" data-nid="${esc(targetNid)}" data-tip="${esc(tip)}"/>`;
+      if (s.isLateStrict) {
+        svg += `<circle cx="${gx(2).toFixed(1)}" cy="${sy(s.v2).toFixed(1)}" r="4.2" fill="#dc2626" stroke="#ffffff" stroke-width="1" style="cursor:pointer;" class="gen-jump tip-target" data-cid="${esc(s.comp.id)}" data-nid="${esc(targetNid)}" data-tip="${esc(tip)}"/>`;
+      }
+    });
+
+    const statsGen = [0, 1, 2].map(g => {
+      const arr = byGen[g];
+      if (!arr.length) return null;
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const sd = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length);
+      return { g, mean, sd, n: arr.length };
+    }).filter(Boolean);
+
+    if (statsGen.length >= 2) {
+      const meanPts = statsGen.map(st => `${gx(st.g).toFixed(1)},${sy(st.mean).toFixed(1)}`).join(" ");
+      svg += `<polyline points="${meanPts}" fill="none" stroke="#1d4ed8" stroke-width="3.2"/>`;
+      statsGen.forEach(st => {
+        const x = gx(st.g), ym = sy(st.mean), ylo = sy(st.mean - st.sd), yhi = sy(st.mean + st.sd);
+        const tip = `<b>G${st.g} (${esc(t("gen_mean_lbl"))})</b><br>n = ${st.n} · ${fmt(st.mean, 3)} &plusmn; ${fmt(st.sd, 3)}`;
+        svg += `<line x1="${x.toFixed(1)}" y1="${yhi.toFixed(1)}" x2="${x.toFixed(1)}" y2="${ylo.toFixed(1)}" stroke="#1d4ed8" stroke-width="2"/>`;
+        svg += `<circle cx="${x.toFixed(1)}" cy="${ym.toFixed(1)}" r="5.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5" class="tip-target" data-tip="${esc(tip)}"/>`;
+        svg += `<text x="${(x + (st.g === 2 ? -8 : 8)).toFixed(1)}" y="${(ym - 8).toFixed(1)}" text-anchor="${st.g === 2 ? "end" : "start"}" font-size="10" font-weight="800" fill="#1e3a8a">${fmt(st.mean, 2)}</text>`;
+      });
+    }
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(isPlc ? t("gen_axis_y_plc") : t("gen_axis_y_std"))}</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".gen-jump").forEach(el => {
+      el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid));
+    });
+
+    latePeaks.sort((a, b) => (b.g2 - b.g0) - (a.g2 - a.g0));
+    const lpHost = document.getElementById("late-peak-list");
+    if (!latePeaks.length) {
+      lpHost.innerHTML = `<div class="late-peak-strip">${esc(t("gen_late_none"))}</div>`;
+      return;
+    }
+    let lph = `<div class="late-peak-strip"><div style="font-weight:700;color:#9a3412;margin-bottom:6px;">${esc(t("gen_late_hdr", { n: latePeaks.length }))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+    latePeaks.forEach(lp => {
+      lph += `<button type="button" class="mini-btn lp-jump-btn" data-cid="${esc(lp.comp.id)}" data-nid="${esc(lp.g2Node.id)}">${esc(lp.comp.name)} (${fmt(lp.g0, 1)} &rarr; ${fmt(lp.g1, 1)} &rarr; <b>${fmt(lp.g2, 1)}</b>)</button>`;
+    });
+    lph += `</div></div>`;
+    lpHost.innerHTML = lph;
+    lpHost.querySelectorAll(".lp-jump-btn").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+  }
+
+  function renderPriorityQuadrant(items) {
+    const pCut = 0.25, tCut = 5.0;
+    const tps = [];
+    items.forEach(c => {
+      c.nodes.forEach(n => {
+        if (n.generation === 0) return;
+        if (typeof n.pathway_prob !== "number" || typeof n.plc50_pred !== "number") return;
+        const q = n.pathway_prob >= pCut
+          ? (n.plc50_pred >= tCut ? "Q1" : "Q3")
+          : (n.plc50_pred >= tCut ? "Q2" : "Q4");
+        tps.push({ cid: c.id, compName: c.name, id: n.id, generation: n.generation, prob: n.pathway_prob, plc50: n.plc50_pred, std: n.uncertainty_std || 0.5, risk: n.risk_level, q });
+      });
+    });
+
+    const counts = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+    tps.forEach(p => { counts[p.q] += 1; });
+
+    const qDefs = [
+      { id: "Q1", t: t("quad_q1_t"), s: t("quad_q1_s"), col: "#dc2626" },
+      { id: "Q2", t: t("quad_q2_t"), s: t("quad_q2_s"), col: "#ea580c" },
+      { id: "Q3", t: t("quad_q3_t"), s: t("quad_q3_s"), col: "#2563eb" },
+      { id: "Q4", t: t("quad_q4_t"), s: t("quad_q4_s"), col: "#64748b" }
+    ];
+    const gridEl = document.getElementById("quad-filter-grid");
+    gridEl.innerHTML = qDefs.map(qd =>
+      `<button type="button" class="quad-btn ${state.quadFilter === qd.id ? "active" : ""}" data-q="${qd.id}" style="border-top:3px solid ${qd.col};"><strong>${esc(qd.t)} (${counts[qd.id]})</strong><span>${esc(qd.s)}</span></button>`
+    ).join("");
+    gridEl.querySelectorAll(".quad-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.quadFilter = state.quadFilter === btn.dataset.q ? "ALL" : btn.dataset.q;
+        renderPriorityQuadrant(items);
+      });
+    });
+    document.getElementById("btn-quad-all").classList.toggle("active", state.quadFilter === "ALL");
+
+    const host = document.getElementById("chart-priority-quadrant");
+    if (!tps.length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_tp_in_sel"))}</div>`;
+      document.getElementById("quad-top-list").innerHTML = "";
+      return;
+    }
+
+    const W = 600, H = 265, ml = 52, mr = 18, mt = 16, mb = 40;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const yMin = 2.0, yMax = 8.8;
+    const sx = v => ml + Math.min(1, Math.max(0, v)) * pw;
+    const sy = v => mt + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
+    const xc = sx(pCut), yc = sy(tCut);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<rect x="${xc.toFixed(1)}" y="${mt}" width="${(W - mr - xc).toFixed(1)}" height="${(yc - mt).toFixed(1)}" fill="rgba(220, 38, 38, 0.06)"/>`;
+    svg += `<rect x="${ml}" y="${mt}" width="${(xc - ml).toFixed(1)}" height="${(yc - mt).toFixed(1)}" fill="rgba(234, 88, 12, 0.05)"/>`;
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(xv => {
+      const gx = sx(xv);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="${xv === pCut ? "#dc2626" : "#e2e8f0"}" stroke-width="${xv === pCut ? 1.5 : 1}" ${xv === pCut ? 'stroke-dasharray="5,3"' : ""}/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="9.5" fill="#475569">${fmt(xv, 2)}</text>`;
+    });
+    [2, 3, 4, 5, 6, 7, 8].forEach(yv => {
+      const gy = sy(yv);
+      svg += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="${yv === tCut ? "#dc2626" : "#e2e8f0"}" stroke-width="${yv === tCut ? 1.5 : 1}" ${yv === tCut ? 'stroke-dasharray="5,3"' : ""}/>`;
+      svg += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#475569">${yv}</text>`;
+    });
+
+    tps.forEach(p => {
+      const inFocus = state.quadFilter === "ALL" || p.q === state.quadFilter;
+      const cx = sx(p.prob), cy = sy(p.plc50);
+      const r = Math.max(2.6, Math.min(7.5, 2.2 + p.std * 3.1));
+      const col = RISK_COLORS[p.risk] || "#64748b";
+      const tip = `<b>${esc(p.compName)}</b> · ${esc(p.id)} (G${p.generation} · ${p.q})<br>P = <b>${fmt(p.prob, 3)}</b> | pLC50 = <b>${fmt(p.plc50, 2)} &plusmn; ${fmt(p.std, 2)}</b><br>${esc(t("th_risk"))}: ${esc(riskLabel(p.risk))}`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" opacity="${inFocus ? 0.78 : 0.1}" stroke="${inFocus && p.q === "Q1" ? "#0f172a" : "none"}" stroke-width="0.7" style="cursor:pointer;" class="quad-jump tip-target" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}" data-tip="${esc(tip)}"/>`;
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${esc(t("quad_x"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("quad_y"))}</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".quad-jump").forEach(el => {
+      el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid));
+    });
+
+    const activeQ = state.quadFilter === "ALL" ? "Q1" : state.quadFilter;
+    const qInfo = qDefs.find(d => d.id === activeQ) || qDefs[0];
+    const topPts = tps.filter(p => p.q === activeQ).sort((a, b) => (b.prob * b.plc50) - (a.prob * a.plc50)).slice(0, 8);
+    const listHost = document.getElementById("quad-top-list");
+    let qh = `<div class="matrix-detail-list"><div style="font-size:0.75rem;color:var(--text-soft);margin-bottom:5px;">${esc(t("quad_size_note"))}</div><div style="font-weight:700;margin-bottom:6px;">${esc(t("quad_list_hdr", { q: qInfo.t, n: counts[activeQ] }))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+    topPts.forEach(p => {
+      qh += `<button type="button" class="mini-btn quad-chip-btn" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}">${esc(p.compName)} · ${esc(p.id)} (P=${fmt(p.prob, 2)}, pLC50 ${fmt(p.plc50, 1)})</button>`;
+    });
+    qh += `</div></div>`;
+    listHost.innerHTML = qh;
+    listHost.querySelectorAll(".quad-chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+  }
+
+  function renderMetabolicHubs(items) {
+    const allHubs = [];
+    items.forEach(c => {
+      const inMap = {};
+      c.edges.forEach(e => {
+        if (!inMap[e.target]) inMap[e.target] = [];
+        inMap[e.target].push(e);
+      });
+      const nmap = Object.fromEntries(c.nodes.map(n => [n.id, n]));
+      Object.entries(inMap).forEach(([nid, elist]) => {
+        if (elist.length < 2) return;
+        const n = nmap[nid];
+        if (!n) return;
+        const pws = Array.from(new Set(elist.map(e => e.pathway_type))).sort();
+        allHubs.push({
+          cid: c.id,
+          compName: c.name,
+          nid,
+          label: n.label,
+          generation: n.generation,
+          inDeg: elist.length,
+          pws,
+          nPws: pws.length,
+          plc50: n.plc50_pred,
+          std: n.uncertainty_std,
+          prob: n.pathway_prob,
+          risk: n.risk_level
+        });
+      });
+    });
+
+    allHubs.sort((a, b) => b.nPws - a.nPws || b.inDeg - a.inDeg || (b.plc50 || 0) - (a.plc50 || 0));
+    const multiHubs = allHubs.filter(h => h.nPws >= 2);
+    const triHubs = allHubs.filter(h => h.nPws >= 3);
+    const maxDegHub = allHubs.length ? [...allHubs].sort((a, b) => b.inDeg - a.inDeg || b.nPws - a.nPws)[0] : null;
+
+    document.getElementById("hubs-kpis").innerHTML = [
+      { l: t("hubs_kpi_conv"), v: allHubs.length, sub: t("hubs_kpi_conv_s") },
+      { l: t("hubs_kpi_multi"), v: multiHubs.length, sub: t("hubs_kpi_multi_s") },
+      { l: t("hubs_kpi_tri"), v: triHubs.length, sub: t("hubs_kpi_tri_s") },
+      {
+        l: t("hubs_kpi_maxdeg"),
+        v: maxDegHub ? maxDegHub.inDeg : 0,
+        sub: maxDegHub ? t("hubs_kpi_maxdeg_s", { comp: maxDegHub.compName, nid: maxDegHub.nid, pws: maxDegHub.pws.map(pwShort).join(" + ") }) : t("na")
+      }
+    ].map(k =>
+      `<div class="kpi-card" style="padding:12px 14px;"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val" style="font-size:1.3rem;">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
+    ).join("");
+
+    const filtered = state.hubsFilter === "TRI"
+      ? triHubs
+      : (state.hubsFilter === "MULTI" ? multiHubs : allHubs);
+    const wrap = document.getElementById("hubs-table-wrap");
+    if (!filtered.length) {
+      wrap.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("hubs_none"))}</div>`;
+      return;
+    }
+    let html = `<table><thead><tr><th>${esc(t("th_comp"))}</th><th>${esc(t("th_node"))}</th><th>${esc(t("th_gen"))}</th><th>${esc(t("th_in_deg"))}</th><th>${esc(t("th_n_pws"))}</th><th>pLC50 &plusmn; &sigma;</th><th>${esc(t("kv_prob"))}</th><th>${esc(t("th_risk"))}</th><th>${esc(t("th_action"))}</th></tr></thead><tbody>`;
+    filtered.slice(0, 30).forEach(h => {
+      html += `<tr class="clickable hub-jump-row" data-cid="${esc(h.cid)}" data-nid="${esc(h.nid)}">
+        <td><b>${esc(h.compName)}</b></td>
+        <td><b>${esc(h.nid)}</b></td>
+        <td>G${h.generation}</td>
+        <td><b>${h.inDeg}</b></td>
+        <td>${h.nPws >= 2 ? `<span class="hub-badge">${h.nPws}</span> ` : ""}${esc(h.pws.map(pwShort).join(", "))}</td>
+        <td>${fmt(h.plc50, 2)} &plusmn; ${fmt(h.std, 2)}</td>
+        <td>${fmt(h.prob, 2)}</td>
+        <td>${riskBadge(h.risk)}</td>
+        <td><button type="button" class="mini-btn hub-open-btn" data-cid="${esc(h.cid)}" data-nid="${esc(h.nid)}">${esc(t("cmp_open_exp"))}</button></td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    wrap.innerHTML = html;
+    wrap.querySelectorAll(".hub-jump-row, .hub-open-btn").forEach(el => {
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        openCompoundInExplorer(el.dataset.cid, el.dataset.nid);
+      });
+    });
+  }
+
+  document.getElementById("gen-metric-plc50").addEventListener("click", () => {
+    state.genMetric = "plc50";
+    document.getElementById("gen-metric-plc50").classList.add("active");
+    document.getElementById("gen-metric-std").classList.remove("active");
+    renderGenerationalDynamics(getPanoramaItems());
+  });
+  document.getElementById("gen-metric-std").addEventListener("click", () => {
+    state.genMetric = "std";
+    document.getElementById("gen-metric-std").classList.add("active");
+    document.getElementById("gen-metric-plc50").classList.remove("active");
+    renderGenerationalDynamics(getPanoramaItems());
+  });
+  document.getElementById("btn-quad-all").addEventListener("click", () => {
+    state.quadFilter = "ALL";
+    renderPriorityQuadrant(getPanoramaItems());
+  });
+  document.getElementById("hubs-filter-btns").querySelectorAll("button[data-hmode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.hubsFilter = btn.dataset.hmode;
+      document.getElementById("hubs-filter-btns").querySelectorAll("button[data-hmode]").forEach(b => b.classList.toggle("active", b === btn));
+      renderMetabolicHubs(getPanoramaItems());
+    });
   });
 
   function renderAuditTab() {
