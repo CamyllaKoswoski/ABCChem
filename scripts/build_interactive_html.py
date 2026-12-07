@@ -217,6 +217,7 @@ def collect_dashboard_payload(
                 "test_daphnia_48h_pLC50": _round_opt(pmeta.get("test_daphnia_48h_pLC50"), 4),
                 "ad_status": str(ad_meta.get("parent_ad_status") or "UNDETERMINED"),
                 "max_tanimoto": _round_opt(ad_meta.get("parent_max_tanimoto"), 4),
+                "node_ad_breakdown": ad_meta.get("node_ad_breakdown") or {},
                 "n_nodes": len(nodes),
                 "n_edges": len(edges),
                 "max_generation": max_gen,
@@ -315,7 +316,7 @@ def collect_dashboard_payload(
     }
 
 
-HTML_TEMPLATE = """<!DOCTYPE html>
+HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -842,6 +843,226 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     border: 1px solid rgba(148, 163, 184, 0.25);
     display: none;
   }
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .lang-btn {
+    border: none;
+    background: transparent;
+    color: #dbeafe;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.14s ease;
+  }
+  .lang-btn:hover { color: #ffffff; }
+  .lang-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  }
+  .compare-shortcut {
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    background: rgba(56, 189, 248, 0.18);
+    color: #f8fafc;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .compare-shortcut:hover {
+    background: rgba(56, 189, 248, 0.32);
+  }
+  .mini-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .mini-btn.pinned {
+    background: #dbeafe;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+  }
+  .action-btn-secondary {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.81rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.15s;
+  }
+  .action-btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+  .action-btn-secondary.pinned {
+    background: #eff6ff;
+    border-color: var(--primary);
+    color: var(--primary-dark);
+  }
+  .csv-btn {
+    border: 1px solid #0d9488;
+    background: #0d9488;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .csv-btn:hover { background: #0f766e; border-color: #0f766e; }
+  .coords3d-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 8px;
+    padding: 10px 14px;
+    background: #0f172a;
+    border-top: 1px solid #334155;
+    color: #e2e8f0;
+    font-size: 0.75rem;
+  }
+  .coord-pill {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .coord-pill strong { display: block; font-size: 0.71rem; letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 2px; }
+  .lineage-panel {
+    margin-top: 14px;
+    border: 1px solid #bfdbfe;
+    background: #f8fbff;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .lineage-panel h3 {
+    margin: 0 0 6px 0;
+    font-size: 0.96rem;
+    color: #1e3a8a;
+  }
+  .lineage-path-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .lineage-path-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.81rem;
+  }
+  .lineage-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+  .lineage-node-chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 0.76rem;
+  }
+  .lineage-node-chip.current {
+    background: #dbeafe;
+    border-color: #2563eb;
+    color: #1e3a8a;
+  }
+  .lineage-step-chip {
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .compare-slot-empty {
+    background: var(--surface-2);
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radius);
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+  }
+  .compare-picker-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) {
+    .compare-picker-bar { grid-template-columns: 1fr; }
+  }
+  .stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
   footer {
     text-align: center;
     padding: 18px 20px;
@@ -857,20 +1078,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <header>
   <div class="header-inner">
     <div>
-      <h1>ABCChem 2026 — Inferência de Risco em Sistemas Químicos Dinâmicos</h1>
-      <p>Painel interativo autocontido (100% offline) para modelagem de transformações ambientais e ecotoxicidade aguda em <em>Daphnia magna</em> (48 h)</p>
+      <h1 data-i18n="header_title">ABCChem 2026 — Inferência de Risco em Sistemas Químicos Dinâmicos</h1>
+      <p data-i18n-html="header_subtitle">Painel interativo autocontido (100% offline) para modelagem de transformações ambientais e ecotoxicidade aguda em <em>Daphnia magna</em> (48 h)</p>
     </div>
-    <div class="header-badges" id="header-badges"></div>
+    <div class="header-right">
+      <div class="header-badges" id="header-badges"></div>
+      <button class="compare-shortcut" id="btn-open-compare" type="button"></button>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="lang-pt" type="button" data-lang="pt">PT</button>
+        <button class="lang-btn" id="lang-en" type="button" data-lang="en">EN</button>
+      </div>
+    </div>
   </div>
 </header>
 
-<nav class="tabs" aria-label="Navegação principal">
+<nav class="tabs" id="main-nav" aria-label="Navegação principal">
   <div class="tabs-inner">
-    <button class="tab-btn active" data-tab="tab-overview">1. Resumo Executivo &amp; Comitê QSAR</button>
-    <button class="tab-btn" data-tab="tab-3d">2. Exploração 3D — Daphnia magna (48 h)</button>
-    <button class="tab-btn" data-tab="tab-explorer">3. Explorador de Cascatas</button>
-    <button class="tab-btn" data-tab="tab-panorama">4. Panorama Analítico</button>
-    <button class="tab-btn" data-tab="tab-audit">5. Auditoria &amp; Rastreabilidade</button>
+    <button class="tab-btn active" data-tab="tab-overview" data-i18n="tab_overview">1. Resumo Executivo &amp; Comitê QSAR</button>
+    <button class="tab-btn" data-tab="tab-3d" data-i18n="tab_3d">2. Exploração 3D — Daphnia magna (48 h)</button>
+    <button class="tab-btn" data-tab="tab-explorer" data-i18n="tab_explorer">3. Explorador de Cascatas</button>
+    <button class="tab-btn" data-tab="tab-compare" data-i18n="tab_compare">4. Comparador de Moléculas</button>
+    <button class="tab-btn" data-tab="tab-panorama" data-i18n="tab_panorama">5. Panorama Analítico</button>
+    <button class="tab-btn" data-tab="tab-audit" data-i18n="tab_audit">6. Auditoria &amp; Rastreabilidade</button>
   </div>
 </nav>
 
@@ -880,42 +1109,42 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <div class="grid-2">
       <div class="card">
-        <h2>Desempenho Preditivo no Conjunto de Teste (<em>Daphnia magna</em> 48 h)</h2>
+        <h2 data-i18n-html="ov_perf_title">Desempenho Preditivo no Conjunto de Teste (<em>Daphnia magna</em> 48 h)</h2>
         <p class="card-sub" id="bench-sub"></p>
         <div id="chart-qsar-perf"></div>
       </div>
       <div class="card">
-        <h2>Calibração Bayesiana de Incerteza (IC 95% — PICP vs. MPIW)</h2>
-        <p class="card-sub">Cobertura empírica (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW)</p>
+        <h2 data-i18n="ov_uq_title">Calibração Bayesiana de Incerteza (IC 95% — PICP vs. MPIW)</h2>
+        <p class="card-sub" data-i18n="ov_uq_sub">Cobertura empírica (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW)</p>
         <div id="chart-qsar-uq"></div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <h2>Paridade Externa e Experimental (pLC50 — 48 h)</h2>
-        <p class="card-sub">Comitê Bayesiano Calibrado (&plusmn;1&sigma;) frente ao benchmark externo US EPA T.E.S.T. e ao US EPA ECOTOX experimental</p>
+        <h2 data-i18n="ov_parity_title">Paridade Externa e Experimental (pLC50 — 48 h)</h2>
+        <p class="card-sub" data-i18n-html="ov_parity_sub">Comitê Bayesiano Calibrado (&plusmn;1&sigma;) frente ao benchmark externo US EPA T.E.S.T. e ao US EPA ECOTOX experimental</p>
         <div class="btn-group" style="margin-bottom:10px;">
-          <button class="pill-btn active" id="parity-both">Ambos</button>
-          <button class="pill-btn" id="parity-test">Somente US EPA T.E.S.T.</button>
-          <button class="pill-btn" id="parity-ecotox">Somente ECOTOX Experimental</button>
+          <button class="pill-btn active" id="parity-both" data-i18n="parity_both">Ambos</button>
+          <button class="pill-btn" id="parity-test" data-i18n="parity_test">Somente US EPA T.E.S.T.</button>
+          <button class="pill-btn" id="parity-ecotox" data-i18n="parity_ecotox">Somente ECOTOX Experimental</button>
         </div>
         <div id="chart-parity"></div>
       </div>
       <div class="card">
-        <h2>Métricas Consolidadas do Comitê Preditivo</h2>
-        <p class="card-sub">Resultados reais no conjunto de teste independente sem sobreposição de InChIKey</p>
+        <h2 data-i18n="ov_bench_title">Métricas Consolidadas do Comitê Preditivo</h2>
+        <p class="card-sub" data-i18n="ov_bench_sub">Resultados reais no conjunto de teste independente sem sobreposição de InChIKey</p>
         <div class="table-wrap" id="bench-table-wrap"></div>
         <div style="margin-top:16px;">
-          <h2 style="font-size:0.98rem;">Desempenho Estratificado por Domínio de Aplicabilidade</h2>
-          <p class="card-sub" style="margin-bottom:8px;">Similaridade máxima de Tanimoto (Morgan 2048 bits) e faixas de massa molar/LogP do conjunto de treino</p>
+          <h2 style="font-size:0.98rem;" data-i18n="ov_ad_title">Desempenho Estratificado por Domínio de Aplicabilidade</h2>
+          <p class="card-sub" style="margin-bottom:8px;" data-i18n="ov_ad_sub">Similaridade máxima de Tanimoto (Morgan 2048 bits) e faixas de massa molar/LogP do conjunto de treino</p>
           <div class="table-wrap" id="ad-strat-table-wrap"></div>
         </div>
       </div>
     </div>
 
     <div class="card" id="overview-evolution-card" style="display:none;">
-      <h2>Comparativo de Evolução do Modelo (Antes vs. Depois)</h2>
+      <h2 data-i18n="ov_evo_title">Comparativo de Evolução do Modelo (Antes vs. Depois)</h2>
       <p class="card-sub" id="overview-evolution-sub"></p>
       <div class="table-wrap" id="overview-evolution-table"></div>
     </div>
@@ -923,55 +1152,66 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   <section id="tab-3d" class="tab-panel">
     <div class="card" style="padding:16px 20px;">
-      <h2>Espaço Interativo 3D de Ecotoxicidade Aguda em <em>Daphnia magna</em> (48 h)</h2>
+      <h2 data-i18n-html="d3_title">Espaço Interativo 3D de Ecotoxicidade Aguda em <em>Daphnia magna</em> (48 h)</h2>
       <p class="card-sub" id="subtitle-3d"></p>
       <div class="controls-bar">
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="scope-3d">Escopo das Moléculas</label>
+          <label for="scope-3d" data-i18n="d3_gen_label">Geração na Cascata</label>
           <select id="scope-3d">
-            <option value="ALL">Todos os nós das cascatas (G0 + G1 + G2)</option>
-            <option value="G0">Somente precursores (G0)</option>
-            <option value="TPS">Somente produtos de transformação (G1/G2)</option>
+            <option value="ALL" data-i18n="d3_gen_all">Todas as gerações (G0 + G1 + G2)</option>
+            <option value="G0" data-i18n="d3_gen_g0">Somente precursores (G0)</option>
+            <option value="G1" data-i18n="d3_gen_g1">Somente metabólitos G1</option>
+            <option value="G2" data-i18n="d3_gen_g2">Somente metabólitos G2</option>
+            <option value="TPS" data-i18n="d3_gen_tps">Todos os metabólitos (G1 + G2)</option>
           </select>
         </div>
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="axis-x-3d">Eixo X (Dimensão Estrutural)</label>
+          <label for="ad-3d" data-i18n="d3_ad_label">Domínio de Aplicabilidade (AD)</label>
+          <select id="ad-3d">
+            <option value="ALL" data-i18n="d3_ad_all">Todos os domínios</option>
+            <option value="IN_DOMAIN" data-i18n="ad_IN_DOMAIN">Dentro do Domínio (IN_DOMAIN)</option>
+            <option value="BORDERLINE" data-i18n="ad_BORDERLINE">Limítrofe (BORDERLINE)</option>
+            <option value="OUT_OF_DOMAIN" data-i18n="ad_OUT_OF_DOMAIN_3D">Cascatas com nós OUT_OF_DOMAIN</option>
+          </select>
+        </div>
+        <div class="filter-group" style="margin-bottom:0;">
+          <label for="axis-x-3d" data-i18n="d3_ax_x">Eixo X (Dimensão Estrutural)</label>
           <select id="axis-x-3d">
-            <option value="mw" selected>Massa Molar (Da)</option>
-            <option value="logp">Lipofilicidade (LogP)</option>
-            <option value="generation">Geração na Cascata (G0, G1, G2)</option>
-            <option value="cascade_size">Complexidade da Cascata (nº de nós)</option>
+            <option value="mw" selected data-i18n="ax_mw">Massa Molar (Da)</option>
+            <option value="logp" data-i18n="ax_logp">Lipofilicidade (LogP)</option>
+            <option value="generation" data-i18n="ax_generation">Geração na Cascata (G0, G1, G2)</option>
+            <option value="cascade_size" data-i18n="ax_cascade_size">Complexidade da Cascata (nº de nós)</option>
           </select>
         </div>
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="axis-y-3d">Eixo Y (Toxicidade em Daphnia magna 48 h)</label>
+          <label for="axis-y-3d" data-i18n="d3_ax_y">Eixo Y (Toxicidade em Daphnia magna 48 h)</label>
           <select id="axis-y-3d">
-            <option value="plc50_pred" selected>Toxicidade Predita — pLC50 (−log10 mol/L)</option>
-            <option value="log10_lc50">Concentração Letal — log10 LC50 (mg/L)</option>
+            <option value="plc50_pred" selected data-i18n="ax_plc50_pred">Toxicidade Predita — pLC50 (−log10 mol/L)</option>
+            <option value="log10_lc50" data-i18n="ax_log10_lc50">Concentração Letal — log10 LC50 (mg/L)</option>
           </select>
         </div>
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="axis-z-3d">Eixo Z (Incerteza / Probabilidade)</label>
+          <label for="axis-z-3d" data-i18n="d3_ax_z">Eixo Z (Incerteza / Probabilidade)</label>
           <select id="axis-z-3d">
-            <option value="uncertainty_std" selected>Incerteza Bayesiana (σ em pLC50)</option>
-            <option value="pathway_prob">Probabilidade Acumulada de Rota (P)</option>
-            <option value="tpsa">Área de Superfície Polar — TPSA (Å²)</option>
+            <option value="uncertainty_std" selected data-i18n="ax_uncertainty_std">Incerteza Bayesiana (σ em pLC50)</option>
+            <option value="pathway_prob" data-i18n="ax_pathway_prob">Probabilidade Acumulada de Rota (P)</option>
+            <option value="tpsa" data-i18n="ax_tpsa">Área de Superfície Polar — TPSA (Å²)</option>
           </select>
         </div>
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="risk-3d">Classe de Risco GHS/EPA</label>
+          <label for="risk-3d" data-i18n="filter_risk_label">Classe de Risco GHS/EPA</label>
           <select id="risk-3d">
-            <option value="ALL">Todas as classes</option>
-            <option value="CRITICAL">Crítico (LC50 &le; 1 mg/L)</option>
-            <option value="HIGH">Alto (1–10 mg/L)</option>
-            <option value="MODERATE">Moderado (10–100 mg/L)</option>
-            <option value="LOW">Baixo (&gt; 100 mg/L)</option>
+            <option value="ALL" data-i18n="risk_all">Todas as classes</option>
+            <option value="CRITICAL" data-i18n="risk_crit_opt">Crítico (LC50 &le; 1 mg/L)</option>
+            <option value="HIGH" data-i18n="risk_high_opt">Alto (1–10 mg/L)</option>
+            <option value="MODERATE" data-i18n="risk_mod_opt">Moderado (10–100 mg/L)</option>
+            <option value="LOW" data-i18n="risk_low_opt">Baixo (&gt; 100 mg/L)</option>
           </select>
         </div>
         <div class="filter-group" style="margin-bottom:0;">
-          <label for="highlight-3d">Destacar Trajetória do Composto</label>
+          <label for="highlight-3d" data-i18n="d3_hl_label">Destacar Trajetória do Composto</label>
           <select id="highlight-3d">
-            <option value="">Nenhum destaque (nuvem completa)</option>
+            <option value="" data-i18n="d3_hl_none">Nenhum destaque (nuvem completa)</option>
           </select>
         </div>
       </div>
@@ -980,30 +1220,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <div class="canvas3d-wrap">
           <div class="stage-toolbar stage-toolbar-dark">
             <div class="btn-group">
-              <button class="pill-btn active" id="cam-iso">Isométrica</button>
-              <button class="pill-btn" id="cam-xy">Frontal (X–Y)</button>
-              <button class="pill-btn" id="cam-zy">Lateral (Z–Y)</button>
-              <button class="pill-btn" id="cam-xz">Topo (X–Z)</button>
+              <button class="pill-btn active" id="cam-iso" data-i18n="cam_iso">Isométrica</button>
+              <button class="pill-btn" id="cam-xy" data-i18n="cam_xy">Frontal (X–Y)</button>
+              <button class="pill-btn" id="cam-zy" data-i18n="cam_zy">Lateral (Z–Y)</button>
+              <button class="pill-btn" id="cam-xz" data-i18n="cam_xz">Topo (X–Z)</button>
             </div>
             <div class="btn-group">
-              <button class="pill-btn" id="btn-3d-zin">Zoom +</button>
-              <button class="pill-btn" id="btn-3d-zout">Zoom &minus;</button>
-              <button class="pill-btn" id="btn-3d-auto">Rotação Automática</button>
-              <button class="pill-btn" id="btn-3d-reset">Resetar Câmera</button>
+              <button class="pill-btn active" id="btn-3d-links" data-i18n="d3_links_btn">Ligações Pai–Filho</button>
+              <button class="pill-btn" id="btn-3d-zin" data-i18n="zoom_in">Zoom +</button>
+              <button class="pill-btn" id="btn-3d-zout" data-i18n="zoom_out">Zoom &minus;</button>
+              <button class="pill-btn" id="btn-3d-auto" data-i18n="d3_autorotate">Rotação Automática</button>
+              <button class="pill-btn" id="btn-3d-reset" data-i18n="d3_reset">Resetar Câmera</button>
             </div>
           </div>
-          <div style="position:relative;width:100%;height:590px;">
+          <div style="position:relative;width:100%;height:570px;">
             <canvas id="canvas-3d" style="width:100%;height:100%;display:block;cursor:grab;"></canvas>
-            <div class="canvas3d-hint" id="hint-3d">Arraste para rotacionar · Roda do mouse para zoom · Shift + arraste para mover · Clique em um ponto para inspecionar</div>
-            <div class="canvas3d-legend-float">
-              <span><span class="leg-dot" style="background:#ef4444;"></span>Crítico</span>
-              <span><span class="leg-dot" style="background:#f97316;"></span>Alto</span>
-              <span><span class="leg-dot" style="background:#eab308;"></span>Moderado</span>
-              <span><span class="leg-dot" style="background:#22c55e;"></span>Baixo</span>
-              <span>&#9670; Precursor (G0)</span>
-              <span>&#9679; Metabólito (G1/G2)</span>
-            </div>
+            <div class="canvas3d-hint" id="hint-3d" data-i18n="d3_hint">Arraste para rotacionar · Roda do mouse para zoom · Shift + arraste para mover · Clique em um ponto para inspecionar</div>
+            <div class="canvas3d-legend-float" id="legend-3d-float"></div>
           </div>
+          <div class="coords3d-bar" id="coords-3d-bar"></div>
         </div>
 
         <div class="inspector-box" id="inspector-3d"></div>
@@ -1015,48 +1250,51 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <div class="explorer-layout">
       <aside class="sidebar">
         <div class="filter-group">
-          <label>Status da Cascata</label>
+          <label data-i18n="exp_status_label">Status da Cascata</label>
           <div class="btn-group" id="cascade-filter-btns">
-            <button class="pill-btn active" data-mode="ALL">Todos</button>
-            <button class="pill-btn" data-mode="WITH_TP">Cascata ativa</button>
-            <button class="pill-btn" data-mode="NO_TP">Apenas precursor</button>
+            <button class="pill-btn active" data-mode="ALL" data-i18n="flt_all">Todos</button>
+            <button class="pill-btn" data-mode="WITH_TP" data-i18n="flt_with_tp">Cascata ativa</button>
+            <button class="pill-btn" data-mode="NO_TP" data-i18n="flt_no_tp">Apenas precursor</button>
           </div>
         </div>
         <div class="filter-group">
-          <label for="risk-filter">Classe de Risco GHS/EPA</label>
+          <label for="risk-filter" data-i18n="filter_risk_label">Classe de Risco GHS/EPA</label>
           <select id="risk-filter">
-            <option value="ALL">Todas as classes</option>
-            <option value="CRITICAL">Crítico (LC50 &le; 1 mg/L)</option>
-            <option value="HIGH">Alto (1–10 mg/L)</option>
-            <option value="MODERATE">Moderado (10–100 mg/L)</option>
-            <option value="LOW">Baixo (&gt; 100 mg/L)</option>
-            <option value="ESCALATED">Somente amplificação tóxica</option>
+            <option value="ALL" data-i18n="risk_all">Todas as classes</option>
+            <option value="CRITICAL" data-i18n="risk_crit_opt">Crítico (LC50 &le; 1 mg/L)</option>
+            <option value="HIGH" data-i18n="risk_high_opt">Alto (1–10 mg/L)</option>
+            <option value="MODERATE" data-i18n="risk_mod_opt">Moderado (10–100 mg/L)</option>
+            <option value="LOW" data-i18n="risk_low_opt">Baixo (&gt; 100 mg/L)</option>
+            <option value="ESCALATED" data-i18n="risk_esc_opt">Somente amplificação tóxica</option>
           </select>
         </div>
         <div class="filter-group">
-          <label for="pathway-filter">Via de Transformação Ativa</label>
+          <label for="pathway-filter" data-i18n="exp_pw_label">Via de Transformação Ativa</label>
           <select id="pathway-filter">
-            <option value="ALL">Todas as vias</option>
-            <option value="photolysis">Fotólise Direta</option>
-            <option value="hydrolysis">Hidrólise</option>
-            <option value="oxidation">Oxidação</option>
-            <option value="envmicro">Microbiana Ambiental</option>
+            <option value="ALL" data-i18n="pw_all">Todas as vias</option>
+            <option value="photolysis" data-i18n="pw_photolysis">Fotólise Direta</option>
+            <option value="hydrolysis" data-i18n="pw_hydrolysis">Hidrólise</option>
+            <option value="oxidation" data-i18n="pw_oxidation">Oxidação</option>
+            <option value="envmicro" data-i18n="pw_envmicro">Microbiana Ambiental</option>
           </select>
         </div>
         <div class="filter-group">
-          <label for="sort-select">Ordenação</label>
+          <label for="sort-select" data-i18n="exp_sort_label">Ordenação</label>
           <select id="sort-select">
-            <option value="name">Ordem alfabética (A–Z)</option>
-            <option value="delta">Maior amplificação tóxica (&Delta;pLC50)</option>
-            <option value="nodes">Maior tamanho da cascata (nós)</option>
-            <option value="tox">Maior toxicidade do precursor (pLC50 G0)</option>
+            <option value="name" data-i18n="sort_name">Ordem alfabética (A–Z)</option>
+            <option value="delta" data-i18n="sort_delta">Maior amplificação tóxica (&Delta;pLC50)</option>
+            <option value="nodes" data-i18n="sort_nodes">Maior tamanho da cascata (nós)</option>
+            <option value="tox" data-i18n="sort_tox">Maior toxicidade do precursor (pLC50 G0)</option>
           </select>
         </div>
         <div class="filter-group">
-          <label for="search-input">Busca Instantânea (Nome, CASRN, DTXSID ou SMILES)</label>
+          <label for="search-input" data-i18n="exp_search_label">Busca Instantânea (Nome, CASRN, DTXSID ou SMILES)</label>
           <input type="text" id="search-input" placeholder="Ex.: Diclofenac, 80-05-7, MCPA, c1ccc...">
         </div>
-        <div style="font-size:0.78rem;color:var(--text-soft);" id="compound-count-lbl"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:0.78rem;color:var(--text-soft);" id="compound-count-lbl"></div>
+          <button class="csv-btn" id="btn-csv-explorer" type="button" data-i18n="btn_export_csv">Baixar CSV</button>
+        </div>
         <div class="compound-list" id="compound-list"></div>
       </aside>
 
@@ -1076,17 +1314,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           <div class="graph-workspace">
             <div class="svg-stage-wrap">
               <div class="stage-toolbar">
-                <div class="legend-inline">
-                  <span><span class="leg-dot" style="background:#2563eb;"></span>Fotólise</span>
-                  <span><span class="leg-dot" style="background:#0d9488;"></span>Hidrólise</span>
-                  <span><span class="leg-dot" style="background:#9333ea;"></span>Oxidação</span>
-                  <span><span class="leg-dot" style="background:#475569;"></span>Microbiana Ambiental</span>
-                </div>
+                <div class="legend-inline" id="graph-legend-inline"></div>
                 <div class="btn-group">
-                  <button class="pill-btn" id="btn-view-in-3d">Ver trajetória em 3D</button>
-                  <button class="pill-btn" id="btn-zoom-in">Zoom +</button>
-                  <button class="pill-btn" id="btn-zoom-out">Zoom &minus;</button>
-                  <button class="pill-btn" id="btn-zoom-reset">Resetar</button>
+                  <button class="pill-btn active" id="btn-lineage-toggle" data-i18n="btn_lineage_toggle">Destacar Linhagem</button>
+                  <button class="pill-btn" id="btn-view-in-3d" data-i18n="btn_view_3d">Ver trajetória em 3D</button>
+                  <button class="pill-btn" id="btn-zoom-in" data-i18n="zoom_in">Zoom +</button>
+                  <button class="pill-btn" id="btn-zoom-out" data-i18n="zoom_out">Zoom &minus;</button>
+                  <button class="pill-btn" id="btn-zoom-reset" data-i18n="btn_reset">Resetar</button>
                 </div>
               </div>
               <div id="graph-svg-container" style="width:100%;height:500px;overflow:auto;"></div>
@@ -1094,17 +1328,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
             <div class="inspector-box" id="inspector-panel"></div>
           </div>
+
+          <div class="lineage-panel" id="lineage-panel"></div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <h2>Nós da Cascata — Precursor e Metabólitos (Clique para inspecionar)</h2>
-            <p class="card-sub">Atributos físico-químicos, pLC50 &plusmn; &sigma;, LC50 (mg/L), probabilidade acumulada e classe de risco GHS/EPA</p>
+            <h2 data-i18n="exp_nodes_title">Nós da Cascata — Precursor e Metabólitos (Clique para inspecionar)</h2>
+            <p class="card-sub" data-i18n-html="exp_nodes_sub">Atributos físico-químicos, pLC50 &plusmn; &sigma;, LC50 (mg/L), probabilidade acumulada e classe de risco GHS/EPA</p>
             <div class="table-wrap" id="sel-nodes-table"></div>
           </div>
           <div class="card">
-            <h2>Arestas e Reações de Transformação (Clique para inspecionar)</h2>
-            <p class="card-sub">Regras SMARTS/SMIRKS aplicadas, via ambiental, probabilidade bayesiana e rendimento empírico CTS</p>
+            <h2 data-i18n="exp_edges_title">Arestas e Reações de Transformação (Clique para inspecionar)</h2>
+            <p class="card-sub" data-i18n="exp_edges_sub">Regras SMARTS/SMIRKS aplicadas, via ambiental, probabilidade bayesiana e rendimento empírico CTS</p>
             <div class="table-wrap" id="sel-edges-table"></div>
           </div>
         </div>
@@ -1112,22 +1348,60 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
   </section>
 
+  <section id="tab-compare" class="tab-panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;" data-i18n="cmp_title">Comparador Interativo de Moléculas (Até 3 Precursores ou Metabólitos)</h2>
+          <p class="card-sub" style="margin:3px 0 0 0;" data-i18n="cmp_sub">Fixe moléculas diretamente pelo Explorador de Cascatas, pela Ficha 3D ou pelo seletor rápido abaixo para comparar ecotoxicidade, incerteza, propriedades físico-químicas e AD lado a lado</p>
+        </div>
+        <div class="btn-group">
+          <button class="csv-btn" id="btn-csv-compare" type="button" data-i18n="cmp_export_csv">Baixar CSV da Comparação</button>
+          <button class="pill-btn" id="btn-clear-compare" type="button" data-i18n="cmp_clear">Limpar Seleção</button>
+        </div>
+      </div>
+
+      <div class="compare-picker-bar">
+        <div class="filter-group" style="margin-bottom:0;">
+          <label for="cmp-comp-select" data-i18n="cmp_pick_comp">1. Selecionar Composto</label>
+          <select id="cmp-comp-select"></select>
+        </div>
+        <div class="filter-group" style="margin-bottom:0;">
+          <label for="cmp-node-select" data-i18n="cmp_pick_node">2. Selecionar Nó (Precursor G0 ou Metabólito G1/G2)</label>
+          <select id="cmp-node-select"></select>
+        </div>
+        <button class="pill-btn active" id="btn-add-compare" type="button" style="height:36px;padding:0 16px;" data-i18n="cmp_add_btn">+ Fixar na Comparação</button>
+        <button class="pill-btn" id="btn-preset-compare" type="button" style="height:36px;padding:0 14px;" data-i18n="cmp_preset_btn">Exemplo (3 Moléculas)</button>
+      </div>
+
+      <div id="compare-status-msg" style="font-size:0.8rem;color:var(--text-soft);margin-bottom:12px;"></div>
+      <div class="compare-grid" id="compare-cards"></div>
+    </div>
+
+    <div class="card" id="compare-chart-card">
+      <h2 data-i18n="cmp_chart_title">Comparação Quantitativa Lado a Lado</h2>
+      <p class="card-sub" data-i18n="cmp_chart_sub">Comparação visual de pLC50 (com ±1σ), Massa Molar (Da), LogP e TPSA (Å²) entre as moléculas fixadas</p>
+      <div id="chart-compare-bars"></div>
+    </div>
+  </section>
+
   <section id="tab-panorama" class="tab-panel">
     <div class="card" style="padding:14px 20px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
-          <h2 style="margin:0;">Filtros Analíticos da Base Consolidada</h2>
-          <p class="card-sub" style="margin:2px 0 0 0;">Clique em qualquer composto nos gráficos ou na tabela para abrir sua cascata completa</p>
+          <h2 style="margin:0;" data-i18n="pan_title">Filtros Analíticos da Base Consolidada</h2>
+          <p class="card-sub" style="margin:2px 0 0 0;" data-i18n="pan_sub">Clique em qualquer composto nos gráficos ou na tabela para abrir sua cascata completa</p>
         </div>
         <div class="btn-group" id="panorama-filter-btns">
-          <button class="pill-btn active" data-filter="ALL">Todos (66)</button>
-          <button class="pill-btn" data-filter="WITH_TP">Com cascata ativa</button>
-          <button class="pill-btn" data-filter="ESCALATED">Com amplificação tóxica</button>
-          <button class="pill-btn" data-filter="NO_TP">Apenas precursor (0 produtos)</button>
-          <button class="pill-btn" data-filter="photolysis">Via: Fotólise</button>
-          <button class="pill-btn" data-filter="hydrolysis">Via: Hidrólise</button>
-          <button class="pill-btn" data-filter="oxidation">Via: Oxidação</button>
-          <button class="pill-btn" data-filter="envmicro">Via: Microbiana</button>
+          <button class="pill-btn active" data-filter="ALL" data-i18n="pan_flt_all">Todos (66)</button>
+          <button class="pill-btn" data-filter="WITH_TP" data-i18n="pan_flt_with_tp">Com cascata ativa</button>
+          <button class="pill-btn" data-filter="ESCALATED" data-i18n="pan_flt_esc">Com amplificação tóxica</button>
+          <button class="pill-btn" data-filter="NO_TP" data-i18n="pan_flt_no_tp">Apenas precursor (0 produtos)</button>
+          <button class="pill-btn" data-filter="photolysis" data-i18n="pan_flt_ph">Via: Fotólise</button>
+          <button class="pill-btn" data-filter="hydrolysis" data-i18n="pan_flt_hy">Via: Hidrólise</button>
+          <button class="pill-btn" data-filter="oxidation" data-i18n="pan_flt_ox">Via: Oxidação</button>
+          <button class="pill-btn" data-filter="envmicro" data-i18n="pan_flt_em">Via: Microbiana</button>
+          <button class="csv-btn" id="btn-csv-panorama" type="button" data-i18n="btn_export_csv_filtered">Baixar CSV (Recorte Filtrado)</button>
         </div>
       </div>
     </div>
@@ -1136,33 +1410,47 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     <div class="grid-2">
       <div class="card">
-        <h2>Tamanho das Cascatas e Perfil de Risco GHS/EPA</h2>
-        <p class="card-sub">Total de nós (G0 + G1 + G2) segmentados por classe de risco agudo aquático</p>
+        <h2 data-i18n="pan_bars_title">Tamanho das Cascatas e Perfil de Risco GHS/EPA</h2>
+        <p class="card-sub" data-i18n="pan_bars_sub">Total de nós (G0 + G1 + G2) segmentados por classe de risco agudo aquático</p>
         <div style="max-height:560px;overflow-y:auto;" id="chart-panorama-bars"></div>
       </div>
       <div class="card">
-        <h2>Deslocamento de Ecotoxicidade Secundária (Precursor G0 vs. Metabólito de Pico)</h2>
-        <p class="card-sub">&Delta;pLC50 = máx(pLC50 dos metabólitos) &minus; pLC50 do precursor (ordenado pela maior amplificação)</p>
+        <h2 data-i18n="pan_shift_title">Deslocamento de Ecotoxicidade Secundária (Precursor G0 vs. Metabólito de Pico)</h2>
+        <p class="card-sub" data-i18n-html="pan_shift_sub">&Delta;pLC50 = máx(pLC50 dos metabólitos) &minus; pLC50 do precursor (ordenado pela maior amplificação)</p>
         <div style="max-height:560px;overflow-y:auto;" id="chart-panorama-shift"></div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <h2>Vias de Transformação Ativas por Classe de Risco do Produto</h2>
-        <p class="card-sub">Contagem de arestas dirigidas por mecanismo ambiental e geração (G1 / G2)</p>
+        <h2 data-i18n="pan_uq_tox_title">Incerteza Bayesiana (&sigma;) vs. Toxicidade Predita (pLC50)</h2>
+        <p class="card-sub" data-i18n="pan_uq_tox_sub">Relação entre incerteza preditiva e toxicidade aguda em Daphnia magna (48 h) nos nós do recorte filtrado (losangos = G0 | círculos = G1/G2)</p>
+        <div id="chart-uq-vs-tox"></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="pan_exp_title">Predito vs. Experimental US EPA ECOTOX (48 h)</h2>
+        <p class="card-sub" data-i18n="pan_exp_sub">Concordância do Comitê Bayesiano (±1σ) frente aos compostos com valor experimental real no recorte filtrado</p>
+        <div class="stat-strip" id="ecotox-parity-stats"></div>
+        <div id="chart-pred-vs-exp"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 data-i18n="pan_pw_title">Vias de Transformação Ativas por Classe de Risco do Produto</h2>
+        <p class="card-sub" data-i18n="pan_pw_sub">Contagem de arestas dirigidas por mecanismo ambiental e geração (G1 / G2)</p>
         <div id="chart-pathways"></div>
       </div>
       <div class="card">
-        <h2>Espaço Físico-Químico (LogP vs. Massa Molar)</h2>
-        <p class="card-sub">Losangos = precursores G0 | Círculos = metabólitos G1/G2 coloridos por risco GHS/EPA</p>
+        <h2 data-i18n="pan_phys_title">Espaço Físico-Químico (LogP vs. Massa Molar)</h2>
+        <p class="card-sub" data-i18n="pan_phys_sub">Losangos = precursores G0 | Círculos = metabólitos G1/G2 coloridos por risco GHS/EPA</p>
         <div id="chart-physchem"></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Tabela Consolidada dos Compostos Avaliados</h2>
-      <p class="card-sub">Clique em qualquer linha para abrir o composto no Explorador de Cascatas</p>
+      <h2 data-i18n="pan_table_title">Tabela Consolidada dos Compostos Avaliados</h2>
+      <p class="card-sub" data-i18n="pan_table_sub">Clique em qualquer linha para abrir o composto no Explorador de Cascatas ou fixe no Comparador</p>
       <div class="table-wrap" id="panorama-table-wrap"></div>
     </div>
   </section>
@@ -1171,25 +1459,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <div class="kpi-grid" id="audit-kpis"></div>
     <div class="grid-2">
       <div class="card">
-        <h2>Regras SMARTS/SMIRKS Ativas por Via Ambiental</h2>
-        <p class="card-sub">Proveniência técnica registrada em <code>outputs/reports/loaded_rules_audit.json</code></p>
+        <h2 data-i18n="aud_rules_title">Regras SMARTS/SMIRKS Ativas por Via Ambiental</h2>
+        <p class="card-sub" data-i18n-html="aud_rules_sub">Proveniência técnica registrada em <code>outputs/reports/loaded_rules_audit.json</code></p>
         <div class="table-wrap" id="audit-rules-table"></div>
       </div>
       <div class="card">
-        <h2>Fontes Científicas e Volume de Dados Integrados</h2>
-        <p class="card-sub">Auditoria de dados consolidados para <em>Daphnia magna</em> (48 h)</p>
+        <h2 data-i18n="aud_sources_title">Fontes Científicas e Volume de Dados Integrados</h2>
+        <p class="card-sub" data-i18n-html="aud_sources_sub">Auditoria de dados consolidados para <em>Daphnia magna</em> (48 h)</p>
         <div class="table-wrap" id="audit-sources-table"></div>
       </div>
     </div>
     <div class="card">
-      <h2>Transparência sobre Compostos sem Produtos de Transformação</h2>
-      <p class="card-sub">Compostos mantidos estritamente com 1 nó (precursor) e 0 arestas sob o conjunto atual de regras, sem fabricação de rotas</p>
+      <h2 data-i18n="aud_notp_title">Transparência sobre Compostos sem Produtos de Transformação</h2>
+      <p class="card-sub" data-i18n="aud_notp_sub">Compostos mantidos estritamente com 1 nó (precursor) e 0 arestas sob o conjunto atual de regras, sem fabricação de rotas</p>
       <div class="table-wrap" id="audit-notp-table"></div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer id="page-footer" data-i18n-html="footer_html">
   ABCChem 2026 — Inferência de risco em sistemas químicos dinâmicos: modelagem computacional de transformações ambientais e ecotoxicidade emergente em <em>Daphnia magna</em> (48 h). Painel HTML autocontido gerado por <code>scripts/build_interactive_html.py</code>.
 </footer>
 
@@ -1214,43 +1502,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     LOW: "#22c55e",
     UNDETERMINED: "#94a3b8"
   };
-  const RISK_LABELS = {
-    CRITICAL: "Crítico",
-    HIGH: "Alto",
-    MODERATE: "Moderado",
-    LOW: "Baixo",
-    UNDETERMINED: "Indeterminado"
-  };
-  const AD_LABELS = {
-    IN_DOMAIN: "Dentro do Domínio",
-    BORDERLINE: "Limítrofe",
-    OUT_OF_DOMAIN: "Fora do Domínio",
-    UNDETERMINED: "Indeterminado"
-  };
   const PATHWAY_COLORS = {
     photolysis: "#2563eb",
     hydrolysis: "#0d9488",
     oxidation: "#9333ea",
     envmicro: "#475569"
-  };
-  const PATHWAY_LABELS = {
-    photolysis: "Fotólise Direta",
-    hydrolysis: "Hidrólise",
-    oxidation: "Oxidação",
-    envmicro: "Microbiana Ambiental"
-  };
-  const PATHWAY_SHORT = {
-    photolysis: "Fotólise",
-    hydrolysis: "Hidrólise",
-    oxidation: "Oxidação",
-    envmicro: "Microbiana"
-  };
-  const MODEL_LABELS = {
-    bayesian_ridge_meta: "Bayesian Ridge (meta)",
-    gradient_boosting: "Gradient Boosting (LightGBM)",
-    random_forest: "Random Forest",
-    gnn: "GNN (GINEConv + MC Dropout)",
-    dnn: "DNN (PyTorch + MC Dropout)"
   };
   const ATOM_COLORS = {
     O: "#dc2626",
@@ -1262,7 +1518,701 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     P: "#ea580c"
   };
 
+  const I18N = {
+    pt: {
+      page_title: "ABCChem 2026 — Painel Interativo de Transformação Ambiental e Ecotoxicidade (Daphnia magna 48 h)",
+      header_title: "ABCChem 2026 — Inferência de Risco em Sistemas Químicos Dinâmicos",
+      header_subtitle: "Painel interativo autocontido (100% offline) para modelagem de transformações ambientais e ecotoxicidade aguda em <em>Daphnia magna</em> (48 h)",
+      nav_aria: "Navegação principal",
+      tab_overview: "1. Resumo Executivo & Comitê QSAR",
+      tab_3d: "2. Exploração 3D — Daphnia magna (48 h)",
+      tab_explorer: "3. Explorador de Cascatas",
+      tab_compare: "4. Comparador de Moléculas",
+      tab_panorama: "5. Panorama Analítico",
+      tab_audit: "6. Auditoria & Rastreabilidade",
+      compare_shortcut: "Comparador",
+      ov_perf_title: "Desempenho Preditivo no Conjunto de Teste (<em>Daphnia magna</em> 48 h)",
+      ov_uq_title: "Calibração Bayesiana de Incerteza (IC 95% — PICP vs. MPIW)",
+      ov_uq_sub: "Cobertura empírica (PICP) frente ao alvo nominal de 0,95 e largura média do intervalo (MPIW)",
+      ov_parity_title: "Paridade Externa e Experimental (pLC50 — 48 h)",
+      ov_parity_sub: "Comitê Bayesiano Calibrado (&plusmn;1&sigma;) frente ao benchmark externo US EPA T.E.S.T. e ao US EPA ECOTOX experimental",
+      parity_both: "Ambos",
+      parity_test: "Somente US EPA T.E.S.T.",
+      parity_ecotox: "Somente ECOTOX Experimental",
+      ov_bench_title: "Métricas Consolidadas do Comitê Preditivo",
+      ov_bench_sub: "Resultados reais no conjunto de teste independente sem sobreposição de InChIKey",
+      ov_ad_title: "Desempenho Estratificado por Domínio de Aplicabilidade",
+      ov_ad_sub: "Similaridade máxima de Tanimoto (Morgan 2048 bits) e faixas de massa molar/LogP do conjunto de treino",
+      ov_evo_title: "Comparativo de Evolução do Modelo (Antes vs. Depois)",
+      d3_title: "Espaço Interativo 3D de Ecotoxicidade Aguda em <em>Daphnia magna</em> (48 h)",
+      d3_gen_label: "Geração na Cascata",
+      d3_gen_all: "Todas as gerações (G0 + G1 + G2)",
+      d3_gen_g0: "Somente precursores (G0)",
+      d3_gen_g1: "Somente metabólitos G1",
+      d3_gen_g2: "Somente metabólitos G2",
+      d3_gen_tps: "Todos os metabólitos (G1 + G2)",
+      d3_ad_label: "Domínio de Aplicabilidade (AD)",
+      d3_ad_all: "Todos os domínios",
+      ad_IN_DOMAIN: "Dentro do Domínio (IN_DOMAIN)",
+      ad_BORDERLINE: "Limítrofe (BORDERLINE)",
+      ad_OUT_OF_DOMAIN: "Fora do Domínio (OUT_OF_DOMAIN)",
+      ad_OUT_OF_DOMAIN_3D: "Fora do Domínio (cascatas com nós OUT_OF_DOMAIN)",
+      d3_ax_x: "Eixo X (Dimensão Estrutural)",
+      d3_ax_y: "Eixo Y (Toxicidade em Daphnia magna 48 h)",
+      d3_ax_z: "Eixo Z (Incerteza / Probabilidade)",
+      ax_mw: "Massa Molar (Da)",
+      ax_logp: "Lipofilicidade (LogP)",
+      ax_generation: "Geração na Cascata (G0, G1, G2)",
+      ax_cascade_size: "Complexidade da Cascata (nº de nós)",
+      ax_plc50_pred: "Toxicidade Predita — pLC50 (−log10 mol/L)",
+      ax_log10_lc50: "Concentração Letal — log10 LC50 (mg/L)",
+      ax_uncertainty_std: "Incerteza Bayesiana (σ em pLC50)",
+      ax_pathway_prob: "Probabilidade Acumulada de Rota (P)",
+      ax_tpsa: "Área de Superfície Polar — TPSA (Å²)",
+      filter_risk_label: "Classe de Risco GHS/EPA",
+      risk_all: "Todas as classes",
+      risk_crit_opt: "Crítico (LC50 ≤ 1 mg/L)",
+      risk_high_opt: "Alto (1–10 mg/L)",
+      risk_mod_opt: "Moderado (10–100 mg/L)",
+      risk_low_opt: "Baixo (> 100 mg/L)",
+      risk_esc_opt: "Somente amplificação tóxica",
+      d3_hl_label: "Destacar Trajetória do Composto",
+      d3_hl_none: "Nenhum destaque (nuvem completa)",
+      cam_iso: "Isométrica",
+      cam_xy: "Frontal (X–Y)",
+      cam_zy: "Lateral (Z–Y)",
+      cam_xz: "Topo (X–Z)",
+      d3_links_btn: "Ligações Pai–Filho",
+      zoom_in: "Zoom +",
+      zoom_out: "Zoom −",
+      d3_autorotate: "Rotação Automática",
+      d3_reset: "Resetar Câmera",
+      d3_hint: "Arraste para rotacionar · Roda do mouse para zoom · Shift + arraste para mover · Clique em um ponto para inspecionar",
+      exp_status_label: "Status da Cascata",
+      flt_all: "Todos",
+      flt_with_tp: "Cascata ativa",
+      flt_no_tp: "Apenas precursor",
+      exp_pw_label: "Via de Transformação Ativa",
+      pw_all: "Todas as vias",
+      pw_photolysis: "Fotólise Direta",
+      pw_hydrolysis: "Hidrólise",
+      pw_oxidation: "Oxidação",
+      pw_envmicro: "Microbiana Ambiental",
+      exp_sort_label: "Ordenação",
+      sort_name: "Ordem alfabética (A–Z)",
+      sort_delta: "Maior amplificação tóxica (ΔpLC50)",
+      sort_nodes: "Maior tamanho da cascata (nós)",
+      sort_tox: "Maior toxicidade do precursor (pLC50 G0)",
+      exp_search_label: "Busca Instantânea (Nome, CASRN, DTXSID ou SMILES)",
+      search_placeholder: "Ex.: Diclofenac, 80-05-7, MCPA, c1ccc...",
+      btn_export_csv: "Baixar CSV",
+      btn_export_csv_filtered: "Baixar CSV (Recorte Filtrado)",
+      btn_lineage_toggle: "Destacar Linhagem",
+      btn_view_3d: "Ver trajetória em 3D",
+      btn_reset: "Resetar",
+      exp_nodes_title: "Nós da Cascata — Precursor e Metabólitos (Clique para inspecionar)",
+      exp_nodes_sub: "Atributos físico-químicos, pLC50 &plusmn; &sigma;, LC50 (mg/L), probabilidade acumulada e classe de risco GHS/EPA",
+      exp_edges_title: "Arestas e Reações de Transformação (Clique para inspecionar)",
+      exp_edges_sub: "Regras SMARTS/SMIRKS aplicadas, via ambiental, probabilidade bayesiana e rendimento empírico CTS",
+      cmp_title: "Comparador Interativo de Moléculas (Até 3 Precursores ou Metabólitos)",
+      cmp_sub: "Fixe moléculas diretamente pelo Explorador de Cascatas, pela Ficha 3D ou pelo seletor rápido abaixo para comparar ecotoxicidade, incerteza, propriedades físico-químicas e AD lado a lado",
+      cmp_export_csv: "Baixar CSV da Comparação",
+      cmp_clear: "Limpar Seleção",
+      cmp_pick_comp: "1. Selecionar Composto",
+      cmp_pick_node: "2. Selecionar Nó (Precursor G0 ou Metabólito G1/G2)",
+      cmp_add_btn: "+ Fixar na Comparação",
+      cmp_preset_btn: "Exemplo (3 Moléculas)",
+      cmp_chart_title: "Comparação Quantitativa Lado a Lado",
+      cmp_chart_sub: "Comparação visual de pLC50 (com ±1σ), Massa Molar (Da), LogP e TPSA (Å²) entre as moléculas fixadas",
+      pan_title: "Filtros Analíticos da Base Consolidada",
+      pan_sub: "Clique em qualquer composto nos gráficos ou na tabela para abrir sua cascata completa",
+      pan_flt_all: "Todos",
+      pan_flt_with_tp: "Com cascata ativa",
+      pan_flt_esc: "Com amplificação tóxica",
+      pan_flt_no_tp: "Apenas precursor (0 produtos)",
+      pan_flt_ph: "Via: Fotólise",
+      pan_flt_hy: "Via: Hidrólise",
+      pan_flt_ox: "Via: Oxidação",
+      pan_flt_em: "Via: Microbiana",
+      pan_bars_title: "Tamanho das Cascatas e Perfil de Risco GHS/EPA",
+      pan_bars_sub: "Total de nós (G0 + G1 + G2) segmentados por classe de risco agudo aquático",
+      pan_shift_title: "Deslocamento de Ecotoxicidade Secundária (Precursor G0 vs. Metabólito de Pico)",
+      pan_shift_sub: "&Delta;pLC50 = máx(pLC50 dos metabólitos) &minus; pLC50 do precursor (ordenado pela maior amplificação)",
+      pan_uq_tox_title: "Incerteza Bayesiana (σ) vs. Toxicidade Predita (pLC50)",
+      pan_uq_tox_sub: "Relação entre incerteza preditiva e toxicidade aguda em Daphnia magna (48 h) nos nós do recorte filtrado (losangos = G0 | círculos = G1/G2)",
+      pan_exp_title: "Predito vs. Experimental US EPA ECOTOX (48 h)",
+      pan_exp_sub: "Concordância do Comitê Bayesiano (±1σ) frente aos compostos com valor experimental real no recorte filtrado",
+      pan_pw_title: "Vias de Transformação Ativas por Classe de Risco do Produto",
+      pan_pw_sub: "Contagem de arestas dirigidas por mecanismo ambiental e geração (G1 / G2)",
+      pan_phys_title: "Espaço Físico-Químico (LogP vs. Massa Molar)",
+      pan_phys_sub: "Losangos = precursores G0 | Círculos = metabólitos G1/G2 coloridos por risco GHS/EPA",
+      pan_table_title: "Tabela Consolidada dos Compostos Avaliados",
+      pan_table_sub: "Clique em qualquer linha para abrir o composto no Explorador de Cascatas ou fixe no Comparador",
+      aud_rules_title: "Regras SMARTS/SMIRKS Ativas por Via Ambiental",
+      aud_rules_sub: "Proveniência técnica registrada em <code>outputs/reports/loaded_rules_audit.json</code>",
+      aud_sources_title: "Fontes Científicas e Volume de Dados Integrados",
+      aud_sources_sub: "Auditoria de dados consolidados para <em>Daphnia magna</em> (48 h)",
+      aud_notp_title: "Transparência sobre Compostos sem Produtos de Transformação",
+      aud_notp_sub: "Compostos mantidos estritamente com 1 nó (precursor) e 0 arestas sob o conjunto atual de regras, sem fabricação de rotas",
+      footer_html: "ABCChem 2026 — Inferência de risco em sistemas químicos dinâmicos: modelagem computacional de transformações ambientais e ecotoxicidade emergente em <em>Daphnia magna</em> (48 h). Painel HTML autocontido gerado por <code>scripts/build_interactive_html.py</code>.",
+      risk: { CRITICAL: "Crítico", HIGH: "Alto", MODERATE: "Moderado", LOW: "Baixo", UNDETERMINED: "Indeterminado" },
+      ad: { IN_DOMAIN: "Dentro do Domínio", BORDERLINE: "Limítrofe", OUT_OF_DOMAIN: "Fora do Domínio", UNDETERMINED: "Indeterminado" },
+      pw: { photolysis: "Fotólise Direta", hydrolysis: "Hidrólise", oxidation: "Oxidação", envmicro: "Microbiana Ambiental" },
+      pw_short: { photolysis: "Fotólise", hydrolysis: "Hidrólise", oxidation: "Oxidação", envmicro: "Microbiana" },
+      axis_meta: {
+        mw: { label: "Massa Molar (Da)", unit: "Da", digits: 1 },
+        logp: { label: "LogP", unit: "", digits: 2 },
+        generation: { label: "Geração na Cascata", unit: "", digits: 0 },
+        cascade_size: { label: "Complexidade da Cascata (nós)", unit: "nós", digits: 0 },
+        plc50_pred: { label: "pLC50 Predito (Daphnia magna 48 h)", unit: "−log10 mol/L", digits: 2 },
+        log10_lc50: { label: "log10 LC50 (mg/L)", unit: "log10 mg/L", digits: 2 },
+        uncertainty_std: { label: "Incerteza Bayesiana (σ)", unit: "pLC50", digits: 2 },
+        pathway_prob: { label: "Probabilidade de Rota (P)", unit: "", digits: 2 },
+        tpsa: { label: "TPSA (Å²)", unit: "Å²", digits: 1 }
+      },
+      na: "Indisponível",
+      not_applicable: "Não aplicável",
+      committee_full: "Comitê Bayesiano Calibrado",
+      committee_short: "Comitê Calibrado",
+      node_s: "nó",
+      node_p: "nós",
+      edge_s: "aresta",
+      edge_p: "arestas",
+      precursor_g0: "Precursor (G0)",
+      metabolite_g: "Metabólito (G{g})",
+      g0_col: "G0 — Precursor",
+      g_col: "G{g} — Metabólitos ({n})",
+      hb_ecotox: "{n} compostos ECOTOX 48 h",
+      hb_rules: "{n} regras SMARTS/SMIRKS",
+      hb_comps: "{n} compostos avaliados",
+      hb_graph: "{nodes} nós · {edges} arestas",
+      kpi_train_l: "Base de Treino (Daphnia magna 48 h)",
+      kpi_train_s: "{n} registros experimentais deduplicados",
+      kpi_r2_l: "Melhor R² no Teste Independente",
+      kpi_uq_l: "Cobertura Bayesiana IC 95% (Comitê)",
+      kpi_uq_s: "Alvo nominal 0,950 (escala = {s})",
+      kpi_rules_l: "Regras SMARTS/SMIRKS Ativas",
+      kpi_rules_s: "{ph} fotólise + {hy} hidrólise CTS integradas",
+      kpi_cohort_l: "Base Consolidada Avaliada",
+      kpi_cohort_v: "{n} compostos",
+      kpi_cohort_s: "{nodes} nós ({edges} arestas dirigidas)",
+      kpi_esc_l: "Amplificações de Risco GHS/EPA",
+      kpi_esc_s: "{tr} com cascata ativa · {no} apenas precursor",
+      bench_sub: "Avaliação em teste independente (n = {n}, sem sobreposição de InChIKey) em pLC50 (−log10 mol/L)",
+      rmse_leg: "RMSE (menor melhor)",
+      mae_leg: "MAE (menor melhor)",
+      r2_leg: "R² (maior melhor)",
+      target_95: "Alvo nominal 0,95",
+      th_model: "Modelo",
+      th_ntest: "n (teste)",
+      th_ad_band: "Faixa de Domínio",
+      ad_unavailable: "Estratificação por domínio indisponível.",
+      evo_sub: "Ciclo #{id} (semente = {seed}, épocas = {epochs}, n_validados = {nv}) — comparação direta no mesmo conjunto de teste independente (n = {nt})",
+      th_before_after: "Antes → Depois / Δ",
+      parity_x: "Referência 48 h — pLC50 (−log10 mol/L)",
+      parity_y: "Comitê Predito (pLC50)",
+      parity_exp_lbl: "ECOTOX Experimental",
+      parity_ref_test: "Referência T.E.S.T.",
+      parity_committee: "Comitê",
+      struct_unavail: "Estrutura 2D indisponível",
+      d3_sub: "Exibindo {n} de {tot} moléculas reais ({c} compostos consolidados) — Eixo X: {x} | Eixo Y: {y} | Eixo Z: {z}",
+      d3_ood_note: " · Filtro OUT_OF_DOMAIN exibe as {casc} cascatas com {cnt} metabólitos fora do domínio auditados em node_ad_breakdown",
+      d3_size_enc: "Tamanho",
+      d3_size_val: "Losango fixo (G0) · Raio ∝ pLC50 (G1/G2)",
+      d3_color_enc: "Cor",
+      d3_color_val: "Classe de risco agudo GHS/EPA",
+      d3_sel_coords: "Ponto Selecionado (X, Y, Z)",
+      d3_links_label: "Ligações 3D",
+      d3_links_on: "Ativas ({n} arestas visíveis)",
+      d3_links_off: "Ocultas",
+      d3_no_pts: "Nenhum ponto disponível nos filtros atuais.",
+      d3_card_title: "Ficha Técnica 3D",
+      d3_open_explorer: "Abrir cascata completa no Explorador",
+      kv_compound: "Composto",
+      kv_role: "Papel",
+      kv_plc50: "pLC50 (48 h)",
+      kv_ci95: "IC 95% pLC50",
+      kv_lc50: "LC50 Predita",
+      kv_prob: "Prob. de Rota",
+      kv_mw: "Massa Molar",
+      kv_logp_tpsa: "LogP / TPSA",
+      kv_ad: "Domínio (AD)",
+      kv_ecotox_exp: "ECOTOX Exp.",
+      kv_test_ref: "US EPA T.E.S.T.",
+      kv_identifier: "Identificador",
+      kv_solubility: "Solubilidade",
+      kv_pathway: "Via Ambiental",
+      kv_rule_id: "Código da Regra",
+      kv_reaction: "Reação",
+      kv_bayes_prob: "Prob. Bayesiana",
+      kv_cts_yield: "Produção CTS",
+      kv_cts_mean: "média empírica",
+      kv_reactant: "Reagente",
+      kv_product: "Produto",
+      showing_comps: "Exibindo {n} de {tot} compostos",
+      no_match_comps: "Nenhum composto corresponde aos filtros aplicados.",
+      none_selected: "Nenhum composto selecionado",
+      tag_notp: "0 produtos",
+      tag_esc: "Escalada",
+      badge_esc_detail: "Amplificação Tóxica ({from} → {to})",
+      kpi_cascade_l: "Estrutura da Cascata",
+      kpi_cascade_tp: "{n} produtos de transformação (até G{g})",
+      kpi_cascade_only: "Apenas composto precursor (G0)",
+      kpi_g0_l: "Toxicidade Precursor (G0)",
+      kpi_peak_l: "Metabólito Mais Tóxico",
+      kpi_notp_l: "Produtos de Transformação",
+      kpi_notp_s: "Sem rotas comprovadas sob as regras ativas",
+      kpi_ref_l: "Referências 48 h (Daphnia magna)",
+      kpi_ref_none: "Sem registro 48 h não-censurado",
+      kpi_ref_recs: "{n} registros experimentais",
+      alert_notp: "<strong>Sem produtos de transformação comprovados:</strong> <b>{name}</b> apresenta exclusivamente o composto precursor (<code>1 nó / 0 arestas / 0 produtos</code>) sob as {rules} regras SMARTS/SMIRKS ativas e os dados disponíveis. Sua predição em <em>Daphnia magna</em> (48 h) é exibida integralmente sem fabricação de rotas.",
+      alert_esc: "<strong>Alerta de amplificação tóxica:</strong> pelo menos um produto de transformação de <b>{name}</b> eleva a classificação aguda GHS/EPA de <b>{from}</b> para <b>{to}</b> (&Delta;pLC50 = +{delta}).",
+      edge_selected: "Aresta Selecionada",
+      node_label_h: "Nó {id}",
+      th_node: "Nó",
+      th_gen: "Geração",
+      th_id: "Identificador",
+      th_risk: "Risco GHS/EPA",
+      th_action: "Ação",
+      th_transition: "Transição",
+      th_pathway: "Via Ambiental",
+      th_rule: "Regra SMARTS/SMIRKS",
+      th_prob: "Probabilidade",
+      th_cts: "Produção CTS",
+      no_edges_msg: "Nenhuma aresta registrada — apenas o composto precursor está presente sob o conjunto atual de regras.",
+      lin_title: "Rastreamento de Rota Ancestral (G0 → G1 → G2)",
+      lin_notp: "Composto sem produtos de transformação (0 arestas): apenas o precursor G0 está presente; não há caminhos ancestrais ou descendentes.",
+      lin_g0_summary: "Nó precursor selecionado ({id} · G0). Existem {descNodes} metabólitos descendentes alcançáveis em {descEdges} arestas dirigidas.",
+      lin_tp_summary: "Nó selecionado: {id} (G{g}) · Probabilidade acumulada real (P): {pp} [IC 95%: {lo}; {hi}] · ΔpLC50 vs. G0: {delta} · {nPaths} rota(s) ancestral(is) a partir de G0 e {descCount} nó(s) descendente(s).",
+      lin_anc_heading: "Rotas ancestrais de G0 até {id}",
+      lin_desc_heading: "Descendentes diretos a partir de {id}",
+      lin_step_prod: "Produto das etapas",
+      lin_real_acc: "Prob. acumulada real do nó",
+      lin_no_desc: "Nó terminal (sem descendentes gerados em gerações subsequentes).",
+      btn_pin: "+ Comparar",
+      btn_pinned: "Fixado ✓",
+      btn_remove: "Remover",
+      cmp_limit_msg: "Limite de 3 moléculas atingido. Remova um item no Comparador para fixar outro.",
+      cmp_status: "{n} de 3 posições preenchidas no Comparador.",
+      cmp_empty_slot: "Posição livre ({idx}/3) — fixe um precursor ou metabólito pelo seletor acima, pelo Explorador ou pela cena 3D.",
+      cmp_ad_parent_note: "AD do precursor da cascata",
+      cmp_ecotox_parent_note: "Ref. ECOTOX do precursor",
+      cmp_open_exp: "Abrir no Explorador",
+      cmp_chart_empty: "Fixe pelo menos 2 moléculas para visualizar o gráfico comparativo lado a lado.",
+      pan_kpi_sel: "Compostos na Seleção",
+      pan_kpi_sel_s: "De {tot} compostos consolidados",
+      pan_kpi_act: "Cascata Ativa / Apenas Precursor",
+      pan_kpi_act_no: "{n} sem produtos comprovados",
+      pan_kpi_act_all: "Todos com transformação ativa",
+      pan_kpi_esc: "Amplificações de Risco",
+      pan_kpi_esc_s: "Elevação de classe GHS/EPA em metabólitos",
+      pan_kpi_space: "Espaço Químico Gerado",
+      pan_kpi_space_s: "Nós únicos / arestas dirigidas",
+      no_tp_in_sel: "Nenhum composto com produtos de transformação nesta seleção.",
+      uq_tox_x: "Toxicidade Predita — pLC50 (−log10 mol/L)",
+      uq_tox_y: "Incerteza Bayesiana — σ (pLC50)",
+      uq_tox_mean: "σ médio = {v}",
+      exp_par_x: "Experimental US EPA ECOTOX — pLC50 (48 h)",
+      exp_par_y: "Predito pelo Comitê — pLC50 (±1σ)",
+      exp_par_none: "Nenhum composto com valor experimental ECOTOX 48 h nesta seleção.",
+      exp_stat_in95: "No IC 95%",
+      phys_x: "Massa Molar (Da)",
+      th_comp: "Composto",
+      th_nodes_edges: "Nós / Arestas",
+      th_active_pw: "Vias Ativas",
+      th_risk_g0: "Risco G0",
+      th_peak_tp: "Metabólito de Pico",
+      th_ad: "Domínio (AD)",
+      th_ecotox: "ECOTOX Exp.",
+      aud_kpi_ecotox: "Registros ECOTOX Consolidados",
+      aud_kpi_ecotox_s: "{n} duplicatas removidas",
+      aud_kpi_leak: "Validação Sem Vazamento",
+      aud_kpi_leak_v: "{n} sobreposições",
+      aud_kpi_leak_s: "Treino {tr} · Validação {va} · Teste {te}",
+      aud_kpi_rules: "Regras SMARTS/SMIRKS Ativas",
+      aud_kpi_rules_s: "{ph} fotólise + {hy} hidrólise CTS validadas",
+      aud_kpi_ad: "Domínio de Aplicabilidade (Nós)",
+      aud_kpi_ad_s: "Limítrofe: {b} · Fora: {o}",
+      th_status: "Situação",
+      th_active_rules: "Regras Ativas",
+      th_source_files: "Arquivos Fonte",
+      status_ok: "Ativo e validado",
+      th_sci_source: "Fonte Científica",
+      th_volume: "Volume Integrado",
+      th_audit_note: "Observação de Auditoria",
+      src_rows: [
+        ["US EPA ECOTOX (CSV)", "{ec_k} registros válidos 48 h", "{ec_c} CASRN únicos"],
+        ["US EPA ECOTOX (Planilhas Aquáticas)", "{ex_k} registros válidos 48 h", "{ex_d} valores censurados descartados"],
+        ["Base QSAR Consolidada (48 h)", "{qc} compostos válidos", "{eu} registros experimentais deduplicados"],
+        ["US EPA DSSTox / CompTox", "{dm}/{dr} CASRN resolvidos", "Padronização de SMILES, InChIKey e massa molar"],
+        ["ECHA IUCLID (ToxValDB)", "{em} compostos vinculados", "Metadados regulatórios cruzados"],
+        ["US EPA CTS (Transformação Ambiental)", "{cf} arquivos processados", "{cp} regras de fotólise + {ch} de hidrólise validadas no RDKit"]
+      ],
+      th_graph_struct: "Estrutura no Grafo",
+      th_plc50_pred: "pLC50 Predito (48 h)",
+      notp_struct_val: "1 nó / 0 arestas",
+      csv_comp_headers: ["Composto", "CASRN", "DTXSID", "InChIKey", "SMILES", "Nos", "Arestas", "Geracao_Max", "Possui_Produtos", "Vias_Ativas", "Risco_G0", "pLC50_G0", "Incerteza_Sigma_G0", "LC50_G0_mg_L", "pLC50_Metabolito_Pico", "Risco_Metabolito_Pico", "Delta_pLC50", "Amplificacao_Toxica", "Dominio_Aplicabilidade", "Max_Tanimoto", "ECOTOX_Experimental_pLC50", "US_EPA_TEST_pLC50"],
+      csv_cmp_headers: ["Composto", "No", "Geracao", "Identificador", "CASRN", "InChIKey", "SMILES", "pLC50", "Incerteza_Sigma", "IC95_Inf", "IC95_Sup", "LC50_mg_L", "Risco_GHS_EPA", "LogP", "Massa_Molar_Da", "TPSA_A2", "Prob_Rota", "Dominio_Aplicabilidade", "Max_Tanimoto", "ECOTOX_Experimental_pLC50"],
+      yes: "Sim",
+      no: "Não"
+    },
+    en: {
+      page_title: "ABCChem 2026 — Interactive Environmental Transformation & Ecotoxicity Dashboard (Daphnia magna 48 h)",
+      header_title: "ABCChem 2026 — Risk Inference in Dynamic Chemical Systems",
+      header_subtitle: "Self-contained interactive dashboard (100% offline) for environmental transformation modeling and acute ecotoxicity in <em>Daphnia magna</em> (48 h)",
+      nav_aria: "Primary navigation",
+      tab_overview: "1. Executive Summary & QSAR Committee",
+      tab_3d: "2. 3D Exploration — Daphnia magna (48 h)",
+      tab_explorer: "3. Cascade Explorer",
+      tab_compare: "4. Molecule Comparator",
+      tab_panorama: "5. Analytical Overview",
+      tab_audit: "6. Audit & Traceability",
+      compare_shortcut: "Comparator",
+      ov_perf_title: "Predictive Performance on Held-Out Test Set (<em>Daphnia magna</em> 48 h)",
+      ov_uq_title: "Bayesian Uncertainty Calibration (95% CI — PICP vs. MPIW)",
+      ov_uq_sub: "Empirical coverage (PICP) relative to the 0.95 nominal target and mean prediction interval width (MPIW)",
+      ov_parity_title: "External and Experimental Parity (pLC50 — 48 h)",
+      ov_parity_sub: "Calibrated Bayesian Committee (&plusmn;1&sigma;) versus external US EPA T.E.S.T. benchmark and experimental US EPA ECOTOX",
+      parity_both: "Both",
+      parity_test: "US EPA T.E.S.T. Only",
+      parity_ecotox: "Experimental ECOTOX Only",
+      ov_bench_title: "Consolidated Predictive Committee Metrics",
+      ov_bench_sub: "Real evaluation metrics on the independent held-out test set with zero InChIKey overlap",
+      ov_ad_title: "Stratified Performance by Applicability Domain",
+      ov_ad_sub: "Maximum Tanimoto similarity (Morgan 2048-bit) and training-set molecular weight / LogP bounds",
+      ov_evo_title: "Model Evolution Comparison (Before vs. After)",
+      d3_title: "Interactive 3D Acute Ecotoxicity Space in <em>Daphnia magna</em> (48 h)",
+      d3_gen_label: "Cascade Generation",
+      d3_gen_all: "All generations (G0 + G1 + G2)",
+      d3_gen_g0: "Parents only (G0)",
+      d3_gen_g1: "G1 metabolites only",
+      d3_gen_g2: "G2 metabolites only",
+      d3_gen_tps: "All metabolites (G1 + G2)",
+      d3_ad_label: "Applicability Domain (AD)",
+      d3_ad_all: "All domains",
+      ad_IN_DOMAIN: "In Domain (IN_DOMAIN)",
+      ad_BORDERLINE: "Borderline (BORDERLINE)",
+      ad_OUT_OF_DOMAIN: "Out of Domain (OUT_OF_DOMAIN)",
+      ad_OUT_OF_DOMAIN_3D: "Out of Domain (cascades with OUT_OF_DOMAIN nodes)",
+      d3_ax_x: "X-Axis (Structural Dimension)",
+      d3_ax_y: "Y-Axis (Daphnia magna 48 h Toxicity)",
+      d3_ax_z: "Z-Axis (Uncertainty / Probability)",
+      ax_mw: "Molecular Weight (Da)",
+      ax_logp: "Lipophilicity (LogP)",
+      ax_generation: "Cascade Generation (G0, G1, G2)",
+      ax_cascade_size: "Cascade Complexity (node count)",
+      ax_plc50_pred: "Predicted Toxicity — pLC50 (−log10 mol/L)",
+      ax_log10_lc50: "Lethal Concentration — log10 LC50 (mg/L)",
+      ax_uncertainty_std: "Bayesian Uncertainty (σ in pLC50)",
+      ax_pathway_prob: "Cumulative Pathway Probability (P)",
+      ax_tpsa: "Topological Polar Surface Area — TPSA (Å²)",
+      filter_risk_label: "GHS/EPA Risk Class",
+      risk_all: "All classes",
+      risk_crit_opt: "Critical (LC50 ≤ 1 mg/L)",
+      risk_high_opt: "High (1–10 mg/L)",
+      risk_mod_opt: "Moderate (10–100 mg/L)",
+      risk_low_opt: "Low (> 100 mg/L)",
+      risk_esc_opt: "Toxicity escalation only",
+      d3_hl_label: "Highlight Compound Trajectory",
+      d3_hl_none: "No highlight (full cloud)",
+      cam_iso: "Isometric",
+      cam_xy: "Front (X–Y)",
+      cam_zy: "Side (Z–Y)",
+      cam_xz: "Top (X–Z)",
+      d3_links_btn: "Parent–Child Links",
+      zoom_in: "Zoom +",
+      zoom_out: "Zoom −",
+      d3_autorotate: "Auto-Rotate",
+      d3_reset: "Reset Camera",
+      d3_hint: "Drag to rotate · Scroll to zoom · Shift + drag to pan · Click any point to inspect",
+      exp_status_label: "Cascade Status",
+      flt_all: "All",
+      flt_with_tp: "Active cascade",
+      flt_no_tp: "Parent only",
+      exp_pw_label: "Active Transformation Pathway",
+      pw_all: "All pathways",
+      pw_photolysis: "Direct Photolysis",
+      pw_hydrolysis: "Hydrolysis",
+      pw_oxidation: "Oxidation",
+      pw_envmicro: "Environmental Microbial",
+      exp_sort_label: "Sort By",
+      sort_name: "Alphabetical (A–Z)",
+      sort_delta: "Largest toxicity escalation (ΔpLC50)",
+      sort_nodes: "Largest cascade size (nodes)",
+      sort_tox: "Highest parent toxicity (G0 pLC50)",
+      exp_search_label: "Instant Search (Name, CASRN, DTXSID, or SMILES)",
+      search_placeholder: "e.g., Diclofenac, 80-05-7, MCPA, c1ccc...",
+      btn_export_csv: "Download CSV",
+      btn_export_csv_filtered: "Download CSV (Filtered Slice)",
+      btn_lineage_toggle: "Highlight Lineage",
+      btn_view_3d: "View trajectory in 3D",
+      btn_reset: "Reset",
+      exp_nodes_title: "Cascade Nodes — Parent and Transformation Products (Click to inspect)",
+      exp_nodes_sub: "Physicochemical descriptors, pLC50 &plusmn; &sigma;, LC50 (mg/L), cumulative pathway probability, and GHS/EPA risk class",
+      exp_edges_title: "Transformation Edges and Reactions (Click to inspect)",
+      exp_edges_sub: "Applied SMARTS/SMIRKS rules, environmental pathway, Bayesian step probability, and empirical CTS yield",
+      cmp_title: "Interactive Molecule Comparator (Up to 3 Parents or Metabolites)",
+      cmp_sub: "Pin molecules directly from the Cascade Explorer, the 3D Inspector, or the quick picker below to compare ecotoxicity, uncertainty, physicochemical properties, and AD side by side",
+      cmp_export_csv: "Download Comparison CSV",
+      cmp_clear: "Clear Selection",
+      cmp_pick_comp: "1. Select Compound",
+      cmp_pick_node: "2. Select Node (Parent G0 or Metabolite G1/G2)",
+      cmp_add_btn: "+ Pin to Comparator",
+      cmp_preset_btn: "Load Example (3 Molecules)",
+      cmp_chart_title: "Side-by-Side Quantitative Comparison",
+      cmp_chart_sub: "Visual comparison of pLC50 (with ±1σ), Molecular Weight (Da), LogP, and TPSA (Å²) across pinned molecules",
+      pan_title: "Analytical Filters for the Consolidated Dataset",
+      pan_sub: "Click any compound in the charts or table to open its full transformation cascade",
+      pan_flt_all: "All",
+      pan_flt_with_tp: "With active cascade",
+      pan_flt_esc: "With toxicity escalation",
+      pan_flt_no_tp: "Parent only (0 products)",
+      pan_flt_ph: "Pathway: Photolysis",
+      pan_flt_hy: "Pathway: Hydrolysis",
+      pan_flt_ox: "Pathway: Oxidation",
+      pan_flt_em: "Pathway: Microbial",
+      pan_bars_title: "Cascade Size and GHS/EPA Risk Profile",
+      pan_bars_sub: "Total nodes (G0 + G1 + G2) segmented by acute aquatic hazard class",
+      pan_shift_title: "Secondary Ecotoxicity Shift (Parent G0 vs. Peak Metabolite)",
+      pan_shift_sub: "&Delta;pLC50 = max(metabolite pLC50) &minus; parent pLC50 (sorted by largest escalation)",
+      pan_uq_tox_title: "Bayesian Uncertainty (σ) vs. Predicted Toxicity (pLC50)",
+      pan_uq_tox_sub: "Relationship between predictive uncertainty and acute Daphnia magna (48 h) toxicity across filtered nodes (diamonds = G0 | circles = G1/G2)",
+      pan_exp_title: "Predicted vs. Experimental US EPA ECOTOX (48 h)",
+      pan_exp_sub: "Calibrated Bayesian Committee (±1σ) agreement against compounds with experimental ECOTOX records in the filtered slice",
+      pan_pw_title: "Active Transformation Pathways by Product Risk Class",
+      pan_pw_sub: "Directed reaction edge counts by environmental mechanism and generation (G1 / G2)",
+      pan_phys_title: "Physicochemical Space (LogP vs. Molecular Weight)",
+      pan_phys_sub: "Diamonds = G0 parents | Circles = G1/G2 metabolites colored by GHS/EPA hazard class",
+      pan_table_title: "Consolidated Table of Evaluated Compounds",
+      pan_table_sub: "Click any row to open the compound in the Cascade Explorer or pin it to the Comparator",
+      aud_rules_title: "Active SMARTS/SMIRKS Rules by Environmental Pathway",
+      aud_rules_sub: "Technical provenance recorded in <code>outputs/reports/loaded_rules_audit.json</code>",
+      aud_sources_title: "Scientific Data Sources and Integrated Volume",
+      aud_sources_sub: "Consolidated data audit for <em>Daphnia magna</em> (48 h)",
+      aud_notp_title: "Transparency on Compounds Without Transformation Products",
+      aud_notp_sub: "Compounds strictly retained as 1 node (parent) and 0 edges under the active rule set, with zero fabricated pathways",
+      footer_html: "ABCChem 2026 — Risk inference in dynamic chemical systems: computational modeling of environmental transformations and emerging ecotoxicity in <em>Daphnia magna</em> (48 h). Self-contained HTML dashboard generated by <code>scripts/build_interactive_html.py</code>.",
+      risk: { CRITICAL: "Critical", HIGH: "High", MODERATE: "Moderate", LOW: "Low", UNDETERMINED: "Undetermined" },
+      ad: { IN_DOMAIN: "In Domain", BORDERLINE: "Borderline", OUT_OF_DOMAIN: "Out of Domain", UNDETERMINED: "Undetermined" },
+      pw: { photolysis: "Direct Photolysis", hydrolysis: "Hydrolysis", oxidation: "Oxidation", envmicro: "Environmental Microbial" },
+      pw_short: { photolysis: "Photolysis", hydrolysis: "Hydrolysis", oxidation: "Oxidation", envmicro: "Microbial" },
+      axis_meta: {
+        mw: { label: "Molecular Weight (Da)", unit: "Da", digits: 1 },
+        logp: { label: "LogP", unit: "", digits: 2 },
+        generation: { label: "Cascade Generation", unit: "", digits: 0 },
+        cascade_size: { label: "Cascade Complexity (nodes)", unit: "nodes", digits: 0 },
+        plc50_pred: { label: "Predicted pLC50 (Daphnia magna 48 h)", unit: "−log10 mol/L", digits: 2 },
+        log10_lc50: { label: "log10 LC50 (mg/L)", unit: "log10 mg/L", digits: 2 },
+        uncertainty_std: { label: "Bayesian Uncertainty (σ)", unit: "pLC50", digits: 2 },
+        pathway_prob: { label: "Pathway Probability (P)", unit: "", digits: 2 },
+        tpsa: { label: "TPSA (Å²)", unit: "Å²", digits: 1 }
+      },
+      na: "Unavailable",
+      not_applicable: "Not applicable",
+      committee_full: "Calibrated Bayesian Committee",
+      committee_short: "Calibrated Committee",
+      node_s: "node",
+      node_p: "nodes",
+      edge_s: "edge",
+      edge_p: "edges",
+      precursor_g0: "Parent (G0)",
+      metabolite_g: "Metabolite (G{g})",
+      g0_col: "G0 — Parent",
+      g_col: "G{g} — Metabolites ({n})",
+      hb_ecotox: "{n} ECOTOX 48 h compounds",
+      hb_rules: "{n} SMARTS/SMIRKS rules",
+      hb_comps: "{n} evaluated compounds",
+      hb_graph: "{nodes} nodes · {edges} edges",
+      kpi_train_l: "Training Set (Daphnia magna 48 h)",
+      kpi_train_s: "{n} deduplicated experimental records",
+      kpi_r2_l: "Best Held-Out Test R²",
+      kpi_uq_l: "Bayesian 95% CI Coverage (Committee)",
+      kpi_uq_s: "Nominal target 0.950 (scale = {s})",
+      kpi_rules_l: "Active SMARTS/SMIRKS Rules",
+      kpi_rules_s: "{ph} photolysis + {hy} CTS hydrolysis integrated",
+      kpi_cohort_l: "Consolidated Evaluated Base",
+      kpi_cohort_v: "{n} compounds",
+      kpi_cohort_s: "{nodes} nodes ({edges} directed edges)",
+      kpi_esc_l: "GHS/EPA Risk Escalations",
+      kpi_esc_s: "{tr} active cascades · {no} parent only",
+      bench_sub: "Independent held-out test evaluation (n = {n}, zero InChIKey overlap) in pLC50 (−log10 mol/L)",
+      rmse_leg: "RMSE (lower better)",
+      mae_leg: "MAE (lower better)",
+      r2_leg: "R² (higher better)",
+      target_95: "Nominal target 0.95",
+      th_model: "Model",
+      th_ntest: "n (test)",
+      th_ad_band: "AD Stratum",
+      ad_unavailable: "Applicability domain stratification unavailable.",
+      evo_sub: "Cycle #{id} (seed = {seed}, epochs = {epochs}, n_validated = {nv}) — direct comparison on the same held-out test set (n = {nt})",
+      th_before_after: "Before → After / Δ",
+      parity_x: "48 h Reference — pLC50 (−log10 mol/L)",
+      parity_y: "Committee Predicted (pLC50)",
+      parity_exp_lbl: "Experimental ECOTOX",
+      parity_ref_test: "T.E.S.T. Reference",
+      parity_committee: "Committee",
+      struct_unavail: "2D structure unavailable",
+      d3_sub: "Displaying {n} of {tot} real molecules ({c} consolidated compounds) — X-Axis: {x} | Y-Axis: {y} | Z-Axis: {z}",
+      d3_ood_note: " · OUT_OF_DOMAIN filter displays the {casc} cascades containing {cnt} out-of-domain metabolites audited in node_ad_breakdown",
+      d3_size_enc: "Size",
+      d3_size_val: "Fixed diamond (G0) · Radius ∝ pLC50 (G1/G2)",
+      d3_color_enc: "Color",
+      d3_color_val: "GHS/EPA acute hazard class",
+      d3_sel_coords: "Selected Point (X, Y, Z)",
+      d3_links_label: "3D Links",
+      d3_links_on: "Visible ({n} edges)",
+      d3_links_off: "Hidden",
+      d3_no_pts: "No molecules match the current filters.",
+      d3_card_title: "3D Technical Sheet",
+      d3_open_explorer: "Open full cascade in Explorer",
+      kv_compound: "Compound",
+      kv_role: "Role",
+      kv_plc50: "pLC50 (48 h)",
+      kv_ci95: "95% CI pLC50",
+      kv_lc50: "Predicted LC50",
+      kv_prob: "Pathway Prob.",
+      kv_mw: "Molecular Weight",
+      kv_logp_tpsa: "LogP / TPSA",
+      kv_ad: "Domain (AD)",
+      kv_ecotox_exp: "Exp. ECOTOX",
+      kv_test_ref: "US EPA T.E.S.T.",
+      kv_identifier: "Identifier",
+      kv_solubility: "Solubility",
+      kv_pathway: "Pathway",
+      kv_rule_id: "Rule ID",
+      kv_reaction: "Reaction",
+      kv_bayes_prob: "Bayesian Prob.",
+      kv_cts_yield: "CTS Yield",
+      kv_cts_mean: "empirical mean",
+      kv_reactant: "Reactant",
+      kv_product: "Product",
+      showing_comps: "Showing {n} of {tot} compounds",
+      no_match_comps: "No compounds match the current filters.",
+      none_selected: "No compound selected",
+      tag_notp: "0 products",
+      tag_esc: "Escalated",
+      badge_esc_detail: "Toxicity Escalation ({from} → {to})",
+      kpi_cascade_l: "Cascade Structure",
+      kpi_cascade_tp: "{n} transformation products (up to G{g})",
+      kpi_cascade_only: "Parent compound only (G0)",
+      kpi_g0_l: "Parent Toxicity (G0)",
+      kpi_peak_l: "Most Toxic Metabolite",
+      kpi_notp_l: "Transformation Products",
+      kpi_notp_s: "No validated pathways under active rules",
+      kpi_ref_l: "48 h References (Daphnia magna)",
+      kpi_ref_none: "No uncensored 48 h record",
+      kpi_ref_recs: "{n} experimental records",
+      alert_notp: "<strong>No validated transformation products:</strong> <b>{name}</b> is retained strictly as the parent compound (<code>1 node / 0 edges / 0 products</code>) under the {rules} active SMARTS/SMIRKS rules and available data. Its <em>Daphnia magna</em> (48 h) prediction is reported transparently with zero fabricated pathways.",
+      alert_esc: "<strong>Toxicity escalation alert:</strong> at least one transformation product of <b>{name}</b> elevates the acute GHS/EPA hazard class from <b>{from}</b> to <b>{to}</b> (&Delta;pLC50 = +{delta}).",
+      edge_selected: "Selected Edge",
+      node_label_h: "Node {id}",
+      th_node: "Node",
+      th_gen: "Gen.",
+      th_id: "Identifier",
+      th_risk: "GHS/EPA Risk",
+      th_action: "Action",
+      th_transition: "Transition",
+      th_pathway: "Pathway",
+      th_rule: "SMARTS/SMIRKS Rule",
+      th_prob: "Probability",
+      th_cts: "CTS Yield",
+      no_edges_msg: "No reaction edges recorded — only the parent compound is present under the current rule set.",
+      lin_title: "Ancestral Pathway Trace (G0 → G1 → G2)",
+      lin_notp: "Compound without transformation products (0 edges): only the G0 parent is present; no ancestral or descendant pathways exist.",
+      lin_g0_summary: "Parent node selected ({id} · G0). There are {descNodes} reachable descendant metabolites across {descEdges} directed edges.",
+      lin_tp_summary: "Selected node: {id} (G{g}) · Real cumulative probability (P): {pp} [95% CI: {lo}; {hi}] · ΔpLC50 vs. G0: {delta} · {nPaths} ancestral route(s) from G0 and {descCount} descendant node(s).",
+      lin_anc_heading: "Ancestral routes from G0 to {id}",
+      lin_desc_heading: "Direct descendants from {id}",
+      lin_step_prod: "Step probability product",
+      lin_real_acc: "Real node cumulative prob.",
+      lin_no_desc: "Terminal node (no descendants generated in subsequent generations).",
+      btn_pin: "+ Compare",
+      btn_pinned: "Pinned ✓",
+      btn_remove: "Remove",
+      cmp_limit_msg: "Maximum of 3 molecules reached. Remove one item in the Comparator to pin another.",
+      cmp_status: "{n} of 3 Comparator slots filled.",
+      cmp_empty_slot: "Open slot ({idx}/3) — pin a parent or metabolite using the picker above, the Cascade Explorer, or the 3D scene.",
+      cmp_ad_parent_note: "Cascade parent AD",
+      cmp_ecotox_parent_note: "Parent ECOTOX ref.",
+      cmp_open_exp: "Open in Explorer",
+      cmp_chart_empty: "Pin at least 2 molecules to display the side-by-side quantitative chart.",
+      pan_kpi_sel: "Compounds in Selection",
+      pan_kpi_sel_s: "Out of {tot} consolidated compounds",
+      pan_kpi_act: "Active Cascade / Parent Only",
+      pan_kpi_act_no: "{n} without validated products",
+      pan_kpi_act_all: "All with active transformations",
+      pan_kpi_esc: "Risk Escalations",
+      pan_kpi_esc_s: "GHS/EPA class elevation in metabolites",
+      pan_kpi_space: "Generated Chemical Space",
+      pan_kpi_space_s: "Unique nodes / directed edges",
+      no_tp_in_sel: "No compounds with transformation products in this selection.",
+      uq_tox_x: "Predicted Toxicity — pLC50 (−log10 mol/L)",
+      uq_tox_y: "Bayesian Uncertainty — σ (pLC50)",
+      uq_tox_mean: "Mean σ = {v}",
+      exp_par_x: "Experimental US EPA ECOTOX — pLC50 (48 h)",
+      exp_par_y: "Committee Predicted — pLC50 (±1σ)",
+      exp_par_none: "No compounds with experimental 48 h ECOTOX values in this selection.",
+      exp_stat_in95: "Within 95% CI",
+      phys_x: "Molecular Weight (Da)",
+      th_comp: "Compound",
+      th_nodes_edges: "Nodes / Edges",
+      th_active_pw: "Active Pathways",
+      th_risk_g0: "G0 Risk",
+      th_peak_tp: "Peak Metabolite",
+      th_ad: "Domain (AD)",
+      th_ecotox: "Exp. ECOTOX",
+      aud_kpi_ecotox: "Consolidated ECOTOX Records",
+      aud_kpi_ecotox_s: "{n} duplicates removed",
+      aud_kpi_leak: "Leakage-Free Validation",
+      aud_kpi_leak_v: "{n} overlaps",
+      aud_kpi_leak_s: "Train {tr} · Val {va} · Test {te}",
+      aud_kpi_rules: "Active SMARTS/SMIRKS Rules",
+      aud_kpi_rules_s: "{ph} photolysis + {hy} validated CTS hydrolysis",
+      aud_kpi_ad: "Applicability Domain (Nodes)",
+      aud_kpi_ad_s: "Borderline: {b} · Out: {o}",
+      th_status: "Status",
+      th_active_rules: "Active Rules",
+      th_source_files: "Source Files",
+      status_ok: "Active & validated",
+      th_sci_source: "Scientific Source",
+      th_volume: "Integrated Volume",
+      th_audit_note: "Audit Note",
+      src_rows: [
+        ["US EPA ECOTOX (CSV)", "{ec_k} valid 48 h records", "{ec_c} unique CASRNs"],
+        ["US EPA ECOTOX (Aquatic Spreadsheets)", "{ex_k} valid 48 h records", "{ex_d} censored values excluded"],
+        ["Consolidated QSAR Dataset (48 h)", "{qc} valid compounds", "{eu} deduplicated experimental records"],
+        ["US EPA DSSTox / CompTox", "{dm}/{dr} CASRNs resolved", "SMILES, InChIKey, and MW standardization"],
+        ["ECHA IUCLID (ToxValDB)", "{em} linked compounds", "Cross-referenced regulatory metadata"],
+        ["US EPA CTS (Environmental Transformation)", "{cf} files processed", "{cp} photolysis + {ch} hydrolysis rules RDKit-validated"]
+      ],
+      th_graph_struct: "Graph Structure",
+      th_plc50_pred: "Predicted pLC50 (48 h)",
+      notp_struct_val: "1 node / 0 edges",
+      csv_comp_headers: ["Compound", "CASRN", "DTXSID", "InChIKey", "SMILES", "Nodes", "Edges", "Max_Generation", "Has_Products", "Active_Pathways", "G0_Risk", "G0_pLC50", "G0_Uncertainty_Sigma", "G0_LC50_mg_L", "Peak_Metabolite_pLC50", "Peak_Metabolite_Risk", "Delta_pLC50", "Toxicity_Escalation", "Applicability_Domain", "Max_Tanimoto", "Experimental_ECOTOX_pLC50", "US_EPA_TEST_pLC50"],
+      csv_cmp_headers: ["Compound", "Node", "Generation", "Identifier", "CASRN", "InChIKey", "SMILES", "pLC50", "Uncertainty_Sigma", "CI95_Low", "CI95_High", "LC50_mg_L", "GHS_EPA_Risk", "LogP", "Molecular_Weight_Da", "TPSA_A2", "Pathway_Prob", "Applicability_Domain", "Max_Tanimoto", "Experimental_ECOTOX_pLC50"],
+      yes: "Yes",
+      no: "No"
+    }
+  };
+
+  const MODEL_LABELS = {
+    bayesian_ridge_meta: "Bayesian Ridge (meta)",
+    gradient_boosting: "Gradient Boosting (LightGBM)",
+    random_forest: "Random Forest",
+    gnn: "GNN (GINEConv + MC Dropout)",
+    dnn: "DNN (PyTorch + MC Dropout)"
+  };
+
+  function loadSavedLang() {
+    try {
+      const saved = window.localStorage.getItem("abcchem_dashboard_lang");
+      if (saved === "pt" || saved === "en") return saved;
+    } catch (e) {}
+    return "pt";
+  }
+
   const state = {
+    lang: loadSavedLang(),
     cascadeFilter: "ALL",
     riskFilter: "ALL",
     pathwayFilter: "ALL",
@@ -1271,18 +2221,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     selectedCompoundId: null,
     selectedNodeId: "N000",
     selectedEdgeIdx: null,
+    highlightLineage: true,
     zoom: 1.0,
     panoramaFilter: "ALL",
-    parityMode: "both"
+    parityMode: "both",
+    compareKeys: []
   };
 
   const state3d = {
     scope: "ALL",
+    adFilter: "ALL",
     axisX: "mw",
     axisY: "plc50_pred",
     axisZ: "uncertainty_std",
     risk: "ALL",
     highlightCid: "",
+    showLinks: true,
     selectedPointKey: null,
     yaw: -0.68,
     pitch: 0.36,
@@ -1297,28 +2251,59 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     projected: []
   };
 
-  const AXIS_META = {
-    mw: { label: "Massa Molar (Da)", unit: "Da", digits: 1 },
-    logp: { label: "LogP", unit: "", digits: 2 },
-    generation: { label: "Geração na Cascata", unit: "", digits: 0 },
-    cascade_size: { label: "Complexidade da Cascata (nós)", unit: "nós", digits: 0 },
-    plc50_pred: { label: "pLC50 Predito (Daphnia magna 48 h)", unit: "−log10 mol/L", digits: 2 },
-    log10_lc50: { label: "log10 LC50 (mg/L)", unit: "log10 mg/L", digits: 2 },
-    uncertainty_std: { label: "Incerteza Bayesiana (σ)", unit: "pLC50", digits: 2 },
-    pathway_prob: { label: "Probabilidade de Rota (P)", unit: "", digits: 2 },
-    tpsa: { label: "TPSA (Å²)", unit: "Å²", digits: 1 }
-  };
+  function dict() {
+    return I18N[state.lang] || I18N.pt;
+  }
+
+  function t(key, vars) {
+    let val = dict()[key];
+    if (val == null) val = I18N.pt[key] || key;
+    if (typeof val !== "string" || !vars) return val;
+    return val.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ""));
+  }
+
+  function localeTag() {
+    return state.lang === "en" ? "en-US" : "pt-BR";
+  }
+
+  function fmtInt(v) {
+    return typeof v === "number" && isFinite(v) ? Math.round(v).toLocaleString(localeTag()) : t("na");
+  }
+
+  function fmt(v, d = 2) {
+    if (typeof v !== "number" || !isFinite(v)) return t("na");
+    const s = v.toFixed(d);
+    return state.lang === "pt" ? s.replace(".", ",") : s;
+  }
+
+  function fmtSigned(v, d = 2) {
+    if (typeof v !== "number" || !isFinite(v)) return t("na");
+    return (v >= 0 ? "+" : "") + fmt(v, d);
+  }
+
+  function plural(n, sk, pk) {
+    return n === 1 ? t(sk) : t(pk);
+  }
+
+  function axisMeta(k) {
+    return (dict().axis_meta || I18N.pt.axis_meta)[k] || { label: k, unit: "", digits: 2 };
+  }
 
   const ALL_3D_POINTS = [];
+  const NODE_LOOKUP = {};
   DATA.compounds.forEach(comp => {
     comp.nodes.forEach(n => {
-      ALL_3D_POINTS.push({
+      const pt = {
         key: `${comp.id}::${n.id}`,
         cid: comp.id,
         compName: comp.name,
         casrn: comp.casrn,
+        dtxsid: comp.dtxsid,
         ad_status: comp.ad_status,
         max_tanimoto: comp.max_tanimoto,
+        node_ad_breakdown: comp.node_ad_breakdown || {},
+        ecotox_experimental_pLC50: comp.ecotox_experimental_pLC50,
+        test_daphnia_48h_pLC50: comp.test_daphnia_48h_pLC50,
         cascade_size: comp.n_nodes,
         cascade_edges: comp.n_edges,
         risk_escalated: comp.risk_escalated,
@@ -1330,6 +2315,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         mw: n.mw,
         logp: n.logp,
         tpsa: n.tpsa,
+        pka: n.pka,
         plc50_pred: n.plc50_pred,
         lc50_pred: n.lc50_pred,
         log10_lc50: n.log10_lc50,
@@ -1337,8 +2323,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         ci_high: n.ci_high,
         uncertainty_std: n.uncertainty_std,
         pathway_prob: n.pathway_prob,
+        pathway_prob_ci_low: n.pathway_prob_ci_low,
+        pathway_prob_ci_high: n.pathway_prob_ci_high,
         risk_level: n.risk_level
-      });
+      };
+      ALL_3D_POINTS.push(pt);
+      NODE_LOOKUP[pt.key] = pt;
     });
   });
 
@@ -1363,16 +2353,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       .replace(/"/g, "&quot;");
   }
 
-  function fmt(v, d = 2) {
-    return typeof v === "number" && isFinite(v) ? v.toFixed(d).replace(".", ",") : "Indisponível";
-  }
-
-  function fmtDot(v, d = 2) {
-    return typeof v === "number" && isFinite(v) ? v.toFixed(d) : "N/A";
-  }
-
   function riskLabel(r) {
-    return RISK_LABELS[r] || RISK_LABELS.UNDETERMINED;
+    const map = dict().risk;
+    return map[r] || map.UNDETERMINED;
   }
 
   function riskBadge(r) {
@@ -1380,13 +2363,74 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     return `<span class="risk-badge risk-${esc(k)}">${esc(riskLabel(k))}</span>`;
   }
 
+  function adLabel(status) {
+    const map = dict().ad;
+    return map[status] || map.UNDETERMINED;
+  }
+
   function adBadge(status) {
     const k = status || "UNDETERMINED";
-    return `<span class="ad-badge ad-${esc(k)}">${esc(AD_LABELS[k] || "Indeterminado")}</span>`;
+    return `<span class="ad-badge ad-${esc(k)}">${esc(adLabel(k))}</span>`;
   }
 
   function pwLabel(pw) {
-    return PATHWAY_LABELS[pw] || pw;
+    return dict().pw[pw] || pw;
+  }
+
+  function pwShort(pw) {
+    return dict().pw_short[pw] || pw;
+  }
+
+  function genRoleLabel(gen) {
+    return gen === 0 ? t("precursor_g0") : t("metabolite_g", { g: gen });
+  }
+
+  function csvCell(val) {
+    const s = val == null ? "" : String(val);
+    if (/[",\r\n;]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    const lines = [headers.map(csvCell).join(",")];
+    rows.forEach(r => lines.push(r.map(csvCell).join(",")));
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  function exportCompoundsCsv(items, tag) {
+    const rows = items.map(c => [
+      c.name,
+      c.casrn || "",
+      c.dtxsid || "",
+      c.inchikey || "",
+      c.smiles || "",
+      c.n_nodes,
+      c.n_edges,
+      c.max_generation,
+      c.has_tps ? t("yes") : t("no"),
+      c.active_pathways.map(p => pwShort(p)).join("; "),
+      riskLabel(c.g0_risk),
+      c.g0_plc50 != null ? c.g0_plc50 : "",
+      c.g0_std != null ? c.g0_std : "",
+      c.g0_lc50 != null ? c.g0_lc50 : "",
+      c.peak_tp_plc50 != null ? c.peak_tp_plc50 : "",
+      c.peak_tp_risk ? riskLabel(c.peak_tp_risk) : "",
+      c.delta_plc50 != null ? c.delta_plc50 : "",
+      c.risk_escalated ? t("yes") : t("no"),
+      adLabel(c.ad_status),
+      c.max_tanimoto != null ? c.max_tanimoto : "",
+      c.ecotox_experimental_pLC50 != null ? c.ecotox_experimental_pLC50 : "",
+      c.test_daphnia_48h_pLC50 != null ? c.test_daphnia_48h_pLC50 : ""
+    ]);
+    downloadCsv(`abcchem_${tag}_${state.lang}.csv`, dict().csv_comp_headers, rows);
   }
 
   function switchTab(tabId) {
@@ -1398,11 +2442,72 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         draw3DScene();
       });
     }
+    if (tabId === "tab-compare") {
+      renderCompareTab();
+    }
   }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
+  document.getElementById("btn-open-compare").addEventListener("click", () => switchTab("tab-compare"));
+
+  function updateCompareShortcut() {
+    document.getElementById("btn-open-compare").textContent = `${t("compare_shortcut")} (${state.compareKeys.length}/3)`;
+  }
+
+  function applyStaticTranslations() {
+    document.documentElement.lang = state.lang === "en" ? "en" : "pt-BR";
+    document.title = t("page_title");
+    document.getElementById("main-nav").setAttribute("aria-label", t("nav_aria"));
+    document.getElementById("search-input").setAttribute("placeholder", t("search_placeholder"));
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (k === "pan_flt_all") {
+        el.textContent = `${t(k)} (${DATA.summary.total_compounds})`;
+      } else {
+        el.textContent = t(k);
+      }
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(el => {
+      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+    });
+    document.getElementById("lang-pt").classList.toggle("active", state.lang === "pt");
+    document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
+    document.getElementById("legend-3d-float").innerHTML =
+      `<span><span class="leg-dot" style="background:#ef4444;"></span>${esc(riskLabel("CRITICAL"))}</span>` +
+      `<span><span class="leg-dot" style="background:#f97316;"></span>${esc(riskLabel("HIGH"))}</span>` +
+      `<span><span class="leg-dot" style="background:#eab308;"></span>${esc(riskLabel("MODERATE"))}</span>` +
+      `<span><span class="leg-dot" style="background:#22c55e;"></span>${esc(riskLabel("LOW"))}</span>` +
+      `<span>&#9670; ${esc(t("precursor_g0"))}</span>` +
+      `<span>&#9679; ${esc(state.lang === "en" ? "Metabolite (G1/G2)" : "Metabólito (G1/G2)")}</span>`;
+    document.getElementById("graph-legend-inline").innerHTML =
+      `<span><span class="leg-dot" style="background:#2563eb;"></span>${esc(pwShort("photolysis"))}</span>` +
+      `<span><span class="leg-dot" style="background:#0d9488;"></span>${esc(pwShort("hydrolysis"))}</span>` +
+      `<span><span class="leg-dot" style="background:#9333ea;"></span>${esc(pwShort("oxidation"))}</span>` +
+      `<span><span class="leg-dot" style="background:#475569;"></span>${esc(pwLabel("envmicro"))}</span>`;
+    updateCompareShortcut();
+  }
+
+  function setLanguage(lang) {
+    state.lang = lang === "en" ? "en" : "pt";
+    try {
+      window.localStorage.setItem("abcchem_dashboard_lang", state.lang);
+    } catch (e) {}
+    applyStaticTranslations();
+    populate3DHighlightSelect();
+    populateComparePickers();
+    renderHeaderAndOverview();
+    renderExplorerList();
+    renderCompareTab();
+    renderPanorama();
+    renderAuditTab();
+    draw3DScene();
+    renderInspector3D();
+  }
+
+  document.getElementById("lang-pt").addEventListener("click", () => setLanguage("pt"));
+  document.getElementById("lang-en").addEventListener("click", () => setLanguage("en"));
 
   function bindSvgTips(container) {
     container.querySelectorAll(".tip-target").forEach(el => {
@@ -1418,14 +2523,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const indiv = bench.individual_models || {};
 
     document.getElementById("header-badges").innerHTML = [
-      `${s.qsar_compounds.toLocaleString("pt-BR")} compostos ECOTOX 48 h`,
-      `${s.total_active_rules} regras SMARTS/SMIRKS`,
-      `${s.total_compounds} compostos avaliados`,
-      `${s.total_nodes} nós · ${s.total_edges.toLocaleString("pt-BR")} arestas`
-    ].map(t => `<span class="hbadge">${esc(t)}</span>`).join("");
+      t("hb_ecotox", { n: fmtInt(s.qsar_compounds) }),
+      t("hb_rules", { n: fmtInt(s.total_active_rules) }),
+      t("hb_comps", { n: fmtInt(s.total_compounds) }),
+      t("hb_graph", { nodes: fmtInt(s.total_nodes), edges: fmtInt(s.total_edges) })
+    ].map(txt => `<span class="hbadge">${esc(txt)}</span>`).join("");
 
     const candidateModels = [
-      { name: "Comitê Bayesiano Calibrado", data: comm },
+      { name: t("committee_full"), data: comm },
       { name: "Bayesian Ridge (meta)", data: indiv.bayesian_ridge_meta },
       { name: "GNN (GINEConv)", data: indiv.gnn },
       { name: "Random Forest", data: indiv.random_forest },
@@ -1433,38 +2538,38 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       { name: "DNN (PyTorch)", data: indiv.dnn }
     ].filter(m => m.data && m.data.test_metrics && typeof m.data.test_metrics.r2 === "number");
     candidateModels.sort((a, b) => b.data.test_metrics.r2 - a.data.test_metrics.r2);
-    const bestM = candidateModels[0] || { name: "Indisponível", data: { test_metrics: {} } };
+    const bestM = candidateModels[0] || { name: t("na"), data: { test_metrics: {} } };
 
     const kpis = [
       {
-        l: "Base de Treino (Daphnia magna 48 h)",
-        v: s.qsar_compounds.toLocaleString("pt-BR"),
-        sub: `${s.ecotox_unique_rows.toLocaleString("pt-BR")} registros experimentais deduplicados`
+        l: t("kpi_train_l"),
+        v: fmtInt(s.qsar_compounds),
+        sub: t("kpi_train_s", { n: fmtInt(s.ecotox_unique_rows) })
       },
       {
-        l: "Melhor R² no Teste Independente",
+        l: t("kpi_r2_l"),
         v: fmt(bestM.data.test_metrics.r2, 3),
         sub: `${bestM.name} (RMSE = ${fmt(bestM.data.test_metrics.rmse, 3)})`
       },
       {
-        l: "Cobertura Bayesiana IC 95% (Comitê)",
+        l: t("kpi_uq_l"),
         v: fmt(comm.test_uq_metrics && comm.test_uq_metrics.picp, 3),
-        sub: `Alvo nominal 0,950 (escala = ${fmt(comm.calibration_scale, 3)})`
+        sub: t("kpi_uq_s", { s: fmt(comm.calibration_scale, 3) })
       },
       {
-        l: "Regras SMARTS/SMIRKS Ativas",
-        v: s.total_active_rules.toLocaleString("pt-BR"),
-        sub: `${s.cts_photolysis_rules} fotólise + ${s.cts_hydrolysis_rules} hidrólise CTS integradas`
+        l: t("kpi_rules_l"),
+        v: fmtInt(s.total_active_rules),
+        sub: t("kpi_rules_s", { ph: fmtInt(s.cts_photolysis_rules), hy: fmtInt(s.cts_hydrolysis_rules) })
       },
       {
-        l: "Base Consolidada Avaliada",
-        v: `${s.total_compounds} compostos`,
-        sub: `${s.total_nodes} nós (${s.total_edges.toLocaleString("pt-BR")} arestas dirigidas)`
+        l: t("kpi_cohort_l"),
+        v: t("kpi_cohort_v", { n: fmtInt(s.total_compounds) }),
+        sub: t("kpi_cohort_s", { nodes: fmtInt(s.total_nodes), edges: fmtInt(s.total_edges) })
       },
       {
-        l: "Amplificações de Risco GHS/EPA",
+        l: t("kpi_esc_l"),
         v: `${s.total_escalations}/${s.total_compounds}`,
-        sub: `${s.transforming_compounds} com cascata ativa · ${s.zero_tp_count} apenas precursor`
+        sub: t("kpi_esc_s", { tr: s.transforming_compounds, no: s.zero_tp_count })
       }
     ];
     document.getElementById("overview-kpis").innerHTML = kpis.map(k =>
@@ -1472,11 +2577,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     ).join("");
 
     const nTest = comm.test_metrics ? Math.round(comm.test_metrics.n_samples) : 0;
-    document.getElementById("bench-sub").textContent =
-      `Avaliação em teste independente (n = ${nTest}, sem sobreposição de InChIKey) em pLC50 (−log10 mol/L)`;
+    document.getElementById("bench-sub").textContent = t("bench_sub", { n: nTest });
 
     const models = [
-      { label: "Comitê Calibrado", data: comm },
+      { label: t("committee_short"), data: comm },
       { label: "Bayesian Ridge", data: indiv.bayesian_ridge_meta },
       { label: "Random Forest", data: indiv.random_forest },
       { label: "GNN (GINEConv)", data: indiv.gnn },
@@ -1498,24 +2602,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const ymax = 1.8;
     const sy = v => mt + ph - (Math.max(0, v) / ymax) * ph;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
-    [0, 0.5, 1.0, 1.5].forEach(t => {
-      const y = sy(t);
+    [0, 0.5, 1.0, 1.5].forEach(tVal => {
+      const y = sy(tVal);
       svg += `<line x1="${ml}" y1="${y}" x2="${W - mr}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${ml - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#475569">${t.toFixed(1).replace(".", ",")}</text>`;
+      svg += `<text x="${ml - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#475569">${fmt(tVal, 1)}</text>`;
     });
     svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
     svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
 
     const metrics = [
-      { k: "rmse", n: "RMSE (menor melhor)", c: "#2563eb" },
-      { k: "mae", n: "MAE (menor melhor)", c: "#0ea5e9" },
-      { k: "r2", n: "R² (maior melhor)", c: "#10b981" }
+      { k: "rmse", n: t("rmse_leg"), c: "#2563eb" },
+      { k: "mae", n: t("mae_leg"), c: "#0ea5e9" },
+      { k: "r2", n: t("r2_leg"), c: "#10b981" }
     ];
     let lx = ml + 6;
     metrics.forEach(m => {
       svg += `<rect x="${lx}" y="7" width="11" height="11" rx="2" fill="${m.c}"/>`;
-      svg += `<text x="${lx + 15}" y="16" font-size="10.5" font-weight="600" fill="#334155">${m.n}</text>`;
-      lx += 160;
+      svg += `<text x="${lx + 15}" y="16" font-size="10.5" font-weight="600" fill="#334155">${esc(m.n)}</text>`;
+      lx += 165;
     });
 
     const gw = pw / models.length;
@@ -1528,7 +2632,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const bx = sx0 + j * (bw + 3);
         const by = sy(val);
         const bh = mt + ph - by;
-        const tip = `<b>${esc(m.label)}</b><br>${met.n}: <b>${fmt(val, 3)}</b>`;
+        const tip = `<b>${esc(m.label)}</b><br>${esc(met.n)}: <b>${fmt(val, 3)}</b>`;
         svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${met.c}" class="tip-target" data-tip="${esc(tip)}"/>`;
         svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${fmt(val, 2)}</text>`;
       });
@@ -1545,14 +2649,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const pw = W - ml - mr, ph = H - mt - mb;
     const sy = v => mt + ph - Math.min(1.05, Math.max(0, v)) * ph;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
-    [0, 0.25, 0.5, 0.75, 1.0].forEach(t => {
-      const y = sy(t);
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(tVal => {
+      const y = sy(tVal);
       svg += `<line x1="${ml}" y1="${y}" x2="${W - mr}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${ml - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#475569">${t.toFixed(2).replace(".", ",")}</text>`;
+      svg += `<text x="${ml - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#475569">${fmt(tVal, 2)}</text>`;
     });
     const y95 = sy(0.95);
     svg += `<line x1="${ml}" y1="${y95}" x2="${W - mr}" y2="${y95}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4"/>`;
-    svg += `<text x="${W - mr - 4}" y="${y95 - 5}" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">Alvo nominal 0,95</text>`;
+    svg += `<text x="${W - mr - 4}" y="${y95 - 5}" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">${esc(t("target_95"))}</text>`;
     svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
     svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
 
@@ -1567,7 +2671,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const bx = cx - bw / 2;
       const by = sy(picp);
       const bh = mt + ph - by;
-      const tip = `<b>${esc(m.label)}</b><br>PICP (IC 95%): <b>${fmt(picp, 3)}</b><br>MPIW: <b>${fmt(mpiw, 3)}</b>`;
+      const tip = `<b>${esc(m.label)}</b><br>PICP (95%): <b>${fmt(picp, 3)}</b><br>MPIW: <b>${fmt(mpiw, 3)}</b>`;
       svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${col}" class="tip-target" data-tip="${esc(tip)}"/>`;
       svg += `<text x="${cx.toFixed(1)}" y="${Math.min(by - 5, picp >= 0.9 ? y95 - 5 : by - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${fmt(picp, 3)}</text>`;
       if (bh > 34) {
@@ -1583,7 +2687,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   }
 
   function renderBenchTable(models) {
-    let html = `<table><thead><tr><th>Modelo</th><th>RMSE</th><th>MAE</th><th>R²</th><th>PICP (IC 95%)</th><th>MPIW</th><th>n (teste)</th></tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>${esc(t("th_model"))}</th><th>RMSE</th><th>MAE</th><th>R²</th><th>PICP (95%)</th><th>MPIW</th><th>${esc(t("th_ntest"))}</th></tr></thead><tbody>`;
     models.forEach(m => {
       const tm = m.data.test_metrics || {};
       const uq = m.data.test_uq_metrics || {};
@@ -1596,10 +2700,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function renderAdStratTable(byAd) {
     const order = ["IN_DOMAIN", "BORDERLINE", "OUT_OF_DOMAIN"].filter(k => byAd[k]);
     if (!order.length) {
-      document.getElementById("ad-strat-table-wrap").innerHTML = `<div style="padding:10px;font-size:0.82rem;color:var(--text-soft);">Estratificação por domínio indisponível.</div>`;
+      document.getElementById("ad-strat-table-wrap").innerHTML = `<div style="padding:10px;font-size:0.82rem;color:var(--text-soft);">${esc(t("ad_unavailable"))}</div>`;
       return;
     }
-    let html = `<table><thead><tr><th>Faixa de Domínio</th><th>n</th><th>RMSE</th><th>MAE</th><th>R²</th><th>PICP (95%)</th><th>MPIW</th></tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>${esc(t("th_ad_band"))}</th><th>n</th><th>RMSE</th><th>MAE</th><th>R²</th><th>PICP (95%)</th><th>MPIW</th></tr></thead><tbody>`;
     order.forEach(k => {
       const st = byAd[k];
       const rg = st.regression || {};
@@ -1615,29 +2719,34 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const card = document.getElementById(prefix + "-evolution-card");
     if (!card || !evo || !evo.before || !evo.after) return;
     card.style.display = "block";
-    document.getElementById(prefix + "-evolution-sub").textContent =
-      `Ciclo #${evo.cycle_id} (semente = ${evo.seed}, épocas = ${evo.epochs}, n_validados = ${evo.validated_compounds.toLocaleString("pt-BR")}) — comparação direta no mesmo conjunto de teste independente (n = ${evo.after.committee.n_test})`;
+    document.getElementById(prefix + "-evolution-sub").textContent = t("evo_sub", {
+      id: evo.cycle_id,
+      seed: evo.seed,
+      epochs: evo.epochs,
+      nv: fmtInt(evo.validated_compounds),
+      nt: evo.after.committee.n_test
+    });
     const bC = evo.before.committee || {};
     const aC = evo.after.committee || {};
     const dC = (evo.delta || {}).committee || {};
-    const fmtDelta = v => typeof v === "number" && isFinite(v) ? `${v >= 0 ? "+" : ""}${v.toFixed(4).replace(".", ",")}` : "Indisponível";
-    let html = `<table><thead><tr><th>Modelo</th><th>RMSE (Antes &rarr; Depois / &Delta;)</th><th>MAE (Antes &rarr; Depois / &Delta;)</th><th>R² (Antes &rarr; Depois / &Delta;)</th><th>PICP 95% (Antes &rarr; Depois / &Delta;)</th><th>MPIW (Antes &rarr; Depois / &Delta;)</th></tr></thead><tbody>`;
-    html += `<tr><td><b>Comitê Bayesiano Calibrado</b></td>` +
-      `<td>${fmt(bC.rmse, 3)} &rarr; <b>${fmt(aC.rmse, 3)}</b> (${fmtDelta(dC.rmse)})</td>` +
-      `<td>${fmt(bC.mae, 3)} &rarr; <b>${fmt(aC.mae, 3)}</b> (${fmtDelta(dC.mae)})</td>` +
-      `<td>${fmt(bC.r2, 3)} &rarr; <b>${fmt(aC.r2, 3)}</b> (${fmtDelta(dC.r2)})</td>` +
-      `<td>${fmt(bC.picp, 3)} &rarr; <b>${fmt(aC.picp, 3)}</b> (${fmtDelta(dC.picp)})</td>` +
-      `<td>${fmt(bC.mpiw, 3)} &rarr; <b>${fmt(aC.mpiw, 3)}</b> (${fmtDelta(dC.mpiw)})</td></tr>`;
+    const ba = t("th_before_after");
+    let html = `<table><thead><tr><th>${esc(t("th_model"))}</th><th>RMSE (${esc(ba)})</th><th>MAE (${esc(ba)})</th><th>R² (${esc(ba)})</th><th>PICP 95% (${esc(ba)})</th><th>MPIW (${esc(ba)})</th></tr></thead><tbody>`;
+    html += `<tr><td><b>${esc(t("committee_full"))}</b></td>` +
+      `<td>${fmt(bC.rmse, 3)} &rarr; <b>${fmt(aC.rmse, 3)}</b> (${fmtSigned(dC.rmse, 4)})</td>` +
+      `<td>${fmt(bC.mae, 3)} &rarr; <b>${fmt(aC.mae, 3)}</b> (${fmtSigned(dC.mae, 4)})</td>` +
+      `<td>${fmt(bC.r2, 3)} &rarr; <b>${fmt(aC.r2, 3)}</b> (${fmtSigned(dC.r2, 4)})</td>` +
+      `<td>${fmt(bC.picp, 3)} &rarr; <b>${fmt(aC.picp, 3)}</b> (${fmtSigned(dC.picp, 4)})</td>` +
+      `<td>${fmt(bC.mpiw, 3)} &rarr; <b>${fmt(aC.mpiw, 3)}</b> (${fmtSigned(dC.mpiw, 4)})</td></tr>`;
     Object.keys((evo.delta || {}).individual_models || {}).forEach(mn => {
       const bm = (evo.before.individual_models || {})[mn] || {};
       const am = (evo.after.individual_models || {})[mn] || {};
       const dm = ((evo.delta || {}).individual_models || {})[mn] || {};
       html += `<tr><td>${esc(MODEL_LABELS[mn] || mn)}</td>` +
-        `<td>${fmt(bm.rmse, 3)} &rarr; ${fmt(am.rmse, 3)} (${fmtDelta(dm.rmse)})</td>` +
-        `<td>${fmt(bm.mae, 3)} &rarr; ${fmt(am.mae, 3)} (${fmtDelta(dm.mae)})</td>` +
-        `<td>${fmt(bm.r2, 3)} &rarr; ${fmt(am.r2, 3)} (${fmtDelta(dm.r2)})</td>` +
-        `<td>${fmt(bm.picp, 3)} &rarr; ${fmt(am.picp, 3)} (${fmtDelta(dm.picp)})</td>` +
-        `<td>${fmt(bm.mpiw, 3)} &rarr; ${fmt(am.mpiw, 3)} (${fmtDelta(dm.mpiw)})</td></tr>`;
+        `<td>${fmt(bm.rmse, 3)} &rarr; ${fmt(am.rmse, 3)} (${fmtSigned(dm.rmse, 4)})</td>` +
+        `<td>${fmt(bm.mae, 3)} &rarr; ${fmt(am.mae, 3)} (${fmtSigned(dm.mae, 4)})</td>` +
+        `<td>${fmt(bm.r2, 3)} &rarr; ${fmt(am.r2, 3)} (${fmtSigned(dm.r2, 4)})</td>` +
+        `<td>${fmt(bm.picp, 3)} &rarr; ${fmt(am.picp, 3)} (${fmtSigned(dm.picp, 4)})</td>` +
+        `<td>${fmt(bm.mpiw, 3)} &rarr; ${fmt(am.mpiw, 3)} (${fmtSigned(dm.mpiw, 4)})</td></tr>`;
     });
     html += `</tbody></table>`;
     document.getElementById(prefix + "-evolution-table").innerHTML = html;
@@ -1656,12 +2765,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       [sx(9.2), sy(8.2)], [sx(3), sy(2)], [sx(2), sy(2)]
     ].map(p => p.map(x => x.toFixed(1)).join(",")).join(" ");
     svg += `<polygon points="${band}" fill="#eff6ff"/>`;
-    [2, 3, 4, 5, 6, 7, 8, 9].forEach(t => {
-      const gx = sx(t), gy = sy(t);
+    [2, 3, 4, 5, 6, 7, 8, 9].forEach(tVal => {
+      const gx = sx(tVal), gy = sy(tVal);
       svg += `<line x1="${gx}" y1="${mt}" x2="${gx}" y2="${mt + ph}" stroke="#e2e8f0" stroke-width="1"/>`;
       svg += `<line x1="${ml}" y1="${gy}" x2="${W - mr}" y2="${gy}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${gx}" y="${mt + ph + 16}" text-anchor="middle" font-size="10.5" fill="#475569">${t}</text>`;
-      svg += `<text x="${ml - 8}" y="${gy + 4}" text-anchor="end" font-size="10.5" fill="#475569">${t}</text>`;
+      svg += `<text x="${gx}" y="${mt + ph + 16}" text-anchor="middle" font-size="10.5" fill="#475569">${tVal}</text>`;
+      svg += `<text x="${ml - 8}" y="${gy + 4}" text-anchor="end" font-size="10.5" fill="#475569">${tVal}</text>`;
     });
     svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
     svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.5"/>`;
@@ -1674,7 +2783,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       DATA.compounds.forEach(c => {
         if (c.ecotox_experimental_pLC50 == null || c.g0_plc50 == null) return;
         const cx = sx(c.ecotox_experimental_pLC50), cy = sy(c.g0_plc50);
-        const tip = `<b>${esc(c.name)}</b> (ECOTOX Experimental)<br>Experimental: <b>${fmt(c.ecotox_experimental_pLC50, 2)}</b><br>Comitê: <b>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</b>`;
+        const tip = `<b>${esc(c.name)}</b> (${esc(t("parity_exp_lbl"))})<br>${esc(t("parity_exp_lbl"))}: <b>${fmt(c.ecotox_experimental_pLC50, 2)}</b><br>${esc(t("parity_committee"))}: <b>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</b>`;
         svg += `<polygon points="${cx},${cy - 5.2} ${cx + 5.2},${cy} ${cx},${cy + 5.2} ${cx - 5.2},${cy}" fill="#0d9488" stroke="#0f172a" stroke-width="0.9" class="tip-target" data-tip="${esc(tip)}"/>`;
       });
     }
@@ -1686,12 +2795,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const yhi = Math.max(mt, sy(c.g0_plc50 + (c.g0_std || 0)));
         svg += `<line x1="${cx}" y1="${yhi}" x2="${cx}" y2="${ylo}" stroke="#94a3b8" stroke-width="1.3"/>`;
         const col = RISK_COLORS[c.g0_risk] || "#ea580c";
-        const tip = `<b>${esc(c.name)}</b> (US EPA T.E.S.T.)<br>Referência T.E.S.T.: <b>${fmt(c.test_daphnia_48h_pLC50, 2)}</b><br>Comitê: <b>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</b>`;
+        const tip = `<b>${esc(c.name)}</b> (US EPA T.E.S.T.)<br>${esc(t("parity_ref_test"))}: <b>${fmt(c.test_daphnia_48h_pLC50, 2)}</b><br>${esc(t("parity_committee"))}: <b>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</b>`;
         svg += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="${col}" stroke="#0f172a" stroke-width="1.2" class="tip-target" data-tip="${esc(tip)}"/>`;
       });
     }
-    svg += `<text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">Referência 48 h — pLC50 (−log10 mol/L)</text>`;
-    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">Comitê Predito (pLC50)</text>`;
+    svg += `<text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${esc(t("parity_x"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("parity_y"))}</text>`;
     svg += `</svg>`;
     const host = document.getElementById("chart-parity");
     host.innerHTML = svg;
@@ -1711,7 +2820,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function renderMolecule2DSvg(inchikey) {
     const st = DATA.structures[inchikey];
     if (!st || !st.atoms || !st.atoms.length) {
-      return `<div style="font-size:0.78rem;color:var(--text-soft);">Estrutura 2D indisponível</div>`;
+      return `<div style="font-size:0.78rem;color:var(--text-soft);">${esc(t("struct_unavail"))}</div>`;
     }
     const [minx, miny, maxx, maxy] = st.bbox;
     const spanX = Math.max(1.5, maxx - minx);
@@ -1760,22 +2869,30 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   const canvas3d = document.getElementById("canvas-3d");
   const ctx3d = canvas3d.getContext("2d");
 
-  function init3DControls() {
+  function populate3DHighlightSelect() {
     const sel = document.getElementById("highlight-3d");
+    const prev = state3d.highlightCid || "";
+    sel.innerHTML = `<option value="">${esc(t("d3_hl_none"))}</option>`;
     DATA.compounds.forEach(c => {
       const opt = document.createElement("option");
       opt.value = c.id;
-      opt.textContent = `${c.name} (${c.n_nodes} ${c.n_nodes === 1 ? "nó" : "nós"} · ${riskLabel(c.peak_tp_risk || c.g0_risk)})`;
+      opt.textContent = `${c.name} (${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")} · ${riskLabel(c.peak_tp_risk || c.g0_risk)})`;
       sel.appendChild(opt);
     });
+    sel.value = prev;
+  }
+
+  function init3DControls() {
+    populate3DHighlightSelect();
     if (ALL_3D_POINTS.length) {
       const diclo = ALL_3D_POINTS.find(p => p.compName === "Diclofenac" && p.generation === 0);
       state3d.selectedPointKey = diclo ? diclo.key : ALL_3D_POINTS[0].key;
     }
 
-    ["scope-3d", "axis-x-3d", "axis-y-3d", "axis-z-3d", "risk-3d", "highlight-3d"].forEach(id => {
+    ["scope-3d", "ad-3d", "axis-x-3d", "axis-y-3d", "axis-z-3d", "risk-3d", "highlight-3d"].forEach(id => {
       document.getElementById(id).addEventListener("change", () => {
         state3d.scope = document.getElementById("scope-3d").value;
+        state3d.adFilter = document.getElementById("ad-3d").value;
         state3d.axisX = document.getElementById("axis-x-3d").value;
         state3d.axisY = document.getElementById("axis-y-3d").value;
         state3d.axisZ = document.getElementById("axis-z-3d").value;
@@ -1807,6 +2924,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     });
 
+    document.getElementById("btn-3d-links").addEventListener("click", () => {
+      state3d.showLinks = !state3d.showLinks;
+      document.getElementById("btn-3d-links").classList.toggle("active", state3d.showLinks);
+      draw3DScene();
+    });
     document.getElementById("btn-3d-zin").addEventListener("click", () => {
       state3d.zoom = Math.min(2.8, state3d.zoom * 1.18);
       draw3DScene();
@@ -1866,13 +2988,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (hit) {
         canvas3d.style.cursor = "pointer";
         const p = hit.pt;
-        const genTxt = p.generation === 0 ? "Precursor (G0)" : `Metabólito (G${p.generation})`;
         showTip(e,
-          `<b>${esc(p.compName)}</b> · ${esc(p.id)} (${genTxt})<br>` +
-          `Risco GHS/EPA: <b>${esc(riskLabel(p.risk_level))}</b><br>` +
+          `<b>${esc(p.compName)}</b> · ${esc(p.id)} (${esc(genRoleLabel(p.generation))})<br>` +
+          `${esc(t("th_risk"))}: <b>${esc(riskLabel(p.risk_level))}</b> | AD: <b>${esc(adLabel(p.ad_status))}</b><br>` +
           `pLC50 (48 h): <b>${fmt(p.plc50_pred, 2)} &plusmn; ${fmt(p.uncertainty_std, 2)}</b><br>` +
-          `LC50: <b>${fmt(p.lc50_pred, 2)} mg/L</b> | Prob. de Rota: ${fmt(p.pathway_prob, 2)}<br>` +
-          `Massa Molar: ${fmt(p.mw, 1)} Da | LogP: ${fmt(p.logp, 2)} | TPSA: ${fmt(p.tpsa, 1)} Å²`
+          `LC50: <b>${fmt(p.lc50_pred, 2)} mg/L</b> | ${esc(t("kv_prob"))}: ${fmt(p.pathway_prob, 2)}<br>` +
+          `${esc(t("kv_mw"))}: ${fmt(p.mw, 1)} Da | LogP: ${fmt(p.logp, 2)} | TPSA: ${fmt(p.tpsa, 1)} Å²`
         );
       } else {
         canvas3d.style.cursor = "grab";
@@ -1923,7 +3044,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function getFiltered3DPoints() {
     return ALL_3D_POINTS.filter(p => {
       if (state3d.scope === "G0" && p.generation !== 0) return false;
+      if (state3d.scope === "G1" && p.generation !== 1) return false;
+      if (state3d.scope === "G2" && p.generation !== 2) return false;
       if (state3d.scope === "TPS" && p.generation === 0) return false;
+      if (state3d.adFilter === "IN_DOMAIN" && p.ad_status !== "IN_DOMAIN") return false;
+      if (state3d.adFilter === "BORDERLINE" && p.ad_status !== "BORDERLINE") return false;
+      if (state3d.adFilter === "OUT_OF_DOMAIN") {
+        const hasOod = p.ad_status === "OUT_OF_DOMAIN" || ((p.node_ad_breakdown || {}).OUT_OF_DOMAIN || 0) > 0;
+        if (!hasOod) return false;
+      }
       if (state3d.risk !== "ALL" && p.risk_level !== state3d.risk) return false;
       const vx = p[state3d.axisX], vy = p[state3d.axisY], vz = p[state3d.axisZ];
       return typeof vx === "number" && isFinite(vx) && typeof vy === "number" && isFinite(vy) && typeof vz === "number" && isFinite(vz);
@@ -1963,13 +3092,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   function draw3DScene() {
     const W = canvas3d.clientWidth || 720;
-    const H = canvas3d.clientHeight || 590;
+    const H = canvas3d.clientHeight || 570;
     ctx3d.clearRect(0, 0, W, H);
 
     const pts = getFiltered3DPoints();
+    const xm = axisMeta(state3d.axisX), ym = axisMeta(state3d.axisY), zm = axisMeta(state3d.axisZ);
+    const oodTotal = (DATA.summary.ad_node_totals || {}).OUT_OF_DOMAIN || 0;
+    const oodCascades = DATA.compounds.filter(c => ((c.node_ad_breakdown || {}).OUT_OF_DOMAIN || 0) > 0).length;
     document.getElementById("subtitle-3d").textContent =
-      `Exibindo ${pts.length} de ${ALL_3D_POINTS.length} moléculas reais (${DATA.summary.total_compounds} compostos consolidados) — ` +
-      `Eixo X: ${AXIS_META[state3d.axisX].label} | Eixo Y: ${AXIS_META[state3d.axisY].label} | Eixo Z: ${AXIS_META[state3d.axisZ].label}`;
+      t("d3_sub", { n: pts.length, tot: ALL_3D_POINTS.length, c: DATA.summary.total_compounds, x: xm.label, y: ym.label, z: zm.label }) +
+      (state3d.adFilter === "OUT_OF_DOMAIN" ? t("d3_ood_note", { casc: oodCascades, cnt: oodTotal }) : "");
 
     const [xMin, xMax] = computeAxisBounds(pts, state3d.axisX);
     const [yMin, yMax] = computeAxisBounds(pts, state3d.axisY);
@@ -1996,12 +3128,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     });
 
     ctx3d.strokeStyle = "rgba(148, 163, 184, 0.12)";
-    for (let t = -0.5; t <= 0.5; t += 0.5) {
-      const a1 = project3D(t, -1, -1, W, H), b1 = project3D(t, -1, 1, W, H);
+    for (let gStep = -0.5; gStep <= 0.5; gStep += 0.5) {
+      const a1 = project3D(gStep, -1, -1, W, H), b1 = project3D(gStep, -1, 1, W, H);
       ctx3d.beginPath(); ctx3d.moveTo(a1.sx, a1.sy); ctx3d.lineTo(b1.sx, b1.sy); ctx3d.stroke();
-      const a2 = project3D(-1, -1, t, W, H), b2 = project3D(1, -1, t, W, H);
+      const a2 = project3D(-1, -1, gStep, W, H), b2 = project3D(1, -1, gStep, W, H);
       ctx3d.beginPath(); ctx3d.moveTo(a2.sx, a2.sy); ctx3d.lineTo(b2.sx, b2.sy); ctx3d.stroke();
-      const a3 = project3D(-1, t, -1, W, H), b3 = project3D(1, t, -1, W, H);
+      const a3 = project3D(-1, gStep, -1, W, H), b3 = project3D(1, gStep, -1, W, H);
       ctx3d.beginPath(); ctx3d.moveTo(a3.sx, a3.sy); ctx3d.lineTo(b3.sx, b3.sy); ctx3d.stroke();
     }
 
@@ -2022,22 +3154,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       ctx3d.textAlign = "center";
       ctx3d.fillText(text, endP.sx, endP.sy - 6);
     };
-    drawAxisLine(xEnd, "#60a5fa", "X: " + AXIS_META[state3d.axisX].label);
-    drawAxisLine(yEnd, "#34d399", "Y: " + AXIS_META[state3d.axisY].label);
-    drawAxisLine(zEnd, "#c084fc", "Z: " + AXIS_META[state3d.axisZ].label);
+    drawAxisLine(xEnd, "#60a5fa", "X: " + xm.label);
+    drawAxisLine(yEnd, "#34d399", "Y: " + ym.label);
+    drawAxisLine(zEnd, "#c084fc", "Z: " + zm.label);
 
     ctx3d.fillStyle = "rgba(203, 213, 225, 0.72)";
     ctx3d.font = "10px ui-monospace, Menlo, monospace";
-    const xDig = AXIS_META[state3d.axisX].digits;
-    const yDig = AXIS_META[state3d.axisY].digits;
-    const zDig = AXIS_META[state3d.axisZ].digits;
     [0, 0.5, 1].forEach(f => {
       const tx = project3D(-1 + 2 * f, -1.08, -1, W, H);
-      ctx3d.fillText((xMin + f * (xMax - xMin)).toFixed(xDig).replace(".", ","), tx.sx, tx.sy);
+      ctx3d.fillText(fmt(xMin + f * (xMax - xMin), xm.digits), tx.sx, tx.sy);
       const ty = project3D(-1.12, -1 + 2 * f, -1, W, H);
-      ctx3d.fillText((yMin + f * (yMax - yMin)).toFixed(yDig).replace(".", ","), ty.sx, ty.sy);
+      ctx3d.fillText(fmt(yMin + f * (yMax - yMin), ym.digits), ty.sx, ty.sy);
       const tz = project3D(-1, -1.08, -1 + 2 * f, W, H);
-      ctx3d.fillText((zMin + f * (zMax - zMin)).toFixed(zDig).replace(".", ","), tz.sx, tz.sy);
+      ctx3d.fillText(fmt(zMin + f * (zMax - zMin), zm.digits), tz.sx, tz.sy);
     });
 
     const projMap = {};
@@ -2053,23 +3182,27 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       return item;
     });
 
-    if (state3d.highlightCid) {
-      const hlComp = DATA.compounds.find(c => c.id === state3d.highlightCid);
-      if (hlComp && hlComp.edges.length) {
-        hlComp.edges.forEach(e => {
-          const a = projMap[`${hlComp.id}::${e.source}`];
-          const b = projMap[`${hlComp.id}::${e.target}`];
+    let drawnEdges = 0;
+    if (state3d.showLinks) {
+      DATA.compounds.forEach(comp => {
+        if (!comp.edges.length) return;
+        const isHlComp = state3d.highlightCid && comp.id === state3d.highlightCid;
+        if (state3d.highlightCid && !isHlComp) return;
+        comp.edges.forEach(e => {
+          const a = projMap[`${comp.id}::${e.source}`];
+          const b = projMap[`${comp.id}::${e.target}`];
           if (!a || !b) return;
+          drawnEdges += 1;
           ctx3d.strokeStyle = PATHWAY_COLORS[e.pathway_type] || "#38bdf8";
-          ctx3d.lineWidth = 2.0;
-          ctx3d.globalAlpha = 0.88;
+          ctx3d.lineWidth = isHlComp ? 2.1 : 1.0;
+          ctx3d.globalAlpha = isHlComp ? 0.9 : 0.28;
           ctx3d.beginPath();
           ctx3d.moveTo(a.sx, a.sy);
           ctx3d.lineTo(b.sx, b.sy);
           ctx3d.stroke();
         });
-        ctx3d.globalAlpha = 1.0;
-      }
+      });
+      ctx3d.globalAlpha = 1.0;
     }
 
     projected.sort((a, b) => a.depth - b.depth);
@@ -2127,6 +3260,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       }
     });
     ctx3d.globalAlpha = 1.0;
+
+    const selPt = NODE_LOOKUP[state3d.selectedPointKey];
+    const selCoordsHtml = selPt
+      ? `${esc(selPt.compName)} (${esc(selPt.id)}) → (${fmt(selPt[state3d.axisX], xm.digits)}, ${fmt(selPt[state3d.axisY], ym.digits)}, ${fmt(selPt[state3d.axisZ], zm.digits)})`
+      : t("na");
+    document.getElementById("coords-3d-bar").innerHTML = `
+      <div class="coord-pill"><strong style="color:#60a5fa;">X · ${esc(xm.label)}</strong>${fmt(xMin, xm.digits)} — ${fmt(xMax, xm.digits)} ${esc(xm.unit)}</div>
+      <div class="coord-pill"><strong style="color:#34d399;">Y · ${esc(ym.label)}</strong>${fmt(yMin, ym.digits)} — ${fmt(yMax, ym.digits)} ${esc(ym.unit)}</div>
+      <div class="coord-pill"><strong style="color:#c084fc;">Z · ${esc(zm.label)}</strong>${fmt(zMin, zm.digits)} — ${fmt(zMax, zm.digits)} ${esc(zm.unit)}</div>
+      <div class="coord-pill"><strong style="color:#38bdf8;">${esc(t("d3_size_enc"))} / ${esc(t("d3_color_enc"))}</strong>${esc(t("d3_size_val"))} · ${esc(t("d3_color_val"))}</div>
+      <div class="coord-pill"><strong style="color:#f8fafc;">${esc(t("d3_sel_coords"))} · ${esc(t("d3_links_label"))}: ${esc(state3d.showLinks ? t("d3_links_on", { n: drawnEdges }) : t("d3_links_off"))}</strong>${selCoordsHtml}</div>
+    `;
   }
 
   function pickPoint3D(evt) {
@@ -2145,34 +3290,114 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const box = document.getElementById("inspector-3d");
     const pt = ALL_3D_POINTS.find(p => p.key === state3d.selectedPointKey) || ALL_3D_POINTS[0];
     if (!pt) {
-      box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-soft);">Nenhum ponto disponível nos filtros atuais.</div>`;
+      box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-soft);">${esc(t("d3_no_pts"))}</div>`;
       return;
     }
-    const genTxt = pt.generation === 0 ? "Precursor (G0)" : `Metabólito (G${pt.generation})`;
+    const isPinned = state.compareKeys.includes(pt.key);
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-        <h3 style="margin:0;">Ficha Técnica 3D — ${esc(pt.id)}</h3>
+        <h3 style="margin:0;">${esc(t("d3_card_title"))} — ${esc(pt.id)}</h3>
         ${riskBadge(pt.risk_level)}
       </div>
       <div class="mol-canvas">${renderMolecule2DSvg(pt.inchikey)}</div>
       <div class="kv-list">
-        <div class="kv-k">Composto</div><div class="kv-v"><b>${esc(pt.compName)}</b></div>
-        <div class="kv-k">Papel</div><div class="kv-v">${esc(genTxt)} · ${pt.cascade_size} ${pt.cascade_size === 1 ? "nó" : "nós"} (${pt.cascade_edges} ${pt.cascade_edges === 1 ? "aresta" : "arestas"})</div>
-        <div class="kv-k">CASRN</div><div class="kv-v">${esc(pt.casrn || "Indisponível")}</div>
-        <div class="kv-k">pLC50 (48 h)</div><div class="kv-v"><b>${fmt(pt.plc50_pred, 3)} &plusmn; ${fmt(pt.uncertainty_std, 3)}</b></div>
-        <div class="kv-k">IC 95% pLC50</div><div class="kv-v">[${fmt(pt.ci_low, 2)}; ${fmt(pt.ci_high, 2)}]</div>
-        <div class="kv-k">LC50 Predita</div><div class="kv-v"><b>${fmt(pt.lc50_pred, 3)} mg/L</b></div>
-        <div class="kv-k">Prob. de Rota</div><div class="kv-v">${fmt(pt.pathway_prob, 3)}</div>
-        <div class="kv-k">Massa Molar</div><div class="kv-v">${fmt(pt.mw, 1)} Da</div>
-        <div class="kv-k">LogP / TPSA</div><div class="kv-v">${fmt(pt.logp, 2)} / ${fmt(pt.tpsa, 1)} Å²</div>
-        <div class="kv-k">Domínio (AD)</div><div class="kv-v">${adBadge(pt.ad_status)} ${pt.max_tanimoto != null ? `(T = ${fmt(pt.max_tanimoto, 2)})` : ""}</div>
+        <div class="kv-k">${esc(t("kv_compound"))}</div><div class="kv-v"><b>${esc(pt.compName)}</b></div>
+        <div class="kv-k">${esc(t("kv_role"))}</div><div class="kv-v">${esc(genRoleLabel(pt.generation))} · ${pt.cascade_size} ${plural(pt.cascade_size, "node_s", "node_p")} (${pt.cascade_edges} ${plural(pt.cascade_edges, "edge_s", "edge_p")})</div>
+        <div class="kv-k">CASRN</div><div class="kv-v">${esc(pt.casrn || t("na"))}</div>
+        <div class="kv-k">${esc(t("kv_plc50"))}</div><div class="kv-v"><b>${fmt(pt.plc50_pred, 3)} &plusmn; ${fmt(pt.uncertainty_std, 3)}</b></div>
+        <div class="kv-k">${esc(t("kv_ci95"))}</div><div class="kv-v">[${fmt(pt.ci_low, 2)}; ${fmt(pt.ci_high, 2)}]</div>
+        <div class="kv-k">${esc(t("kv_lc50"))}</div><div class="kv-v"><b>${fmt(pt.lc50_pred, 3)} mg/L</b></div>
+        <div class="kv-k">${esc(t("kv_prob"))}</div><div class="kv-v">${fmt(pt.pathway_prob, 3)}</div>
+        <div class="kv-k">${esc(t("kv_mw"))}</div><div class="kv-v">${fmt(pt.mw, 1)} Da</div>
+        <div class="kv-k">${esc(t("kv_logp_tpsa"))}</div><div class="kv-v">${fmt(pt.logp, 2)} / ${fmt(pt.tpsa, 1)} Å²</div>
+        <div class="kv-k">${esc(t("kv_ad"))}</div><div class="kv-v">${adBadge(pt.ad_status)} ${pt.max_tanimoto != null ? `(T = ${fmt(pt.max_tanimoto, 2)})` : ""}</div>
+        <div class="kv-k">${esc(t("kv_ecotox_exp"))}</div><div class="kv-v">${pt.ecotox_experimental_pLC50 != null ? fmt(pt.ecotox_experimental_pLC50, 2) + " pLC50" : t("na")}</div>
         <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(pt.smiles)}</span></div>
       </div>
-      <button class="action-btn" id="btn-3d-open-explorer">Abrir cascata completa no Explorador</button>
+      <button class="action-btn-secondary ${isPinned ? "pinned" : ""}" id="btn-3d-pin-cmp" type="button">${esc(isPinned ? t("btn_pinned") : t("btn_pin"))}</button>
+      <button class="action-btn" id="btn-3d-open-explorer" type="button">${esc(t("d3_open_explorer"))}</button>
     `;
+    document.getElementById("btn-3d-pin-cmp").addEventListener("click", () => {
+      toggleCompareKey(pt.key);
+    });
     document.getElementById("btn-3d-open-explorer").addEventListener("click", () => {
       openCompoundInExplorer(pt.cid, pt.id);
     });
+  }
+
+  function computeNodeLineage(comp, targetId) {
+    const ancestors = new Set([targetId]);
+    const descendants = new Set([targetId]);
+    const ancEdges = new Set();
+    const descEdges = new Set();
+    const inAdj = {};
+    const outAdj = {};
+    comp.edges.forEach((e, idx) => {
+      if (!inAdj[e.target]) inAdj[e.target] = [];
+      inAdj[e.target].push({ edge: e, idx });
+      if (!outAdj[e.source]) outAdj[e.source] = [];
+      outAdj[e.source].push({ edge: e, idx });
+    });
+
+    const qUp = [targetId];
+    while (qUp.length) {
+      const cur = qUp.shift();
+      (inAdj[cur] || []).forEach(({ edge, idx }) => {
+        ancEdges.add(idx);
+        if (!ancestors.has(edge.source)) {
+          ancestors.add(edge.source);
+          qUp.push(edge.source);
+        }
+      });
+    }
+
+    const qDn = [targetId];
+    while (qDn.length) {
+      const cur = qDn.shift();
+      (outAdj[cur] || []).forEach(({ edge, idx }) => {
+        descEdges.add(idx);
+        if (!descendants.has(edge.target)) {
+          descendants.add(edge.target);
+          qDn.push(edge.target);
+        }
+      });
+    }
+
+    const pathsFromG0 = [];
+    const rootId = comp.nodes[0] ? comp.nodes[0].id : "N000";
+    if (targetId !== rootId) {
+      const dfs = (cur, visited, edgeTrail) => {
+        if (pathsFromG0.length >= 24) return;
+        if (cur === targetId) {
+          pathsFromG0.push([...edgeTrail]);
+          return;
+        }
+        if (edgeTrail.length >= 4) return;
+        (outAdj[cur] || []).forEach(({ edge }) => {
+          if (!ancestors.has(edge.target) || visited.has(edge.target)) return;
+          visited.add(edge.target);
+          edgeTrail.push(edge);
+          dfs(edge.target, visited, edgeTrail);
+          edgeTrail.pop();
+          visited.delete(edge.target);
+        });
+      };
+      dfs(rootId, new Set([rootId]), []);
+    }
+
+    const directDesc = outAdj[targetId] || [];
+    const activeNodes = new Set([...ancestors, ...descendants]);
+    const activeEdges = new Set([...ancEdges, ...descEdges]);
+    return {
+      ancestors,
+      descendants,
+      ancEdges,
+      descEdges,
+      activeNodes,
+      activeEdges,
+      pathsFromG0,
+      directDesc
+    };
   }
 
   function getFilteredExplorerCompounds() {
@@ -2201,7 +3426,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     } else if (state.sortMode === "tox") {
       list.sort((a, b) => (b.g0_plc50 || 0) - (a.g0_plc50 || 0));
     } else {
-      list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      list.sort((a, b) => a.name.localeCompare(b.name, localeTag()));
     }
     return list;
   }
@@ -2209,7 +3434,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function renderExplorerList() {
     const items = getFilteredExplorerCompounds();
     document.getElementById("compound-count-lbl").textContent =
-      `Exibindo ${items.length} de ${DATA.compounds.length} compostos`;
+      t("showing_comps", { n: items.length, tot: DATA.compounds.length });
     if (!items.some(c => c.id === state.selectedCompoundId)) {
       state.selectedCompoundId = items.length ? items[0].id : null;
       state.selectedNodeId = "N000";
@@ -2217,17 +3442,17 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     }
     const listEl = document.getElementById("compound-list");
     if (!items.length) {
-      listEl.innerHTML = `<div style="padding:12px;font-size:0.84rem;color:var(--text-soft);">Nenhum composto corresponde aos filtros aplicados.</div>`;
+      listEl.innerHTML = `<div style="padding:12px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_match_comps"))}</div>`;
       renderSelectedCompound();
       return;
     }
     listEl.innerHTML = items.map(c => {
       const act = c.id === state.selectedCompoundId ? "active" : "";
-      const noTpTag = !c.has_tps ? `<span class="tag-notp">0 produtos</span>` : "";
-      const escTag = c.risk_escalated ? `<span class="tag-esc">Escalada</span>` : "";
+      const noTpTag = !c.has_tps ? `<span class="tag-notp">${esc(t("tag_notp"))}</span>` : "";
+      const escTag = c.risk_escalated ? `<span class="tag-esc">${esc(t("tag_esc"))}</span>` : "";
       return `<div class="compound-item ${act}" data-cid="${esc(c.id)}">
         <div class="ci-top"><span>${esc(c.name)} ${escTag} ${noTpTag}</span>${riskBadge(c.peak_tp_risk || c.g0_risk)}</div>
-        <div class="ci-meta"><span>CASRN: ${esc(c.casrn || "Indisponível")}</span><span>${c.n_nodes} ${c.n_nodes === 1 ? "nó" : "nós"} · ${c.n_edges} ${c.n_edges === 1 ? "aresta" : "arestas"}</span></div>
+        <div class="ci-meta"><span>CASRN: ${esc(c.casrn || t("na"))}</span><span>${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")} · ${c.n_edges} ${plural(c.n_edges, "edge_s", "edge_p")}</span></div>
       </div>`;
     }).join("");
 
@@ -2246,13 +3471,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function renderSelectedCompound() {
     const comp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
     if (!comp) {
-      document.getElementById("sel-title").textContent = "Nenhum composto selecionado";
+      document.getElementById("sel-title").textContent = t("none_selected");
       document.getElementById("sel-subtitle").textContent = "";
       document.getElementById("sel-badges").innerHTML = "";
       document.getElementById("sel-kpis").innerHTML = "";
       document.getElementById("sel-alerts").innerHTML = "";
       document.getElementById("graph-svg-container").innerHTML = "";
       document.getElementById("inspector-panel").innerHTML = "";
+      document.getElementById("lineage-panel").innerHTML = "";
       document.getElementById("sel-nodes-table").innerHTML = "";
       document.getElementById("sel-edges-table").innerHTML = "";
       return;
@@ -2260,40 +3486,40 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     document.getElementById("sel-title").textContent = comp.name;
     document.getElementById("sel-subtitle").textContent =
-      `CASRN: ${comp.casrn || "Indisponível"} | DTXSID: ${comp.dtxsid || "Indisponível"} | InChIKey: ${comp.inchikey || "Indisponível"}`;
+      `CASRN: ${comp.casrn || t("na")} | DTXSID: ${comp.dtxsid || t("na")} | InChIKey: ${comp.inchikey || t("na")}`;
 
     document.getElementById("sel-badges").innerHTML = [
       riskBadge(comp.g0_risk),
       adBadge(comp.ad_status),
       comp.risk_escalated
-        ? `<span class="risk-badge risk-CRITICAL">Amplificação Tóxica (${esc(riskLabel(comp.g0_risk))} &rarr; ${esc(riskLabel(comp.peak_tp_risk))})</span>`
+        ? `<span class="risk-badge risk-CRITICAL">${esc(t("badge_esc_detail", { from: riskLabel(comp.g0_risk), to: riskLabel(comp.peak_tp_risk) }))}</span>`
         : ""
     ].join("");
 
     const kpis = [
       {
-        l: "Estrutura da Cascata",
-        v: `${comp.n_nodes} ${comp.n_nodes === 1 ? "nó" : "nós"} / ${comp.n_edges} ${comp.n_edges === 1 ? "aresta" : "arestas"}`,
-        sub: comp.has_tps ? `${comp.n_nodes - 1} produtos de transformação (até G${comp.max_generation})` : "Apenas composto precursor (G0)"
+        l: t("kpi_cascade_l"),
+        v: `${comp.n_nodes} ${plural(comp.n_nodes, "node_s", "node_p")} / ${comp.n_edges} ${plural(comp.n_edges, "edge_s", "edge_p")}`,
+        sub: comp.has_tps ? t("kpi_cascade_tp", { n: comp.n_nodes - 1, g: comp.max_generation }) : t("kpi_cascade_only")
       },
       {
-        l: "Toxicidade Precursor (G0)",
+        l: t("kpi_g0_l"),
         v: `${fmt(comp.g0_plc50, 2)} ± ${fmt(comp.g0_std, 2)}`,
         sub: `LC50 = ${fmt(comp.g0_lc50, 2)} mg/L (${riskLabel(comp.g0_risk)})`
       },
       {
-        l: comp.has_tps ? "Metabólito Mais Tóxico" : "Produtos de Transformação",
-        v: comp.has_tps ? `pLC50 ${fmt(comp.peak_tp_plc50, 2)}` : "0 produtos",
+        l: comp.has_tps ? t("kpi_peak_l") : t("kpi_notp_l"),
+        v: comp.has_tps ? `pLC50 ${fmt(comp.peak_tp_plc50, 2)}` : t("tag_notp"),
         sub: comp.has_tps
-          ? `ΔpLC50 = ${comp.delta_plc50 >= 0 ? "+" : ""}${fmt(comp.delta_plc50, 2)} (${riskLabel(comp.peak_tp_risk)})`
-          : "Sem rotas comprovadas sob as regras ativas"
+          ? `ΔpLC50 = ${fmtSigned(comp.delta_plc50, 2)} (${riskLabel(comp.peak_tp_risk)})`
+          : t("kpi_notp_s")
       },
       {
-        l: "Referências 48 h (Daphnia magna)",
-        v: comp.ecotox_experimental_pLC50 != null ? `ECOTOX ${fmt(comp.ecotox_experimental_pLC50, 2)}` : "ECOTOX Indisponível",
+        l: t("kpi_ref_l"),
+        v: comp.ecotox_experimental_pLC50 != null ? `ECOTOX ${fmt(comp.ecotox_experimental_pLC50, 2)}` : `ECOTOX ${t("na")}`,
         sub: comp.test_daphnia_48h_pLC50 != null
           ? `US EPA T.E.S.T.: ${fmt(comp.test_daphnia_48h_pLC50, 2)}`
-          : (comp.ecotox_n_records ? `${comp.ecotox_n_records} registros experimentais` : "Sem registro 48 h não-censurado")
+          : (comp.ecotox_n_records ? t("kpi_ref_recs", { n: comp.ecotox_n_records }) : t("kpi_ref_none"))
       }
     ];
     document.getElementById("sel-kpis").innerHTML = kpis.map(k =>
@@ -2302,14 +3528,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     let alertHtml = "";
     if (!comp.has_tps) {
-      alertHtml = `<div class="alert-notp"><strong>Sem produtos de transformação comprovados:</strong> <b>${esc(comp.name)}</b> apresenta exclusivamente o composto precursor (<code>1 nó / 0 arestas / 0 produtos</code>) sob as ${DATA.summary.total_active_rules} regras SMARTS/SMIRKS ativas e os dados disponíveis. Sua predição em <em>Daphnia magna</em> (48 h) é exibida integralmente sem fabricação de rotas.</div>`;
+      alertHtml = `<div class="alert-notp">${t("alert_notp", { name: esc(comp.name), rules: DATA.summary.total_active_rules })}</div>`;
     } else if (comp.risk_escalated) {
-      alertHtml = `<div class="alert-esc"><strong>Alerta de amplificação tóxica:</strong> pelo menos um produto de transformação de <b>${esc(comp.name)}</b> eleva a classificação aguda GHS/EPA de <b>${esc(riskLabel(comp.g0_risk))}</b> para <b>${esc(riskLabel(comp.peak_tp_risk))}</b> (&Delta;pLC50 = +${fmt(comp.delta_plc50, 2)}).</div>`;
+      alertHtml = `<div class="alert-esc">${t("alert_esc", { name: esc(comp.name), from: esc(riskLabel(comp.g0_risk)), to: esc(riskLabel(comp.peak_tp_risk)), delta: fmt(comp.delta_plc50, 2) })}</div>`;
     }
     document.getElementById("sel-alerts").innerHTML = alertHtml;
 
     renderGraphSvg(comp);
     renderInspector(comp);
+    renderLineagePanel(comp);
     renderCompoundTables(comp);
   }
 
@@ -2336,6 +3563,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     });
 
+    const focusNodeId = state.selectedEdgeIdx !== null && comp.edges[state.selectedEdgeIdx]
+      ? comp.edges[state.selectedEdgeIdx].target
+      : (state.selectedNodeId || "N000");
+    const lineage = computeNodeLineage(comp, focusNodeId);
+    const useDim = state.highlightLineage && comp.edges.length > 0 && (focusNodeId !== "N000" || state.selectedEdgeIdx !== null);
+
     let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${baseW} ${baseH}" style="display:block;">`;
     svg += `<defs>`;
     Object.entries(PATHWAY_COLORS).forEach(([pw, col]) => {
@@ -2345,7 +3578,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     activeGens.forEach((g, colIdx) => {
       const cx = activeGens.length === 1 ? baseW / 2 : 135 + colIdx * ((baseW - 270) / (activeGens.length - 1));
-      const gName = g === 0 ? "G0 — Precursor" : `G${g} — Metabólitos (${byGen[g].length})`;
+      const gName = g === 0 ? t("g0_col") : t("g_col", { g, n: byGen[g].length });
       svg += `<text x="${cx}" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">${esc(gName)}</text>`;
     });
 
@@ -2354,6 +3587,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (!p1 || !p2) return;
       const col = PATHWAY_COLORS[e.pathway_type] || "#64748b";
       const isSel = state.selectedEdgeIdx === idx;
+      const inLin = lineage.activeEdges.has(idx);
+      const isAnc = lineage.ancEdges.has(idx);
+      const edgeOpacity = isSel ? 1 : (useDim ? (inLin ? 0.96 : 0.14) : 0.78);
+      const strokeW = isSel ? 4.0 : (useDim && isAnc ? 3.2 : (useDim && inLin ? 2.5 : 2.0));
       const dx = p2.x - p1.x, dy = p2.y - p1.y;
       const dist = Math.hypot(dx, dy) || 1;
       const rPad = 24;
@@ -2363,10 +3600,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const y2 = p2.y - (dy / dist) * (rPad + 4);
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2 - (dx === 0 ? 0 : 12);
-      const tip = `<b>${esc(e.source)} &rarr; ${esc(e.target)}</b><br>Via: ${esc(pwLabel(e.pathway_type))}<br>Regra: ${esc(e.rule_name)}<br>Probabilidade: ${fmt(e.step_prob_mean, 2)}${e.cts_production_pct != null ? `<br>Produção empírica CTS: ${fmt(e.cts_production_pct, 1)}%` : ""}`;
-      svg += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${isSel ? 3.8 : 2}" opacity="${isSel ? 1 : 0.78}" marker-end="url(#arr-${e.pathway_type})" style="cursor:pointer;" class="edge-hit tip-target" data-eidx="${idx}" data-tip="${esc(tip)}"/>`;
-      if (comp.edges.length <= 16 || isSel) {
-        svg += `<text x="${mx.toFixed(1)}" y="${(my - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col}">${esc(PATHWAY_SHORT[e.pathway_type] || e.pathway_type)} (${fmt(e.step_prob_mean, 2)})</text>`;
+      const tip = `<b>${esc(e.source)} &rarr; ${esc(e.target)}</b><br>${esc(t("kv_pathway"))}: ${esc(pwLabel(e.pathway_type))}<br>${esc(t("kv_reaction"))}: ${esc(e.rule_name)}<br>${esc(t("th_prob"))}: ${fmt(e.step_prob_mean, 2)}${e.cts_production_pct != null ? `<br>${esc(t("kv_cts_yield"))}: ${fmt(e.cts_production_pct, 1)}%` : ""}`;
+      svg += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${strokeW}" opacity="${edgeOpacity}" marker-end="url(#arr-${e.pathway_type})" style="cursor:pointer;" class="edge-hit tip-target" data-eidx="${idx}" data-tip="${esc(tip)}"/>`;
+      if (comp.edges.length <= 16 || isSel || (useDim && inLin)) {
+        svg += `<text x="${mx.toFixed(1)}" y="${(my - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col}" opacity="${edgeOpacity}">${esc(pwShort(e.pathway_type))} (${fmt(e.step_prob_mean, 2)})</text>`;
       }
     });
 
@@ -2375,12 +3612,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (!p) return;
       const col = RISK_COLORS[n.risk_level] || "#64748b";
       const isSel = state.selectedNodeId === n.id && state.selectedEdgeIdx === null;
+      const inLin = lineage.activeNodes.has(n.id);
+      const nodeOpacity = !useDim || inLin ? 1.0 : 0.22;
       const shortLbl = n.generation === 0 ? comp.name : n.id;
-      const tip = `<b>${esc(n.label)}</b> (${esc(n.id)} · G${n.generation})<br>pLC50: <b>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</b><br>LC50: <b>${fmt(n.lc50_pred, 2)} mg/L</b> (${esc(riskLabel(n.risk_level))})<br>Probabilidade da rota: ${fmt(n.pathway_prob, 2)}`;
+      const tip = `<b>${esc(n.label)}</b> (${esc(n.id)} · G${n.generation})<br>pLC50: <b>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</b><br>LC50: <b>${fmt(n.lc50_pred, 2)} mg/L</b> (${esc(riskLabel(n.risk_level))})<br>${esc(t("kv_prob"))}: ${fmt(n.pathway_prob, 2)}`;
 
-      svg += `<g class="node-hit tip-target" data-nid="${esc(n.id)}" data-tip="${esc(tip)}" style="cursor:pointer;">`;
+      svg += `<g class="node-hit tip-target" data-nid="${esc(n.id)}" data-tip="${esc(tip)}" style="cursor:pointer;" opacity="${nodeOpacity}">`;
       if (isSel) {
         svg += `<circle cx="${p.x}" cy="${p.y}" r="28" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="4,3"/>`;
+      } else if (useDim && inLin && n.id !== focusNodeId) {
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#0ea5e9" stroke-width="2" opacity="0.75"/>`;
       }
       if (n.generation === 0) {
         svg += `<polygon points="${p.x},${p.y - 22} ${p.x + 22},${p.y} ${p.x},${p.y + 22} ${p.x - 22},${p.y}" fill="${col}" stroke="#0f172a" stroke-width="2"/>`;
@@ -2404,6 +3645,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         state.selectedEdgeIdx = null;
         renderGraphSvg(comp);
         renderInspector(comp);
+        renderLineagePanel(comp);
         renderCompoundTables(comp);
       });
     });
@@ -2412,6 +3654,90 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         state.selectedEdgeIdx = Number(el.dataset.eidx);
         renderGraphSvg(comp);
         renderInspector(comp);
+        renderLineagePanel(comp);
+        renderCompoundTables(comp);
+      });
+    });
+  }
+
+  function renderLineagePanel(comp) {
+    const host = document.getElementById("lineage-panel");
+    if (!comp.edges.length) {
+      host.innerHTML = `<h3>${esc(t("lin_title"))}</h3><div style="font-size:0.83rem;color:var(--text-muted);">${esc(t("lin_notp"))}</div>`;
+      return;
+    }
+    const focusId = state.selectedEdgeIdx !== null && comp.edges[state.selectedEdgeIdx]
+      ? comp.edges[state.selectedEdgeIdx].target
+      : (state.selectedNodeId || "N000");
+    const nmap = Object.fromEntries(comp.nodes.map(n => [n.id, n]));
+    const focusNode = nmap[focusId] || comp.nodes[0];
+    const g0 = comp.nodes[0];
+    const lin = computeNodeLineage(comp, focusNode.id);
+
+    let html = `<h3>${esc(t("lin_title"))}</h3>`;
+    if (focusNode.generation === 0) {
+      html += `<div style="font-size:0.83rem;color:var(--text-muted);margin-bottom:8px;">${esc(t("lin_g0_summary", { id: focusNode.id, descNodes: lin.descendants.size - 1, descEdges: lin.descEdges.size }))}</div>`;
+    } else {
+      const dTox = focusNode.plc50_pred != null && g0 && g0.plc50_pred != null
+        ? fmtSigned(focusNode.plc50_pred - g0.plc50_pred, 2)
+        : t("na");
+      html += `<div style="font-size:0.83rem;color:var(--text-muted);margin-bottom:8px;">${esc(t("lin_tp_summary", {
+        id: focusNode.id,
+        g: focusNode.generation,
+        pp: fmt(focusNode.pathway_prob, 3),
+        lo: fmt(focusNode.pathway_prob_ci_low, 3),
+        hi: fmt(focusNode.pathway_prob_ci_high, 3),
+        delta: dTox,
+        nPaths: lin.pathsFromG0.length,
+        descCount: Math.max(0, lin.descendants.size - 1)
+      }))}</div>`;
+    }
+
+    if (lin.pathsFromG0.length) {
+      html += `<div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:6px;">${esc(t("lin_anc_heading", { id: focusNode.id }))}</div>`;
+      html += `<div class="lineage-path-list">`;
+      lin.pathsFromG0.forEach(edgeList => {
+        let stepProd = 1.0;
+        let chainHtml = `<span class="lineage-node-chip">${esc(g0.id)} (G0 · ${esc(comp.name)})</span>`;
+        edgeList.forEach(e => {
+          const sp = typeof e.step_prob_mean === "number" ? e.step_prob_mean : 1.0;
+          stepProd *= sp;
+          const tn = nmap[e.target];
+          const curCls = e.target === focusNode.id ? "current" : "";
+          chainHtml += `<span class="lineage-step-chip">&rarr; ${esc(pwShort(e.pathway_type))} · ${esc(e.rule_name)} (p=${fmt(e.step_prob_mean, 2)}) &rarr;</span>`;
+          chainHtml += `<span class="lineage-node-chip ${curCls}">${esc(e.target)} (G${tn ? tn.generation : e.generation} · pLC50 ${tn ? fmt(tn.plc50_pred, 2) : t("na")})</span>`;
+        });
+        html += `<div class="lineage-path-item">
+          <div class="lineage-chain">${chainHtml}</div>
+          <div style="font-size:0.77rem;color:var(--text-soft);">
+            ${esc(t("lin_step_prod"))}: <b>${fmt(stepProd, 4)}</b> &middot;
+            ${esc(t("lin_real_acc"))}: <b>${fmt(focusNode.pathway_prob, 4)}</b> [${fmt(focusNode.pathway_prob_ci_low, 3)}; ${fmt(focusNode.pathway_prob_ci_high, 3)}]
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    if (lin.directDesc.length) {
+      html += `<div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-top:10px;">${esc(t("lin_desc_heading", { id: focusNode.id }))} (${lin.directDesc.length})</div>`;
+      html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">`;
+      lin.directDesc.forEach(({ edge }) => {
+        const tn = nmap[edge.target];
+        html += `<button type="button" class="pill-btn lin-jump-node" data-nid="${esc(edge.target)}">${esc(edge.target)} (G${tn ? tn.generation : edge.generation} · ${esc(pwShort(edge.pathway_type))} p=${fmt(edge.step_prob_mean, 2)} · pLC50 ${tn ? fmt(tn.plc50_pred, 2) : t("na")})</button>`;
+      });
+      html += `</div>`;
+    } else if (focusNode.generation > 0) {
+      html += `<div style="font-size:0.79rem;color:var(--text-soft);margin-top:8px;">${esc(t("lin_no_desc"))}</div>`;
+    }
+
+    host.innerHTML = html;
+    host.querySelectorAll(".lin-jump-node").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.selectedNodeId = btn.dataset.nid;
+        state.selectedEdgeIdx = null;
+        renderGraphSvg(comp);
+        renderInspector(comp);
+        renderLineagePanel(comp);
         renderCompoundTables(comp);
       });
     });
@@ -2423,19 +3749,25 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       const e = comp.edges[state.selectedEdgeIdx];
       const src = comp.nodes.find(n => n.id === e.source);
       const tgt = comp.nodes.find(n => n.id === e.target);
+      const tgtKey = tgt ? `${comp.id}::${tgt.id}` : null;
+      const isPinned = tgtKey ? state.compareKeys.includes(tgtKey) : false;
       panel.innerHTML = `
-        <h3>Aresta Selecionada: ${esc(e.source)} &rarr; ${esc(e.target)}</h3>
+        <h3>${esc(t("edge_selected"))}: ${esc(e.source)} &rarr; ${esc(e.target)}</h3>
         <div class="mol-canvas">${tgt ? renderMolecule2DSvg(tgt.inchikey) : ""}</div>
         <div class="kv-list">
-          <div class="kv-k">Via Ambiental</div><div class="kv-v"><b>${esc(pwLabel(e.pathway_type))}</b> (G${e.generation})</div>
-          <div class="kv-k">Código da Regra</div><div class="kv-v"><span class="mono">${esc(e.rule_id)}</span></div>
-          <div class="kv-k">Reação</div><div class="kv-v">${esc(e.rule_name)}</div>
-          <div class="kv-k">Prob. Bayesiana</div><div class="kv-v"><b>${fmt(e.step_prob_mean, 3)}</b> [${fmt(e.step_prob_ci_low, 3)}; ${fmt(e.step_prob_ci_high, 3)}]</div>
-          <div class="kv-k">Produção CTS</div><div class="kv-v">${e.cts_production_pct != null ? `${fmt(e.cts_production_pct, 1)}% (média empírica)` : "Não aplicável"}</div>
-          <div class="kv-k">Reagente</div><div class="kv-v">${src ? `${esc(src.label)} (pLC50 ${fmt(src.plc50_pred, 2)})` : esc(e.source)}</div>
-          <div class="kv-k">Produto</div><div class="kv-v">${tgt ? `${esc(tgt.label)} (pLC50 ${fmt(tgt.plc50_pred, 2)}) ${riskBadge(tgt.risk_level)}` : esc(e.target)}</div>
+          <div class="kv-k">${esc(t("kv_pathway"))}</div><div class="kv-v"><b>${esc(pwLabel(e.pathway_type))}</b> (G${e.generation})</div>
+          <div class="kv-k">${esc(t("kv_rule_id"))}</div><div class="kv-v"><span class="mono">${esc(e.rule_id)}</span></div>
+          <div class="kv-k">${esc(t("kv_reaction"))}</div><div class="kv-v">${esc(e.rule_name)}</div>
+          <div class="kv-k">${esc(t("kv_bayes_prob"))}</div><div class="kv-v"><b>${fmt(e.step_prob_mean, 3)}</b> [${fmt(e.step_prob_ci_low, 3)}; ${fmt(e.step_prob_ci_high, 3)}]</div>
+          <div class="kv-k">${esc(t("kv_cts_yield"))}</div><div class="kv-v">${e.cts_production_pct != null ? `${fmt(e.cts_production_pct, 1)}% (${t("kv_cts_mean")})` : t("not_applicable")}</div>
+          <div class="kv-k">${esc(t("kv_reactant"))}</div><div class="kv-v">${src ? `${esc(src.label)} (pLC50 ${fmt(src.plc50_pred, 2)})` : esc(e.source)}</div>
+          <div class="kv-k">${esc(t("kv_product"))}</div><div class="kv-v">${tgt ? `${esc(tgt.label)} (pLC50 ${fmt(tgt.plc50_pred, 2)}) ${riskBadge(tgt.risk_level)}` : esc(e.target)}</div>
         </div>
+        ${tgtKey ? `<button class="action-btn-secondary ${isPinned ? "pinned" : ""}" id="btn-insp-pin" type="button">${esc(isPinned ? t("btn_pinned") : t("btn_pin"))} (${esc(tgt.id)})</button>` : ""}
       `;
+      if (tgtKey) {
+        document.getElementById("btn-insp-pin").addEventListener("click", () => toggleCompareKey(tgtKey));
+      }
       return;
     }
 
@@ -2444,52 +3776,66 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       panel.innerHTML = "";
       return;
     }
+    const nKey = `${comp.id}::${n.id}`;
+    const isPinned = state.compareKeys.includes(nKey);
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-        <h3 style="margin:0;">Nó ${esc(n.id)} (${n.generation === 0 ? "Precursor G0" : "Metabólito G" + n.generation})</h3>
+        <h3 style="margin:0;">${esc(t("node_label_h", { id: n.id }))} (${esc(genRoleLabel(n.generation))})</h3>
         ${riskBadge(n.risk_level)}
       </div>
       <div class="mol-canvas">${renderMolecule2DSvg(n.inchikey)}</div>
       <div class="kv-list">
-        <div class="kv-k">Identificador</div><div class="kv-v"><b>${esc(n.label)}</b></div>
+        <div class="kv-k">${esc(t("kv_identifier"))}</div><div class="kv-v"><b>${esc(n.label)}</b></div>
         <div class="kv-k">pLC50 (&plusmn;&sigma;)</div><div class="kv-v"><b>${fmt(n.plc50_pred, 3)} &plusmn; ${fmt(n.uncertainty_std, 3)}</b></div>
-        <div class="kv-k">IC 95% pLC50</div><div class="kv-v">[${fmt(n.ci_low, 2)}; ${fmt(n.ci_high, 2)}]</div>
+        <div class="kv-k">${esc(t("kv_ci95"))}</div><div class="kv-v">[${fmt(n.ci_low, 2)}; ${fmt(n.ci_high, 2)}]</div>
         <div class="kv-k">LC50 (mg/L)</div><div class="kv-v"><b>${fmt(n.lc50_pred, 3)} mg/L</b></div>
-        <div class="kv-k">Prob. da Rota</div><div class="kv-v">${fmt(n.pathway_prob, 3)} [${fmt(n.pathway_prob_ci_low, 3)}; ${fmt(n.pathway_prob_ci_high, 3)}]</div>
-        <div class="kv-k">Massa Molar / LogP</div><div class="kv-v">${fmt(n.mw, 1)} Da / ${fmt(n.logp, 2)}</div>
-        <div class="kv-k">TPSA / pKa</div><div class="kv-v">${fmt(n.tpsa, 1)} Å² / ${n.pka != null ? fmt(n.pka, 2) : "Indisponível"}</div>
-        <div class="kv-k">Solubilidade</div><div class="kv-v">${n.cts_ws_mg_L != null ? fmt(n.cts_ws_mg_L, 2) + " mg/L" : (n.ws != null ? n.ws.toExponential(2) + " mol/L" : "Indisponível")}</div>
+        <div class="kv-k">${esc(t("kv_prob"))}</div><div class="kv-v">${fmt(n.pathway_prob, 3)} [${fmt(n.pathway_prob_ci_low, 3)}; ${fmt(n.pathway_prob_ci_high, 3)}]</div>
+        <div class="kv-k">${esc(t("kv_mw"))} / LogP</div><div class="kv-v">${fmt(n.mw, 1)} Da / ${fmt(n.logp, 2)}</div>
+        <div class="kv-k">TPSA / pKa</div><div class="kv-v">${fmt(n.tpsa, 1)} Å² / ${n.pka != null ? fmt(n.pka, 2) : t("na")}</div>
+        <div class="kv-k">${esc(t("kv_solubility"))}</div><div class="kv-v">${n.cts_ws_mg_L != null ? fmt(n.cts_ws_mg_L, 2) + " mg/L" : (n.ws != null ? n.ws.toExponential(2) + " mol/L" : t("na"))}</div>
         <div class="kv-k">InChIKey</div><div class="kv-v"><span class="mono">${esc(n.inchikey)}</span></div>
         <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(n.smiles)}</span></div>
       </div>
+      <button class="action-btn-secondary ${isPinned ? "pinned" : ""}" id="btn-insp-pin" type="button">${esc(isPinned ? t("btn_pinned") : t("btn_pin"))}</button>
     `;
+    document.getElementById("btn-insp-pin").addEventListener("click", () => toggleCompareKey(nKey));
   }
 
   function renderCompoundTables(comp) {
-    let nh = `<table><thead><tr><th>Nó</th><th>Geração</th><th>Identificador</th><th>pLC50 &plusmn; &sigma;</th><th>LC50 (mg/L)</th><th>Prob. Rota</th><th>Risco GHS/EPA</th></tr></thead><tbody>`;
+    let nh = `<table><thead><tr><th>${esc(t("th_node"))}</th><th>${esc(t("th_gen"))}</th><th>${esc(t("th_id"))}</th><th>pLC50 &plusmn; &sigma;</th><th>LC50 (mg/L)</th><th>${esc(t("kv_prob"))}</th><th>${esc(t("th_risk"))}</th><th>${esc(t("th_action"))}</th></tr></thead><tbody>`;
     comp.nodes.forEach(n => {
       const sel = state.selectedNodeId === n.id && state.selectedEdgeIdx === null ? "selected-row" : "";
-      nh += `<tr class="clickable ${sel}" data-nid="${esc(n.id)}"><td><b>${esc(n.id)}</b></td><td>G${n.generation}</td><td>${esc(n.label)}</td><td>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</td><td>${fmt(n.lc50_pred, 2)}</td><td>${fmt(n.pathway_prob, 2)}</td><td>${riskBadge(n.risk_level)}</td></tr>`;
+      const k = `${comp.id}::${n.id}`;
+      const pinned = state.compareKeys.includes(k);
+      nh += `<tr class="clickable ${sel}" data-nid="${esc(n.id)}"><td><b>${esc(n.id)}</b></td><td>G${n.generation}</td><td>${esc(n.label)}</td><td>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</td><td>${fmt(n.lc50_pred, 2)}</td><td>${fmt(n.pathway_prob, 2)}</td><td>${riskBadge(n.risk_level)}</td><td><button type="button" class="mini-btn pin-node-btn ${pinned ? "pinned" : ""}" data-key="${esc(k)}">${esc(pinned ? t("btn_pinned") : t("btn_pin"))}</button></td></tr>`;
     });
     nh += `</tbody></table>`;
     const nt = document.getElementById("sel-nodes-table");
     nt.innerHTML = nh;
     nt.querySelectorAll("tr[data-nid]").forEach(tr => {
-      tr.addEventListener("click", () => {
+      tr.addEventListener("click", e => {
+        if (e.target.closest(".pin-node-btn")) return;
         state.selectedNodeId = tr.dataset.nid;
         state.selectedEdgeIdx = null;
         renderGraphSvg(comp);
         renderInspector(comp);
+        renderLineagePanel(comp);
         renderCompoundTables(comp);
+      });
+    });
+    nt.querySelectorAll(".pin-node-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleCompareKey(btn.dataset.key);
       });
     });
 
     const et = document.getElementById("sel-edges-table");
     if (!comp.edges.length) {
-      et.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">Nenhuma aresta registrada — apenas o composto precursor está presente sob o conjunto atual de regras.</div>`;
+      et.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_edges_msg"))}</div>`;
       return;
     }
-    let eh = `<table><thead><tr><th>Transição</th><th>Via Ambiental</th><th>Regra SMARTS/SMIRKS</th><th>Probabilidade</th><th>Produção CTS</th></tr></thead><tbody>`;
+    let eh = `<table><thead><tr><th>${esc(t("th_transition"))}</th><th>${esc(t("th_pathway"))}</th><th>${esc(t("th_rule"))}</th><th>${esc(t("th_prob"))}</th><th>${esc(t("th_cts"))}</th></tr></thead><tbody>`;
     comp.edges.forEach((e, idx) => {
       const sel = state.selectedEdgeIdx === idx ? "selected-row" : "";
       eh += `<tr class="clickable ${sel}" data-eidx="${idx}"><td><b>${esc(e.source)} &rarr; ${esc(e.target)}</b></td><td>${esc(pwLabel(e.pathway_type))}</td><td>${esc(e.rule_name)}</td><td>${fmt(e.step_prob_mean, 2)}</td><td>${e.cts_production_pct != null ? fmt(e.cts_production_pct, 1) + "%" : "—"}</td></tr>`;
@@ -2501,6 +3847,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         state.selectedEdgeIdx = Number(tr.dataset.eidx);
         renderGraphSvg(comp);
         renderInspector(comp);
+        renderLineagePanel(comp);
         renderCompoundTables(comp);
       });
     });
@@ -2529,6 +3876,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     state.searchText = e.target.value;
     renderExplorerList();
   });
+  document.getElementById("btn-csv-explorer").addEventListener("click", () => {
+    exportCompoundsCsv(getFilteredExplorerCompounds(), "explorer_filtered");
+  });
+  document.getElementById("btn-lineage-toggle").addEventListener("click", () => {
+    state.highlightLineage = !state.highlightLineage;
+    document.getElementById("btn-lineage-toggle").classList.toggle("active", state.highlightLineage);
+    const comp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
+    if (comp) renderGraphSvg(comp);
+  });
   document.getElementById("btn-zoom-in").addEventListener("click", () => {
     state.zoom = Math.min(2.2, state.zoom + 0.2);
     renderSelectedCompound();
@@ -2544,10 +3900,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   document.getElementById("btn-view-in-3d").addEventListener("click", () => {
     if (!state.selectedCompoundId) return;
     state3d.scope = "ALL";
+    state3d.adFilter = "ALL";
     state3d.risk = "ALL";
     state3d.highlightCid = state.selectedCompoundId;
     state3d.selectedPointKey = `${state.selectedCompoundId}::${state.selectedNodeId || "N000"}`;
     document.getElementById("scope-3d").value = "ALL";
+    document.getElementById("ad-3d").value = "ALL";
     document.getElementById("risk-3d").value = "ALL";
     document.getElementById("highlight-3d").value = state.selectedCompoundId;
     switchTab("tab-3d");
@@ -2573,6 +3931,233 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     switchTab("tab-explorer");
   }
 
+  function populateComparePickers() {
+    const cSel = document.getElementById("cmp-comp-select");
+    const prevCid = cSel.value || (DATA.compounds[0] ? DATA.compounds[0].id : "");
+    cSel.innerHTML = DATA.compounds.map(c =>
+      `<option value="${esc(c.id)}">${esc(c.name)} (${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")})</option>`
+    ).join("");
+    if (DATA.compounds.some(c => c.id === prevCid)) cSel.value = prevCid;
+    populateCompareNodeSelect();
+  }
+
+  function populateCompareNodeSelect() {
+    const cid = document.getElementById("cmp-comp-select").value;
+    const comp = DATA.compounds.find(c => c.id === cid) || DATA.compounds[0];
+    const nSel = document.getElementById("cmp-node-select");
+    if (!comp) {
+      nSel.innerHTML = "";
+      return;
+    }
+    nSel.innerHTML = comp.nodes.map(n =>
+      `<option value="${esc(comp.id)}::${esc(n.id)}">${esc(n.id)} · ${esc(genRoleLabel(n.generation))} · ${esc(n.label)} (pLC50 ${fmt(n.plc50_pred, 2)} · ${esc(riskLabel(n.risk_level))})</option>`
+    ).join("");
+  }
+
+  function toggleCompareKey(key) {
+    if (!NODE_LOOKUP[key]) return;
+    const idx = state.compareKeys.indexOf(key);
+    let warnMsg = "";
+    if (idx >= 0) {
+      state.compareKeys.splice(idx, 1);
+    } else if (state.compareKeys.length < 3) {
+      state.compareKeys.push(key);
+    } else {
+      warnMsg = t("cmp_limit_msg");
+    }
+    updateCompareShortcut();
+    renderCompareTab(warnMsg);
+    renderInspector3D();
+    const curComp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
+    if (curComp) {
+      renderInspector(curComp);
+      renderCompoundTables(curComp);
+    }
+    renderPanoramaTable(getPanoramaItems());
+  }
+
+  function loadPresetCompare() {
+    const picks = [];
+    const diclo = DATA.compounds.find(c => c.name === "Diclofenac");
+    if (diclo) {
+      picks.push(`${diclo.id}::N000`);
+      const peak = diclo.nodes.filter(n => n.generation > 0 && n.plc50_pred != null).sort((a, b) => b.plc50_pred - a.plc50_pred)[0];
+      if (peak) picks.push(`${diclo.id}::${peak.id}`);
+    }
+    const bpa = DATA.compounds.find(c => c.name === "Bisphenol A") || DATA.compounds[1];
+    if (bpa) picks.push(`${bpa.id}::N000`);
+    state.compareKeys = picks.filter((k, i, a) => NODE_LOOKUP[k] && a.indexOf(k) === i).slice(0, 3);
+    updateCompareShortcut();
+    renderCompareTab();
+    renderInspector3D();
+    const curComp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
+    if (curComp) {
+      renderInspector(curComp);
+      renderCompoundTables(curComp);
+    }
+    renderPanoramaTable(getPanoramaItems());
+  }
+
+  function renderCompareTab(warnMsg) {
+    const statusEl = document.getElementById("compare-status-msg");
+    statusEl.innerHTML = warnMsg
+      ? `<span style="color:var(--crit);font-weight:700;">${esc(warnMsg)}</span>`
+      : esc(t("cmp_status", { n: state.compareKeys.length }));
+
+    const items = state.compareKeys.map(k => NODE_LOOKUP[k]).filter(Boolean);
+    const cardsHost = document.getElementById("compare-cards");
+    let html = "";
+    for (let slot = 0; slot < 3; slot++) {
+      const pt = items[slot];
+      if (!pt) {
+        html += `<div class="compare-slot-empty"><div>${esc(t("cmp_empty_slot", { idx: slot + 1 }))}</div></div>`;
+        continue;
+      }
+      const ecotoxText = pt.ecotox_experimental_pLC50 != null
+        ? `${fmt(pt.ecotox_experimental_pLC50, 2)} pLC50${pt.generation > 0 ? ` (${t("cmp_ecotox_parent_note")})` : ""}`
+        : t("na");
+      const adNote = pt.generation > 0 ? ` (${t("cmp_ad_parent_note")})` : "";
+      html += `<div class="compare-card" style="border-top-color:${RISK_COLORS[pt.risk_level] || "#2563eb"};">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+          <div>
+            <div style="font-size:0.98rem;font-weight:800;">${esc(pt.compName)} · ${esc(pt.id)}</div>
+            <div style="font-size:0.76rem;color:var(--text-soft);">${esc(genRoleLabel(pt.generation))} · ${esc(pt.label)}</div>
+          </div>
+          <button type="button" class="mini-btn cmp-remove-btn" data-key="${esc(pt.key)}">${esc(t("btn_remove"))}</button>
+        </div>
+        <div class="mol-canvas">${renderMolecule2DSvg(pt.inchikey)}</div>
+        <div class="kv-list">
+          <div class="kv-k">pLC50 (&plusmn;&sigma;)</div><div class="kv-v"><b>${fmt(pt.plc50_pred, 3)} &plusmn; ${fmt(pt.uncertainty_std, 3)}</b></div>
+          <div class="kv-k">${esc(t("kv_ci95"))}</div><div class="kv-v">[${fmt(pt.ci_low, 2)}; ${fmt(pt.ci_high, 2)}]</div>
+          <div class="kv-k">LC50 (mg/L)</div><div class="kv-v"><b>${fmt(pt.lc50_pred, 3)} mg/L</b></div>
+          <div class="kv-k">${esc(t("th_risk"))}</div><div class="kv-v">${riskBadge(pt.risk_level)}</div>
+          <div class="kv-k">LogP</div><div class="kv-v">${fmt(pt.logp, 3)}</div>
+          <div class="kv-k">${esc(t("kv_mw"))}</div><div class="kv-v">${fmt(pt.mw, 2)} Da</div>
+          <div class="kv-k">TPSA</div><div class="kv-v">${fmt(pt.tpsa, 2)} Å²</div>
+          <div class="kv-k">${esc(t("kv_prob"))}</div><div class="kv-v">${fmt(pt.pathway_prob, 3)}</div>
+          <div class="kv-k">${esc(t("kv_ad"))}</div><div class="kv-v">${adBadge(pt.ad_status)}${pt.max_tanimoto != null ? ` (T=${fmt(pt.max_tanimoto, 2)})` : ""}${esc(adNote)}</div>
+          <div class="kv-k">${esc(t("kv_ecotox_exp"))}</div><div class="kv-v">${esc(ecotoxText)}</div>
+          <div class="kv-k">CASRN</div><div class="kv-v">${esc(pt.casrn || t("na"))}</div>
+          <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(pt.smiles)}</span></div>
+        </div>
+        <button type="button" class="action-btn-secondary cmp-open-btn" data-cid="${esc(pt.cid)}" data-nid="${esc(pt.id)}">${esc(t("cmp_open_exp"))}</button>
+      </div>`;
+    }
+    cardsHost.innerHTML = html;
+    cardsHost.querySelectorAll(".cmp-remove-btn").forEach(btn => {
+      btn.addEventListener("click", () => toggleCompareKey(btn.dataset.key));
+    });
+    cardsHost.querySelectorAll(".cmp-open-btn").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+    renderCompareChartSvg(items);
+  }
+
+  function renderCompareChartSvg(items) {
+    const host = document.getElementById("chart-compare-bars");
+    if (items.length < 2) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("cmp_chart_empty"))}</div>`;
+      return;
+    }
+    const palette = ["#2563eb", "#0d9488", "#9333ea"];
+    const panels = [
+      { key: "plc50_pred", title: "pLC50 (±1σ)", max: Math.max(8.5, ...items.map(p => (p.plc50_pred || 0) + (p.uncertainty_std || 0) + 0.4)), min: 0, digits: 2, err: true },
+      { key: "mw", title: t("kv_mw") + " (Da)", max: Math.max(400, ...items.map(p => (p.mw || 0) * 1.15)), min: 0, digits: 1, err: false },
+      { key: "logp", title: "LogP", max: Math.max(6, ...items.map(p => (p.logp || 0) + 1)), min: Math.min(-2, ...items.map(p => (p.logp || 0) - 0.5)), digits: 2, err: false },
+      { key: "tpsa", title: "TPSA (Å²)", max: Math.max(120, ...items.map(p => (p.tpsa || 0) * 1.15)), min: 0, digits: 1, err: false }
+    ];
+    const W = 980, H = 225, padX = 16;
+    const panelW = (W - padX * 5) / 4;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    let lx = 16;
+    items.forEach((p, idx) => {
+      const lbl = `${p.compName} (${p.id})`;
+      svg += `<rect x="${lx}" y="6" width="11" height="11" rx="2" fill="${palette[idx]}"/>`;
+      svg += `<text x="${lx + 15}" y="15" font-size="11" font-weight="700" fill="#0f172a">${esc(lbl.length > 28 ? lbl.slice(0, 26) + "…" : lbl)}</text>`;
+      lx += 240;
+    });
+
+    panels.forEach((pan, pi) => {
+      const x0 = padX + pi * (panelW + padX);
+      const yTop = 44, yBot = 192, ph = yBot - yTop;
+      const sy = v => yBot - ((v - pan.min) / Math.max(1e-6, pan.max - pan.min)) * ph;
+      svg += `<rect x="${x0}" y="${yTop - 16}" width="${panelW}" height="${ph + 42}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+      svg += `<text x="${x0 + panelW / 2}" y="${yTop - 2}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${esc(pan.title)}</text>`;
+      const zeroY = sy(Math.max(pan.min, 0));
+      svg += `<line x1="${x0 + 12}" y1="${zeroY.toFixed(1)}" x2="${x0 + panelW - 12}" y2="${zeroY.toFixed(1)}" stroke="#94a3b8" stroke-width="1"/>`;
+      const bw = Math.min(44, (panelW - 36) / items.length - 8);
+      const step = (panelW - 24) / items.length;
+      items.forEach((p, idx) => {
+        const val = typeof p[pan.key] === "number" ? p[pan.key] : 0;
+        const cx = x0 + 12 + (idx + 0.5) * step;
+        const yv = sy(val);
+        const by = Math.min(yv, zeroY);
+        const bh = Math.max(2, Math.abs(zeroY - yv));
+        const tip = `<b>${esc(p.compName)} · ${esc(p.id)}</b><br>${esc(pan.title)}: <b>${fmt(val, pan.digits)}</b>${pan.err ? ` &plusmn; ${fmt(p.uncertainty_std, 2)}` : ""}`;
+        svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${palette[idx]}" class="tip-target" data-tip="${esc(tip)}"/>`;
+        if (pan.err && typeof p.uncertainty_std === "number") {
+          const ylo = sy(Math.max(pan.min, val - p.uncertainty_std));
+          const yhi = sy(Math.min(pan.max, val + p.uncertainty_std));
+          svg += `<line x1="${cx.toFixed(1)}" y1="${yhi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${ylo.toFixed(1)}" stroke="#0f172a" stroke-width="1.6"/>`;
+        }
+        svg += `<text x="${cx.toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">${fmt(val, pan.digits)}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${yBot + 15}" text-anchor="middle" font-size="9" font-weight="600" fill="#475569">${esc(p.id)}</text>`;
+      });
+    });
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+  }
+
+  document.getElementById("cmp-comp-select").addEventListener("change", populateCompareNodeSelect);
+  document.getElementById("btn-add-compare").addEventListener("click", () => {
+    const key = document.getElementById("cmp-node-select").value;
+    if (key && !state.compareKeys.includes(key)) {
+      toggleCompareKey(key);
+    } else if (key) {
+      renderCompareTab();
+    }
+  });
+  document.getElementById("btn-preset-compare").addEventListener("click", loadPresetCompare);
+  document.getElementById("btn-clear-compare").addEventListener("click", () => {
+    state.compareKeys = [];
+    updateCompareShortcut();
+    renderCompareTab();
+    renderInspector3D();
+    const curComp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
+    if (curComp) {
+      renderInspector(curComp);
+      renderCompoundTables(curComp);
+    }
+    renderPanoramaTable(getPanoramaItems());
+  });
+  document.getElementById("btn-csv-compare").addEventListener("click", () => {
+    const items = state.compareKeys.map(k => NODE_LOOKUP[k]).filter(Boolean);
+    const rows = items.map(pt => [
+      pt.compName,
+      pt.id,
+      `G${pt.generation}`,
+      pt.label,
+      pt.casrn || "",
+      pt.inchikey || "",
+      pt.smiles || "",
+      pt.plc50_pred != null ? pt.plc50_pred : "",
+      pt.uncertainty_std != null ? pt.uncertainty_std : "",
+      pt.ci_low != null ? pt.ci_low : "",
+      pt.ci_high != null ? pt.ci_high : "",
+      pt.lc50_pred != null ? pt.lc50_pred : "",
+      riskLabel(pt.risk_level),
+      pt.logp != null ? pt.logp : "",
+      pt.mw != null ? pt.mw : "",
+      pt.tpsa != null ? pt.tpsa : "",
+      pt.pathway_prob != null ? pt.pathway_prob : "",
+      adLabel(pt.ad_status),
+      pt.max_tanimoto != null ? pt.max_tanimoto : "",
+      pt.ecotox_experimental_pLC50 != null ? pt.ecotox_experimental_pLC50 : ""
+    ]);
+    downloadCsv(`abcchem_comparison_${state.lang}.csv`, dict().csv_cmp_headers, rows);
+  });
+
   function getPanoramaItems() {
     const f = state.panoramaFilter;
     return DATA.compounds.filter(c => {
@@ -2593,16 +4178,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const totEdges = items.reduce((a, c) => a + c.n_edges, 0);
 
     document.getElementById("panorama-kpis").innerHTML = [
-      { l: "Compostos na Seleção", v: items.length, sub: `De ${DATA.summary.total_compounds} compostos consolidados` },
-      { l: "Cascata Ativa / Apenas Precursor", v: `${nTp} / ${nNoTp}`, sub: nNoTp ? `${nNoTp} sem produtos comprovados` : "Todos com transformação ativa" },
-      { l: "Amplificações de Risco", v: nEsc, sub: "Elevação de classe GHS/EPA em metabólitos" },
-      { l: "Espaço Químico Gerado", v: `${totNodes} / ${totEdges.toLocaleString("pt-BR")}`, sub: "Nós únicos / arestas dirigidas" }
+      { l: t("pan_kpi_sel"), v: items.length, sub: t("pan_kpi_sel_s", { tot: DATA.summary.total_compounds }) },
+      { l: t("pan_kpi_act"), v: `${nTp} / ${nNoTp}`, sub: nNoTp ? t("pan_kpi_act_no", { n: nNoTp }) : t("pan_kpi_act_all") },
+      { l: t("pan_kpi_esc"), v: nEsc, sub: t("pan_kpi_esc_s") },
+      { l: t("pan_kpi_space"), v: `${totNodes} / ${fmtInt(totEdges)}`, sub: t("pan_kpi_space_s") }
     ].map(k =>
       `<div class="kpi-card"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
     ).join("");
 
     renderPanoramaBarsSvg(items);
     renderPanoramaShiftSvg(items);
+    renderUncertaintyVsToxSvg(items);
+    renderPredVsExpEcotoxSvg(items);
     renderPathwaysSvg(items);
     renderPhyschemSvg(items);
     renderPanoramaTable(items);
@@ -2614,6 +4201,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const W = 620, H = Math.max(200, mt + mb + sorted.length * rowH);
     const pw = W - ml - mr;
     const maxN = Math.max(10, ...sorted.map(c => c.n_nodes));
+    const nSuffix = state.lang === "en" ? "n" : "n";
+    const eSuffix = state.lang === "en" ? "e" : "a";
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
     sorted.forEach((c, i) => {
       const y = mt + i * rowH;
@@ -2624,11 +4213,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const cnt = c.risk_counts[rk] || 0;
         if (!cnt) return;
         const bw = (cnt / maxN) * pw;
-        const tip = `<b>${esc(c.name)}</b><br>${esc(riskLabel(rk))}: <b>${cnt}</b> ${cnt === 1 ? "nó" : "nós"}<br>Total: ${c.n_nodes} nós, ${c.n_edges} arestas`;
+        const tip = `<b>${esc(c.name)}</b><br>${esc(riskLabel(rk))}: <b>${cnt}</b> ${plural(cnt, "node_s", "node_p")}<br>Total: ${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")}, ${c.n_edges} ${plural(c.n_edges, "edge_s", "edge_p")}`;
         svg += `<rect x="${x.toFixed(1)}" y="${y + 4}" width="${Math.max(2, bw).toFixed(1)}" height="13" fill="${RISK_COLORS[rk]}" style="cursor:pointer;" class="jump-comp tip-target" data-cid="${esc(c.id)}" data-tip="${esc(tip)}"/>`;
         x += bw;
       });
-      svg += `<text x="${(x + 6).toFixed(1)}" y="${y + 14}" font-size="10" fill="#475569">${c.n_nodes}n / ${c.n_edges}a</text>`;
+      svg += `<text x="${(x + 6).toFixed(1)}" y="${y + 14}" font-size="10" fill="#475569">${c.n_nodes}${nSuffix} / ${c.n_edges}${eSuffix}</text>`;
     });
     svg += `</svg>`;
     const host = document.getElementById("chart-panorama-bars");
@@ -2640,7 +4229,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   function renderPanoramaShiftSvg(items) {
     const tItems = items.filter(c => c.has_tps && c.delta_plc50 != null).sort((a, b) => b.delta_plc50 - a.delta_plc50);
     if (!tItems.length) {
-      document.getElementById("chart-panorama-shift").innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">Nenhum composto com produtos de transformação nesta seleção.</div>`;
+      document.getElementById("chart-panorama-shift").innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_tp_in_sel"))}</div>`;
       return;
     }
     const rowH = 22, ml = 165, mr = 72, mt = 14, mb = 32;
@@ -2649,22 +4238,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const xmin = 2.5, xmax = 8.5;
     const sx = v => ml + ((Math.min(xmax, Math.max(xmin, v)) - xmin) / (xmax - xmin)) * pw;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
-    [3, 4, 5, 6, 7, 8].forEach(t => {
-      const gx = sx(t);
+    [3, 4, 5, 6, 7, 8].forEach(tVal => {
+      const gx = sx(tVal);
       svg += `<line x1="${gx}" y1="${mt}" x2="${gx}" y2="${H - mb}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${gx}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#475569">${t}</text>`;
+      svg += `<text x="${gx}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#475569">${tVal}</text>`;
     });
     tItems.forEach((c, i) => {
       const y = mt + i * rowH + 11;
       const lbl = c.name.length > 22 ? c.name.slice(0, 20) + "…" : c.name;
       const xg0 = sx(c.g0_plc50), xtp = sx(c.peak_tp_plc50);
       const lcol = c.delta_plc50 > 0.05 ? "#dc2626" : c.delta_plc50 < -0.05 ? "#16a34a" : "#64748b";
-      const tip = `<b>${esc(c.name)}</b><br>Precursor (G0): ${fmt(c.g0_plc50, 2)} (${esc(riskLabel(c.g0_risk))})<br>Metabólito de pico: ${fmt(c.peak_tp_plc50, 2)} (${esc(riskLabel(c.peak_tp_risk))})<br>&Delta;pLC50: <b>${c.delta_plc50 >= 0 ? "+" : ""}${fmt(c.delta_plc50, 2)}</b>`;
+      const tip = `<b>${esc(c.name)}</b><br>${esc(t("precursor_g0"))}: ${fmt(c.g0_plc50, 2)} (${esc(riskLabel(c.g0_risk))})<br>${esc(t("th_peak_tp"))}: ${fmt(c.peak_tp_plc50, 2)} (${esc(riskLabel(c.peak_tp_risk))})<br>&Delta;pLC50: <b>${fmtSigned(c.delta_plc50, 2)}</b>`;
       svg += `<text x="${ml - 8}" y="${y + 3}" text-anchor="end" font-size="10.5" font-weight="600" fill="#0f172a" style="cursor:pointer;" class="jump-comp" data-cid="${esc(c.id)}">${esc(lbl)}</text>`;
       svg += `<line x1="${xg0}" y1="${y}" x2="${xtp}" y2="${y}" stroke="${lcol}" stroke-width="3" class="tip-target" data-tip="${esc(tip)}"/>`;
       svg += `<circle cx="${xg0}" cy="${y}" r="4.5" fill="#ffffff" stroke="${RISK_COLORS[c.g0_risk]}" stroke-width="2" class="tip-target" data-tip="${esc(tip)}"/>`;
       svg += `<circle cx="${xtp}" cy="${y}" r="5" fill="${RISK_COLORS[c.peak_tp_risk]}" stroke="#0f172a" stroke-width="1" style="cursor:pointer;" class="jump-comp tip-target" data-cid="${esc(c.id)}" data-tip="${esc(tip)}"/>`;
-      svg += `<text x="${W - mr + 6}" y="${y + 3}" font-size="10" font-weight="700" fill="${lcol}">${c.delta_plc50 >= 0 ? "+" : ""}${fmt(c.delta_plc50, 2)}</text>`;
+      svg += `<text x="${W - mr + 6}" y="${y + 3}" font-size="10" font-weight="700" fill="${lcol}">${fmtSigned(c.delta_plc50, 2)}</text>`;
     });
     svg += `</svg>`;
     const host = document.getElementById("chart-panorama-shift");
@@ -2673,13 +4262,144 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     host.querySelectorAll(".jump-comp").forEach(el => el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid)));
   }
 
+  function renderUncertaintyVsToxSvg(items) {
+    const pts = [];
+    items.forEach(c => {
+      c.nodes.forEach(n => {
+        if (typeof n.plc50_pred === "number" && typeof n.uncertainty_std === "number") {
+          pts.push({ cid: c.id, compName: c.name, id: n.id, generation: n.generation, plc50: n.plc50_pred, std: n.uncertainty_std, risk: n.risk_level, ad: c.ad_status });
+        }
+      });
+    });
+    const host = document.getElementById("chart-uq-vs-tox");
+    if (!pts.length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("d3_no_pts"))}</div>`;
+      return;
+    }
+    const W = 620, H = 290, ml = 52, mr = 18, mt = 18, mb = 42;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const xMin = Math.floor(Math.min(2.0, ...pts.map(p => p.plc50)));
+    const xMax = Math.ceil(Math.max(8.5, ...pts.map(p => p.plc50)));
+    const yMax = Math.max(1.4, Math.ceil(Math.max(...pts.map(p => p.std)) * 5) / 5);
+    const sx = v => ml + ((v - xMin) / Math.max(1e-6, xMax - xMin)) * pw;
+    const sy = v => mt + ph - (Math.max(0, v) / yMax) * ph;
+    const meanStd = pts.reduce((a, p) => a + p.std, 0) / pts.length;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    for (let xv = xMin; xv <= xMax; xv += 1) {
+      const gx = sx(xv);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="10" fill="#475569">${xv}</text>`;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const yv = (yMax * i) / 4;
+      const gy = sy(yv);
+      svg += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#475569">${fmt(yv, 2)}</text>`;
+    }
+    const yMean = sy(meanStd);
+    svg += `<line x1="${ml}" y1="${yMean.toFixed(1)}" x2="${W - mr}" y2="${yMean.toFixed(1)}" stroke="#6366f1" stroke-width="1.4" stroke-dasharray="5,4"/>`;
+    svg += `<text x="${W - mr - 4}" y="${(yMean - 5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" fill="#4f46e5">${esc(t("uq_tox_mean", { v: fmt(meanStd, 2) }))}</text>`;
+    svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+    svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+
+    pts.forEach(p => {
+      const cx = sx(p.plc50), cy = sy(p.std);
+      const col = RISK_COLORS[p.risk] || "#64748b";
+      const tip = `<b>${esc(p.compName)}</b> · ${esc(p.id)} (G${p.generation})<br>pLC50: <b>${fmt(p.plc50, 2)}</b> | &sigma;: <b>${fmt(p.std, 3)}</b><br>${esc(t("th_risk"))}: ${esc(riskLabel(p.risk))} | AD: ${esc(adLabel(p.ad))}`;
+      if (p.generation === 0) {
+        svg += `<polygon points="${cx.toFixed(1)},${(cy - 5.2).toFixed(1)} ${(cx + 5.2).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + 5.2).toFixed(1)} ${(cx - 5.2).toFixed(1)},${cy.toFixed(1)}" fill="${col}" stroke="#0f172a" stroke-width="1" style="cursor:pointer;" class="jump-node tip-target" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}" data-tip="${esc(tip)}"/>`;
+      } else {
+        svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.2" fill="${col}" opacity="0.78" style="cursor:pointer;" class="jump-node tip-target" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}" data-tip="${esc(tip)}"/>`;
+      }
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(t("uq_tox_x"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("uq_tox_y"))}</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".jump-node").forEach(el => el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid)));
+  }
+
+  function renderPredVsExpEcotoxSvg(items) {
+    const valid = items.filter(c => c.ecotox_experimental_pLC50 != null && c.g0_plc50 != null);
+    const statsHost = document.getElementById("ecotox-parity-stats");
+    const host = document.getElementById("chart-pred-vs-exp");
+    if (!valid.length) {
+      statsHost.innerHTML = "";
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("exp_par_none"))}</div>`;
+      return;
+    }
+    const n = valid.length;
+    const xs = valid.map(c => c.ecotox_experimental_pLC50);
+    const ys = valid.map(c => c.g0_plc50);
+    const mx = xs.reduce((a, v) => a + v, 0) / n;
+    const my = ys.reduce((a, v) => a + v, 0) / n;
+    let num = 0, dx2 = 0, dy2 = 0, sqErr = 0, absErr = 0, in95 = 0;
+    valid.forEach(c => {
+      const x = c.ecotox_experimental_pLC50, y = c.g0_plc50;
+      const g0 = c.nodes[0] || {};
+      num += (x - mx) * (y - my);
+      dx2 += (x - mx) ** 2;
+      dy2 += (y - my) ** 2;
+      sqErr += (y - x) ** 2;
+      absErr += Math.abs(y - x);
+      if (g0.ci_low != null && g0.ci_high != null && x >= g0.ci_low && x <= g0.ci_high) in95 += 1;
+    });
+    const r = dx2 > 0 && dy2 > 0 ? num / Math.sqrt(dx2 * dy2) : null;
+    const rmse = Math.sqrt(sqErr / n);
+    const mae = absErr / n;
+    statsHost.innerHTML = [
+      `n = ${n}`,
+      `r = ${r != null ? fmt(r, 3) : t("na")}`,
+      `RMSE = ${fmt(rmse, 3)}`,
+      `MAE = ${fmt(mae, 3)}`,
+      `${t("exp_stat_in95")}: ${in95}/${n}`
+    ].map(s => `<span class="stat-chip">${esc(s)}</span>`).join("");
+
+    const W = 620, H = 265, ml = 52, mr = 18, mt = 14, mb = 40;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const pmin = 2.0, pmax = 9.2;
+    const sx = v => ml + ((Math.min(pmax, Math.max(pmin, v)) - pmin) / (pmax - pmin)) * pw;
+    const sy = v => mt + ph - ((Math.min(pmax, Math.max(pmin, v)) - pmin) / (pmax - pmin)) * ph;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    const band = [
+      [sx(2), sy(3)], [sx(8.2), sy(9.2)], [sx(9.2), sy(9.2)],
+      [sx(9.2), sy(8.2)], [sx(3), sy(2)], [sx(2), sy(2)]
+    ].map(p => p.map(x => x.toFixed(1)).join(",")).join(" ");
+    svg += `<polygon points="${band}" fill="#f0fdfa"/>`;
+    [2, 3, 4, 5, 6, 7, 8, 9].forEach(tVal => {
+      const gx = sx(tVal), gy = sy(tVal);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="10" fill="#475569">${tVal}</text>`;
+      svg += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#475569">${tVal}</text>`;
+    });
+    svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+    svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+    svg += `<line x1="${sx(2).toFixed(1)}" y1="${sy(2).toFixed(1)}" x2="${sx(9.2).toFixed(1)}" y2="${sy(9.2).toFixed(1)}" stroke="#0d9488" stroke-width="1.6" stroke-dasharray="6,4"/>`;
+
+    valid.forEach(c => {
+      const cx = sx(c.ecotox_experimental_pLC50), cy = sy(c.g0_plc50);
+      const ylo = Math.min(mt + ph, sy(c.g0_plc50 - (c.g0_std || 0)));
+      const yhi = Math.max(mt, sy(c.g0_plc50 + (c.g0_std || 0)));
+      const col = RISK_COLORS[c.g0_risk] || "#0d9488";
+      const err = c.g0_plc50 - c.ecotox_experimental_pLC50;
+      const tip = `<b>${esc(c.name)}</b><br>${esc(t("parity_exp_lbl"))}: <b>${fmt(c.ecotox_experimental_pLC50, 2)}</b><br>${esc(t("parity_committee"))}: <b>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</b><br>&Delta; = ${fmtSigned(err, 2)}`;
+      svg += `<line x1="${cx.toFixed(1)}" y1="${yhi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${ylo.toFixed(1)}" stroke="#94a3b8" stroke-width="1.2"/>`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.8" fill="${col}" stroke="#0f172a" stroke-width="1" style="cursor:pointer;" class="jump-comp tip-target" data-cid="${esc(c.id)}" data-tip="${esc(tip)}"/>`;
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(t("exp_par_x"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("exp_par_y"))}</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".jump-comp").forEach(el => el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid)));
+  }
+
   function renderPathwaysSvg(items) {
-    const pwOrder = [
-      ["envmicro", "Microbiana Ambiental"],
-      ["photolysis", "Fotólise Direta"],
-      ["oxidation", "Oxidação"],
-      ["hydrolysis", "Hidrólise"]
-    ];
+    const pwOrder = ["envmicro", "photolysis", "oxidation", "hydrolysis"].map(k => [k, pwLabel(k)]);
     const stats = {};
     pwOrder.forEach(([k]) => { stats[k] = { tot: 0, g1: 0, g2: 0, CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0 }; });
     items.forEach(c => {
@@ -2694,20 +4414,20 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       });
     });
     const maxV = Math.max(10, ...pwOrder.map(([k]) => stats[k].tot));
-    const W = 620, H = 240, ml = 152, mr = 115, mt = 18, mb = 24;
+    const W = 620, H = 240, ml = 165, mr = 115, mt = 18, mb = 24;
     const pw = W - ml - mr;
     const slot = (H - mt - mb) / pwOrder.length;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
     pwOrder.forEach(([k, lbl], i) => {
       const s = stats[k];
       const y = mt + i * slot + 10;
-      svg += `<text x="${ml - 10}" y="${y + 17}" text-anchor="end" font-size="11.2" font-weight="700" fill="#0f172a">${lbl}</text>`;
+      svg += `<text x="${ml - 10}" y="${y + 17}" text-anchor="end" font-size="11.2" font-weight="700" fill="#0f172a">${esc(lbl)}</text>`;
       let x = ml;
       ["CRITICAL", "HIGH", "MODERATE", "LOW"].forEach(rk => {
         const cnt = s[rk];
         if (!cnt) return;
         const bw = (cnt / maxV) * pw;
-        const tip = `<b>${lbl}</b><br>${esc(riskLabel(rk))}: <b>${cnt}</b> arestas<br>Total: ${s.tot} (G1: ${s.g1}, G2: ${s.g2})`;
+        const tip = `<b>${esc(lbl)}</b><br>${esc(riskLabel(rk))}: <b>${cnt}</b> ${plural(cnt, "edge_s", "edge_p")}<br>Total: ${s.tot} (G1: ${s.g1}, G2: ${s.g2})`;
         svg += `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(2, bw).toFixed(1)}" height="24" fill="${RISK_COLORS[rk]}" class="tip-target" data-tip="${esc(tip)}"/>`;
         x += bw;
       });
@@ -2729,15 +4449,15 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const sy = lp => mt + ph - ((Math.min(8.0, Math.max(-3, lp)) + 3) / 11.0) * ph;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
     const mwStep = mwMax > 600 ? 200 : 100;
-    for (let t = 0; t <= mwMax; t += mwStep) {
-      const gx = sx(t);
+    for (let tv = 0; tv <= mwMax; tv += mwStep) {
+      const gx = sx(tv);
       svg += `<line x1="${gx}" y1="${mt}" x2="${gx}" y2="${mt + ph}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${gx}" y="${mt + ph + 15}" text-anchor="middle" font-size="10" fill="#475569">${t}</text>`;
+      svg += `<text x="${gx}" y="${mt + ph + 15}" text-anchor="middle" font-size="10" fill="#475569">${tv}</text>`;
     }
-    [-2, 0, 2, 4, 6, 8].forEach(t => {
-      const gy = sy(t);
+    [-2, 0, 2, 4, 6, 8].forEach(tv => {
+      const gy = sy(tv);
       svg += `<line x1="${ml}" y1="${gy}" x2="${W - mr}" y2="${gy}" stroke="#e2e8f0" stroke-width="1"/>`;
-      svg += `<text x="${ml - 8}" y="${gy + 3}" text-anchor="end" font-size="10" fill="#475569">${t}</text>`;
+      svg += `<text x="${ml - 8}" y="${gy + 3}" text-anchor="end" font-size="10" fill="#475569">${tv}</text>`;
     });
     svg += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
     svg += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
@@ -2747,7 +4467,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         if (n.mw == null || n.logp == null) return;
         const cx = sx(n.mw), cy = sy(n.logp);
         const col = RISK_COLORS[n.risk_level] || "#64748b";
-        const tip = `<b>${esc(c.name)}</b> · ${esc(n.id)} (G${n.generation})<br>Massa Molar: ${fmt(n.mw, 1)} Da | LogP: ${fmt(n.logp, 2)}<br>pLC50: ${fmt(n.plc50_pred, 2)} (${esc(riskLabel(n.risk_level))})`;
+        const tip = `<b>${esc(c.name)}</b> · ${esc(n.id)} (G${n.generation})<br>${esc(t("kv_mw"))}: ${fmt(n.mw, 1)} Da | LogP: ${fmt(n.logp, 2)}<br>pLC50: ${fmt(n.plc50_pred, 2)} (${esc(riskLabel(n.risk_level))})`;
         if (n.generation === 0) {
           svg += `<polygon points="${cx},${cy - 5.5} ${cx + 5.5},${cy} ${cx},${cy + 5.5} ${cx - 5.5},${cy}" fill="${col}" stroke="#0f172a" stroke-width="1.1" class="tip-target" data-tip="${esc(tip)}"/>`;
         } else {
@@ -2755,7 +4475,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }
       });
     });
-    svg += `<text x="${ml + pw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Massa Molar (Da)</text>`;
+    svg += `<text x="${ml + pw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(t("phys_x"))}</text>`;
     svg += `</svg>`;
     const host = document.getElementById("chart-physchem");
     host.innerHTML = svg;
@@ -2763,36 +4483,53 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   }
 
   function renderPanoramaTable(items) {
-    let html = `<table><thead><tr><th>Composto</th><th>CASRN</th><th>Nós / Arestas</th><th>Vias Ativas</th><th>Risco G0</th><th>pLC50 G0</th><th>Metabólito de Pico</th><th>&Delta;pLC50</th><th>Domínio (AD)</th><th>ECOTOX Exp.</th></tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>${esc(t("th_comp"))}</th><th>CASRN</th><th>${esc(t("th_nodes_edges"))}</th><th>${esc(t("th_active_pw"))}</th><th>${esc(t("th_risk_g0"))}</th><th>pLC50 G0</th><th>${esc(t("th_peak_tp"))}</th><th>&Delta;pLC50</th><th>${esc(t("th_ad"))}</th><th>${esc(t("th_ecotox"))}</th><th>${esc(t("th_action"))}</th></tr></thead><tbody>`;
     items.forEach(c => {
       const pws = c.active_pathways.length
-        ? c.active_pathways.map(p => PATHWAY_SHORT[p] || p).join(", ")
-        : "Apenas precursor";
+        ? c.active_pathways.map(p => pwShort(p)).join(", ")
+        : t("flt_no_tp");
+      const g0Key = `${c.id}::N000`;
+      const pinned = state.compareKeys.includes(g0Key);
       html += `<tr class="clickable jump-comp" data-cid="${esc(c.id)}">
-        <td><b>${esc(c.name)}</b>${!c.has_tps ? ` <span class="tag-notp">0 produtos</span>` : ""}</td>
-        <td>${esc(c.casrn || "Indisponível")}</td>
+        <td><b>${esc(c.name)}</b>${!c.has_tps ? ` <span class="tag-notp">${esc(t("tag_notp"))}</span>` : ""}</td>
+        <td>${esc(c.casrn || t("na"))}</td>
         <td>${c.n_nodes} / ${c.n_edges}</td>
         <td>${esc(pws)}</td>
         <td>${riskBadge(c.g0_risk)}</td>
         <td>${fmt(c.g0_plc50, 2)}</td>
         <td>${c.has_tps ? `${fmt(c.peak_tp_plc50, 2)} ${riskBadge(c.peak_tp_risk)}` : "—"}</td>
-        <td>${c.delta_plc50 != null ? `${c.delta_plc50 >= 0 ? "+" : ""}${fmt(c.delta_plc50, 2)}` : "—"}</td>
+        <td>${c.delta_plc50 != null ? fmtSigned(c.delta_plc50, 2) : "—"}</td>
         <td>${adBadge(c.ad_status)}</td>
         <td>${c.ecotox_experimental_pLC50 != null ? fmt(c.ecotox_experimental_pLC50, 2) : "—"}</td>
+        <td><button type="button" class="mini-btn pan-pin-btn ${pinned ? "pinned" : ""}" data-key="${esc(g0Key)}">${esc(pinned ? t("btn_pinned") : t("btn_pin"))}</button></td>
       </tr>`;
     });
     html += `</tbody></table>`;
     const wrap = document.getElementById("panorama-table-wrap");
     wrap.innerHTML = html;
-    wrap.querySelectorAll(".jump-comp").forEach(tr => tr.addEventListener("click", () => openCompoundInExplorer(tr.dataset.cid)));
+    wrap.querySelectorAll(".jump-comp").forEach(tr => {
+      tr.addEventListener("click", e => {
+        if (e.target.closest(".pan-pin-btn")) return;
+        openCompoundInExplorer(tr.dataset.cid);
+      });
+    });
+    wrap.querySelectorAll(".pan-pin-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleCompareKey(btn.dataset.key);
+      });
+    });
   }
 
-  document.getElementById("panorama-filter-btns").querySelectorAll("button").forEach(btn => {
+  document.getElementById("panorama-filter-btns").querySelectorAll("button[data-filter]").forEach(btn => {
     btn.addEventListener("click", () => {
       state.panoramaFilter = btn.dataset.filter;
-      document.getElementById("panorama-filter-btns").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      document.getElementById("panorama-filter-btns").querySelectorAll("button[data-filter]").forEach(b => b.classList.toggle("active", b === btn));
       renderPanorama();
     });
+  });
+  document.getElementById("btn-csv-panorama").addEventListener("click", () => {
+    exportCompoundsCsv(getPanoramaItems(), `panorama_${state.panoramaFilter.toLowerCase()}`);
   });
 
   function renderAuditTab() {
@@ -2800,39 +4537,48 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const src = DATA.data_audit_sources || {};
     const adTot = s.ad_node_totals || {};
     document.getElementById("audit-kpis").innerHTML = [
-      { l: "Registros ECOTOX Consolidados", v: s.ecotox_unique_rows.toLocaleString("pt-BR"), sub: `${s.ecotox_duplicates_removed.toLocaleString("pt-BR")} duplicatas removidas` },
-      { l: "Validação Sem Vazamento", v: `${s.inchikey_overlap} sobreposições`, sub: `Treino ${s.train_size} · Validação ${s.val_size} · Teste ${s.test_size}` },
-      { l: "Regras SMARTS/SMIRKS Ativas", v: s.total_active_rules, sub: `${s.cts_photolysis_rules} fotólise + ${s.cts_hydrolysis_rules} hidrólise CTS validadas` },
-      { l: "Domínio de Aplicabilidade (Nós)", v: `${adTot.IN_DOMAIN || 0} / ${s.total_nodes}`, sub: `Limítrofe: ${adTot.BORDERLINE || 0} · Fora: ${adTot.OUT_OF_DOMAIN || 0}` }
+      { l: t("aud_kpi_ecotox"), v: fmtInt(s.ecotox_unique_rows), sub: t("aud_kpi_ecotox_s", { n: fmtInt(s.ecotox_duplicates_removed) }) },
+      { l: t("aud_kpi_leak"), v: t("aud_kpi_leak_v", { n: s.inchikey_overlap }), sub: t("aud_kpi_leak_s", { tr: s.train_size, va: s.val_size, te: s.test_size }) },
+      { l: t("aud_kpi_rules"), v: fmtInt(s.total_active_rules), sub: t("aud_kpi_rules_s", { ph: s.cts_photolysis_rules, hy: s.cts_hydrolysis_rules }) },
+      { l: t("aud_kpi_ad"), v: `${adTot.IN_DOMAIN || 0} / ${s.total_nodes}`, sub: t("aud_kpi_ad_s", { b: adTot.BORDERLINE || 0, o: adTot.OUT_OF_DOMAIN || 0 }) }
     ].map(k =>
       `<div class="kpi-card"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val" style="font-size:1.35rem;">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
     ).join("");
 
-    let rh = `<table><thead><tr><th>Via Ambiental</th><th>Situação</th><th>Regras Ativas</th><th>Arquivos Fonte</th></tr></thead><tbody>`;
+    let rh = `<table><thead><tr><th>${esc(t("th_pathway"))}</th><th>${esc(t("th_status"))}</th><th>${esc(t("th_active_rules"))}</th><th>${esc(t("th_source_files"))}</th></tr></thead><tbody>`;
     Object.entries(DATA.rules_audit || {}).forEach(([pw, info]) => {
-      const files = info.files ? info.files.join(", ") : (info.file || "Indisponível");
-      rh += `<tr><td><b>${esc(pwLabel(pw))}</b></td><td>${info.status === "ok" ? "Ativo e validado" : esc(info.status)}</td><td>${info.rule_count || 0}</td><td><span class="mono">${esc(files)}</span></td></tr>`;
+      const files = info.files ? info.files.join(", ") : (info.file || t("na"));
+      rh += `<tr><td><b>${esc(pwLabel(pw))}</b></td><td>${info.status === "ok" ? esc(t("status_ok")) : esc(info.status)}</td><td>${info.rule_count || 0}</td><td><span class="mono">${esc(files)}</span></td></tr>`;
     });
     rh += `</tbody></table>`;
     document.getElementById("audit-rules-table").innerHTML = rh;
 
-    const rows = [
-      ["US EPA ECOTOX (CSV)", `${((src.ecotox || {}).kept_rows || 0).toLocaleString("pt-BR")} registros válidos 48 h`, `${((src.ecotox || {}).unique_cas_kept || 0).toLocaleString("pt-BR")} CASRN únicos`],
-      ["US EPA ECOTOX (Planilhas Aquáticas)", `${((src.ecotox_aquatic_xlsx || {}).kept_rows || 0).toLocaleString("pt-BR")} registros válidos 48 h`, `${(((src.ecotox_aquatic_xlsx || {}).dropped_reasons || {}).censored_operator || 0).toLocaleString("pt-BR")} valores censurados descartados`],
-      ["Base QSAR Consolidada (48 h)", `${s.qsar_compounds.toLocaleString("pt-BR")} compostos válidos`, `${s.ecotox_unique_rows.toLocaleString("pt-BR")} registros experimentais deduplicados`],
-      ["US EPA DSSTox / CompTox", `${((src.dsstox || {}).matched_unique_cas || 0).toLocaleString("pt-BR")}/${((src.dsstox || {}).requested_unique_cas || 0).toLocaleString("pt-BR")} CASRN resolvidos`, "Padronização de SMILES, InChIKey e massa molar"],
-      ["ECHA IUCLID (ToxValDB)", `${((src.echa || {}).regulatory_metadata_compounds_matched || 0).toLocaleString("pt-BR")} compostos vinculados`, "Metadados regulatórios cruzados"],
-      ["US EPA CTS (Transformação Ambiental)", `${s.cts_gentrans_files_scanned} arquivos processados`, `${s.cts_photolysis_rules} regras de fotólise + ${s.cts_hydrolysis_rules} de hidrólise validadas no RDKit`]
-    ];
-    let sh = `<table><thead><tr><th>Fonte Científica</th><th>Volume Integrado</th><th>Observação de Auditoria</th></tr></thead><tbody>`;
-    rows.forEach(([a, b, c]) => { sh += `<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`; });
+    const srcVars = {
+      ec_k: fmtInt((src.ecotox || {}).kept_rows || 0),
+      ec_c: fmtInt((src.ecotox || {}).unique_cas_kept || 0),
+      ex_k: fmtInt((src.ecotox_aquatic_xlsx || {}).kept_rows || 0),
+      ex_d: fmtInt(((src.ecotox_aquatic_xlsx || {}).dropped_reasons || {}).censored_operator || 0),
+      qc: fmtInt(s.qsar_compounds),
+      eu: fmtInt(s.ecotox_unique_rows),
+      dm: fmtInt((src.dsstox || {}).matched_unique_cas || 0),
+      dr: fmtInt((src.dsstox || {}).requested_unique_cas || 0),
+      em: fmtInt((src.echa || {}).regulatory_metadata_compounds_matched || 0),
+      cf: fmtInt(s.cts_gentrans_files_scanned),
+      cp: fmtInt(s.cts_photolysis_rules),
+      ch: fmtInt(s.cts_hydrolysis_rules)
+    };
+    const fillVars = str => str.replace(/\{(\w+)\}/g, (_, k) => (srcVars[k] != null ? srcVars[k] : ""));
+    let sh = `<table><thead><tr><th>${esc(t("th_sci_source"))}</th><th>${esc(t("th_volume"))}</th><th>${esc(t("th_audit_note"))}</th></tr></thead><tbody>`;
+    (dict().src_rows || I18N.pt.src_rows).forEach(([a, b, c]) => {
+      sh += `<tr><td><b>${esc(a)}</b></td><td>${esc(fillVars(b))}</td><td>${esc(fillVars(c))}</td></tr>`;
+    });
     sh += `</tbody></table>`;
     document.getElementById("audit-sources-table").innerHTML = sh;
 
     const noTpComps = DATA.compounds.filter(c => !c.has_tps);
-    let nh = `<table><thead><tr><th>Composto</th><th>CASRN</th><th>Estrutura no Grafo</th><th>pLC50 Predito (48 h)</th><th>LC50 (mg/L)</th><th>Risco GHS/EPA</th><th>Domínio (AD)</th></tr></thead><tbody>`;
+    let nh = `<table><thead><tr><th>${esc(t("th_comp"))}</th><th>CASRN</th><th>${esc(t("th_graph_struct"))}</th><th>${esc(t("th_plc50_pred"))}</th><th>LC50 (mg/L)</th><th>${esc(t("th_risk"))}</th><th>${esc(t("th_ad"))}</th></tr></thead><tbody>`;
     noTpComps.forEach(c => {
-      nh += `<tr class="clickable jump-comp" data-cid="${esc(c.id)}"><td><b>${esc(c.name)}</b></td><td>${esc(c.casrn || "Indisponível")}</td><td>1 nó / 0 arestas</td><td>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</td><td>${fmt(c.g0_lc50, 2)}</td><td>${riskBadge(c.g0_risk)}</td><td>${adBadge(c.ad_status)}</td></tr>`;
+      nh += `<tr class="clickable jump-comp" data-cid="${esc(c.id)}"><td><b>${esc(c.name)}</b></td><td>${esc(c.casrn || t("na"))}</td><td>${esc(t("notp_struct_val"))}</td><td>${fmt(c.g0_plc50, 2)} &plusmn; ${fmt(c.g0_std, 2)}</td><td>${fmt(c.g0_lc50, 2)}</td><td>${riskBadge(c.g0_risk)}</td><td>${adBadge(c.ad_status)}</td></tr>`;
     });
     nh += `</tbody></table>`;
     const notpEl = document.getElementById("audit-notp-table");
@@ -2840,10 +4586,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     notpEl.querySelectorAll(".jump-comp").forEach(tr => tr.addEventListener("click", () => openCompoundInExplorer(tr.dataset.cid)));
   }
 
-  renderHeaderAndOverview();
+  applyStaticTranslations();
   init3DControls();
+  populateComparePickers();
+  renderHeaderAndOverview();
   renderInspector3D();
   renderExplorerList();
+  renderCompareTab();
   renderPanorama();
   renderAuditTab();
 })();
