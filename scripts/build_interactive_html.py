@@ -182,8 +182,21 @@ def collect_dashboard_payload(
         tps = [n for n in nodes if n["generation"] > 0 and n["plc50_pred"] is not None]
         if tps:
             peak_tp = max(tps, key=lambda x: float(x["plc50_pred"]))
+            peak_tp_id = str(peak_tp["id"])
             peak_plc50 = float(peak_tp["plc50_pred"])
             peak_risk = str(peak_tp["risk_level"])
+            peak_tp_prob = _round_opt(peak_tp.get("pathway_prob"), 4)
+            weighted_num = sum(
+                float(x["pathway_prob"]) * float(x["plc50_pred"])
+                for x in tps
+                if x.get("pathway_prob") is not None and float(x["pathway_prob"]) > 0
+            )
+            weighted_den = sum(
+                float(x["pathway_prob"])
+                for x in tps
+                if x.get("pathway_prob") is not None and float(x["pathway_prob"]) > 0
+            )
+            weighted_tp_plc50 = round(weighted_num / weighted_den, 4) if weighted_den > 0 else None
             delta_plc50 = (
                 round(peak_plc50 - float(g0["plc50_pred"]), 4)
                 if g0.get("plc50_pred") is not None
@@ -195,8 +208,11 @@ def collect_dashboard_payload(
                 and RISK_RANK.get(peak_risk, -1) > RISK_RANK.get(str(g0.get("risk_level")), -1)
             )
         else:
+            peak_tp_id = None
             peak_plc50 = None
             peak_risk = None
+            peak_tp_prob = None
+            weighted_tp_plc50 = None
             delta_plc50 = None
             escalated = False
 
@@ -226,8 +242,11 @@ def collect_dashboard_payload(
                 "g0_lc50": g0.get("lc50_pred"),
                 "g0_std": g0.get("uncertainty_std"),
                 "g0_risk": g0.get("risk_level"),
+                "peak_tp_id": peak_tp_id,
                 "peak_tp_plc50": peak_plc50,
                 "peak_tp_risk": peak_risk,
+                "peak_tp_prob": peak_tp_prob,
+                "weighted_tp_plc50": weighted_tp_plc50,
                 "delta_plc50": delta_plc50,
                 "risk_escalated": escalated,
                 "risk_counts": dict(Counter(n["risk_level"] for n in nodes)),
@@ -1063,6 +1082,188 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     font-weight: 700;
     color: var(--text-muted);
   }
+  @keyframes tabReveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tab-panel.active {
+    display: block;
+    animation: tabReveal 0.22s ease-out;
+  }
+  .card, .kpi-card {
+    transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+  }
+  .kpi-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+  .compound-item {
+    border-left: 3px solid transparent;
+  }
+  .compound-item.ci-risk-CRITICAL { border-left-color: var(--crit); }
+  .compound-item.ci-risk-HIGH { border-left-color: var(--high); }
+  .compound-item.ci-risk-MODERATE { border-left-color: var(--mod); }
+  .compound-item.ci-risk-LOW { border-left-color: var(--low); }
+  .card-risk-CRITICAL { border-top: 3px solid var(--crit); }
+  .card-risk-HIGH { border-top: 3px solid var(--high); }
+  .card-risk-MODERATE { border-top: 3px solid var(--mod); }
+  .card-risk-LOW { border-top: 3px solid var(--low); }
+  .dimmed-el {
+    opacity: 0.2 !important;
+    transition: opacity 0.18s ease;
+  }
+  .focused-el {
+    opacity: 1 !important;
+    transition: opacity 0.18s ease;
+  }
+  .copy-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .copy-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .copy-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #eff6ff;
+  }
+  .copy-btn.copied {
+    border-color: #16a34a;
+    color: #15803d;
+    background: #dcfce7;
+  }
+  .toast-notify {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-left: 4px solid #38bdf8;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
+    z-index: 1200;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast-notify.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 5px;
+    font-size: 0.8rem;
+  }
+  .matrix-table th {
+    background: transparent;
+    border: none;
+    text-align: center;
+    padding: 4px 6px;
+    font-size: 0.72rem;
+  }
+  .matrix-table th.row-hdr { text-align: right; padding-right: 8px; }
+  .matrix-cell {
+    text-align: center;
+    padding: 11px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-weight: 800;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.16s ease;
+  }
+  .matrix-cell:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+  }
+  .matrix-cell.active-cell {
+    outline: 2.5px solid #1d4ed8;
+    outline-offset: 1px;
+  }
+  .matrix-cell.dim-cell { opacity: 0.35; }
+  .matrix-cell small {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .matrix-detail-list {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .sim-slider-wrap {
+    flex: 1 1 260px;
+    min-width: 220px;
+  }
+  .sim-slider {
+    width: 100%;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .sim-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.81rem;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .synergy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .synergy-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .synergy-box.teal { border-left-color: var(--teal); }
+  .synergy-box.purple { border-left-color: var(--purple); }
+  .synergy-box.amber { border-left-color: var(--mod); }
+  .synergy-k { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-soft); }
+  .synergy-v { font-size: 1.25rem; font-weight: 800; color: var(--text); margin: 3px 0; }
+  .synergy-s { font-size: 0.78rem; color: var(--text-muted); }
   footer {
     text-align: center;
     padding: 18px 20px;
@@ -1139,6 +1340,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <h2 style="font-size:0.98rem;" data-i18n="ov_ad_title">Desempenho Estratificado por Domínio de Aplicabilidade</h2>
           <p class="card-sub" style="margin-bottom:8px;" data-i18n="ov_ad_sub">Similaridade máxima de Tanimoto (Morgan 2048 bits) e faixas de massa molar/LogP do conjunto de treino</p>
           <div class="table-wrap" id="ad-strat-table-wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="synergy-card">
+      <h2 data-i18n="syn_title">Sinergia do Comitê Híbrido (GNN, DNN, RF, GBM) e Calibração Bayesiana</h2>
+      <p class="card-sub" data-i18n="syn_sub">Ganho real da combinação híbrida frente aos modelos individuais, salto de cobertura empírica (PICP) via calibração bayesiana e comportamento no Domínio de Aplicabilidade</p>
+      <div class="synergy-grid" id="synergy-kpis"></div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div>
+          <h3 style="margin:0 0 4px 0;font-size:0.93rem;" data-i18n="syn_pareto_title">Precisão Preditiva (R²) vs. Cobertura Bayesiana (PICP 95%)</h3>
+          <p class="card-sub" style="margin-bottom:8px;" data-i18n="syn_pareto_sub">Comparação direta entre arquiteturas individuais e o Comitê Calibrado frente ao alvo nominal de 0,95</p>
+          <div id="chart-synergy-pareto"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 4px 0;font-size:0.93rem;" data-i18n="syn_ad_title">Comportamento do Comitê no Domínio de Aplicabilidade (AD)</h3>
+          <p class="card-sub" style="margin-bottom:8px;" data-i18n="syn_ad_sub">Erro (RMSE), R², cobertura (PICP) e largura adaptativa do intervalo (MPIW) por estrato de similaridade Tanimoto</p>
+          <div id="chart-synergy-ad"></div>
         </div>
       </div>
     </div>
@@ -1316,6 +1535,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <div class="stage-toolbar">
                 <div class="legend-inline" id="graph-legend-inline"></div>
                 <div class="btn-group">
+                  <button class="pill-btn" id="btn-focus-peak" data-i18n="btn_focus_peak">Focar Pico Tóxico</button>
                   <button class="pill-btn active" id="btn-lineage-toggle" data-i18n="btn_lineage_toggle">Destacar Linhagem</button>
                   <button class="pill-btn" id="btn-view-in-3d" data-i18n="btn_view_3d">Ver trajetória em 3D</button>
                   <button class="pill-btn" id="btn-zoom-in" data-i18n="zoom_in">Zoom +</button>
@@ -1448,6 +1668,88 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </div>
 
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h2 data-i18n="mat_title">Matriz de Transição de Risco (G0 &rarr; Metabólito de Pico)</h2>
+            <p class="card-sub" data-i18n="mat_sub">Transições entre classes GHS/EPA após transformação ambiental (clique em uma célula para focar os compostos; 7 compostos sem TPs permanecem na diagonal)</p>
+          </div>
+          <button class="pill-btn" id="btn-matrix-clear" type="button" style="display:none;" data-i18n="mat_clear">Limpar Foco</button>
+        </div>
+        <div id="chart-risk-matrix"></div>
+        <div id="matrix-focus-detail"></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="wpot_title">Potência de Pico vs. Potência Ponderada pela Probabilidade da Rota</h2>
+        <p class="card-sub" data-i18n="wpot_sub">Contraste entre max(pLC50) dos metabólitos e a potência esperada ponderada por pathway_prob em relação ao precursor G0 (clique para focar o metabólito de pico)</p>
+        <div style="max-height:430px;overflow-y:auto;" id="chart-weighted-potency"></div>
+      </div>
+    </div>
+
+    <div class="card" id="threshold-sim-card">
+      <h2 data-i18n-html="sim_title">Simulador Interativo de Limiar de Concentração Aquática (LC<sub>50</sub> — <em>Daphnia magna</em> 48 h)</h2>
+      <p class="card-sub" data-i18n="sim_sub">Ajuste o limiar regulatório de LC50 para identificar compostos aparentemente seguros pelo precursor (G0) que cruzam o limite crítico via produtos de transformação (G1/G2)</p>
+      <div class="sim-controls">
+        <div class="sim-slider-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:700;margin-bottom:4px;">
+            <span data-i18n="sim_slider_lbl">Limiar de LC50 (escala logarítmica)</span>
+            <span id="sim-threshold-readout" style="color:var(--primary);font-size:0.92rem;"></span>
+          </div>
+          <input type="range" class="sim-slider" id="sim-threshold-slider" min="-1.3" max="2.3" step="0.02" value="0">
+        </div>
+        <div class="btn-group" id="sim-preset-btns">
+          <button class="pill-btn" type="button" data-val="0.1">0,1 mg/L</button>
+          <button class="pill-btn active" type="button" data-val="1">1,0 mg/L</button>
+          <button class="pill-btn" type="button" data-val="10">10,0 mg/L</button>
+          <button class="pill-btn" type="button" data-val="100">100,0 mg/L</button>
+        </div>
+        <label class="sim-check">
+          <input type="checkbox" id="sim-conservative-ci">
+          <span data-i18n="sim_ci_opt">Usar limite conservador do IC 95%</span>
+        </label>
+      </div>
+      <div class="kpi-grid" id="sim-kpis" style="margin-bottom:14px;"></div>
+      <div class="table-wrap" id="sim-hidden-table" style="max-height:360px;overflow-y:auto;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div>
+            <h2 data-i18n="bio_title">Análise Mecanística de Bioativação (&Delta;LogP / &Delta;TPSA vs. &Delta;pLC50)</h2>
+            <p class="card-sub" style="margin-bottom:6px;" data-i18n="bio_sub">Relação físico-química em cada etapa dirigida de transformação (clique em um ponto para abrir a reação no Explorador)</p>
+          </div>
+          <div class="btn-group">
+            <button class="pill-btn active" id="bio-axis-logp" type="button">&Delta;LogP</button>
+            <button class="pill-btn" id="bio-axis-tpsa" type="button">&Delta;TPSA</button>
+          </div>
+        </div>
+        <div class="btn-group" id="bio-pw-filter" style="margin-bottom:8px;">
+          <button class="pill-btn active" type="button" data-pw="ALL" data-i18n="pw_all">Todas as vias</button>
+          <button class="pill-btn" type="button" data-pw="photolysis" data-i18n="pan_flt_ph">Via: Fotólise</button>
+          <button class="pill-btn" type="button" data-pw="hydrolysis" data-i18n="pan_flt_hy">Via: Hidrólise</button>
+          <button class="pill-btn" type="button" data-pw="oxidation" data-i18n="pan_flt_ox">Via: Oxidação</button>
+          <button class="pill-btn" type="button" data-pw="envmicro" data-i18n="pan_flt_em">Via: Microbiana</button>
+        </div>
+        <div class="stat-strip" id="bio-stats"></div>
+        <div id="chart-bioactivation"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div>
+            <h2 data-i18n="rules_rank_title">Ranking de Vias e Regras SMARTS/SMIRKS Associadas à Amplificação Tóxica</h2>
+            <p class="card-sub" style="margin-bottom:6px;" data-i18n="rules_rank_sub">Regras e mecanismos ordenados pela frequência de etapas bioativadoras (&Delta;pLC50 &gt; 0) no recorte filtrado</p>
+          </div>
+          <div class="btn-group">
+            <button class="pill-btn active" id="rank-mode-rules" type="button" data-i18n="rank_by_rules">Por Regra</button>
+            <button class="pill-btn" id="rank-mode-pathways" type="button" data-i18n="rank_by_pw">Por Via</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="rules-ranking-table" style="max-height:390px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <div class="card">
       <h2 data-i18n="pan_table_title">Tabela Consolidada dos Compostos Avaliados</h2>
       <p class="card-sub" data-i18n="pan_table_sub">Clique em qualquer linha para abrir o composto no Explorador de Cascatas ou fixe no Comparador</p>
@@ -1482,6 +1784,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </footer>
 
 <div class="tooltip-float" id="tooltip"></div>
+<div class="toast-notify" id="toast" role="status" aria-live="polite"></div>
 
 <script id="dashboard-data" type="application/json">__PAYLOAD_JSON__</script>
 <script>
@@ -1854,7 +2157,90 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       csv_comp_headers: ["Composto", "CASRN", "DTXSID", "InChIKey", "SMILES", "Nos", "Arestas", "Geracao_Max", "Possui_Produtos", "Vias_Ativas", "Risco_G0", "pLC50_G0", "Incerteza_Sigma_G0", "LC50_G0_mg_L", "pLC50_Metabolito_Pico", "Risco_Metabolito_Pico", "Delta_pLC50", "Amplificacao_Toxica", "Dominio_Aplicabilidade", "Max_Tanimoto", "ECOTOX_Experimental_pLC50", "US_EPA_TEST_pLC50"],
       csv_cmp_headers: ["Composto", "No", "Geracao", "Identificador", "CASRN", "InChIKey", "SMILES", "pLC50", "Incerteza_Sigma", "IC95_Inf", "IC95_Sup", "LC50_mg_L", "Risco_GHS_EPA", "LogP", "Massa_Molar_Da", "TPSA_A2", "Prob_Rota", "Dominio_Aplicabilidade", "Max_Tanimoto", "ECOTOX_Experimental_pLC50"],
       yes: "Sim",
-      no: "Não"
+      no: "Não",
+      syn_title: "Sinergia do Comitê Híbrido (GNN, DNN, RF, GBM) e Calibração Bayesiana",
+      syn_sub: "Ganho real da combinação híbrida frente aos modelos individuais, salto de cobertura empírica (PICP) via calibração bayesiana e comportamento no Domínio de Aplicabilidade",
+      syn_pareto_title: "Precisão Preditiva (R²) vs. Cobertura Bayesiana (PICP 95%)",
+      syn_pareto_sub: "Comparação direta entre arquiteturas individuais e o Comitê Calibrado frente ao alvo nominal de 0,95",
+      syn_ad_title: "Comportamento do Comitê no Domínio de Aplicabilidade (AD)",
+      syn_ad_sub: "Erro (RMSE), R², cobertura (PICP) e largura adaptativa do intervalo (MPIW) por estrato de similaridade Tanimoto",
+      syn_k_gain: "Ganho Híbrido vs. Média Individual",
+      syn_k_gain_s: "RMSE {c_rmse} vs. média {m_rmse} ({d_rmse}) · R² {c_r2} vs. {m_r2}",
+      syn_k_cal: "Salto de Cobertura Bayesiana (PICP)",
+      syn_k_cal_s: "Comitê {c_picp} vs. média individual {m_picp} (escala = {scale})",
+      syn_k_ad_in: "Fidelidade em IN_DOMAIN",
+      syn_k_ad_in_s: "n = {n} · RMSE {rmse} · PICP {picp} · MPIW {mpiw}",
+      syn_k_ad_ood: "Proteção Conservadora em OUT_OF_DOMAIN",
+      syn_k_ad_ood_s: "n = {n} · MPIW ampliado para {mpiw} (Δ {d_mpiw} vs. IN_DOMAIN)",
+      syn_pareto_x: "Cobertura Empírica no IC 95% (PICP — alvo 0,95)",
+      syn_pareto_y: "Coeficiente de Determinação (R² no teste)",
+      syn_ad_axis_l: "RMSE / R² / PICP",
+      syn_ad_axis_r: "MPIW",
+      btn_focus_peak: "Focar Pico Tóxico",
+      btn_focus_tp: "Focar Pico",
+      btn_copy: "Copiar",
+      btn_copied: "Copiado ✓",
+      toast_copied: "{label} copiado para a área de transferência.",
+      toast_csv: "CSV exportado ({n} registros): {file}",
+      toast_pinned: "Molécula fixada no Comparador ({n}/3).",
+      toast_unpinned: "Molécula removida do Comparador ({n}/3).",
+      toast_focus_peak: "Foco aplicado no metabólito mais tóxico: {id} (pLC50 {val}).",
+      mat_title: "Matriz de Transição de Risco (G0 → Metabólito de Pico)",
+      mat_sub: "Transições entre classes GHS/EPA após transformação ambiental (clique em uma célula para focar os compostos; compostos sem TPs permanecem na diagonal)",
+      mat_clear: "Limpar Foco",
+      mat_row_hdr: "Precursor (G0)",
+      mat_col_hdr: "Metabólito de Pico (G1/G2)",
+      mat_cell_esc: "Escalada",
+      mat_cell_same: "Estável",
+      mat_cell_low: "Atenuado",
+      mat_cell_empty: "Nenhum composto nesta transição.",
+      mat_focus_hdr: "Transição {from} → {to}: {n} composto(s) ({notp} apenas precursor)",
+      wpot_title: "Potência de Pico vs. Potência Ponderada pela Probabilidade da Rota",
+      wpot_sub: "Contraste entre max(pLC50) dos metabólitos e a potência esperada ponderada por pathway_prob em relação ao precursor G0 (clique para focar o metabólito de pico)",
+      wpot_leg_g0: "Precursor G0",
+      wpot_leg_w: "Ponderada (pathway_prob)",
+      wpot_leg_pk: "Pico (máx. TP)",
+      wpot_tip_w: "Potência ponderada (P)",
+      wpot_tip_pk: "Metabólito de pico",
+      sim_title: "Simulador Interativo de Limiar de Concentração Aquática (LC<sub>50</sub> — <em>Daphnia magna</em> 48 h)",
+      sim_sub: "Ajuste o limiar regulatório de LC50 para identificar compostos aparentemente seguros pelo precursor (G0) que cruzam o limite crítico via produtos de transformação (G1/G2)",
+      sim_slider_lbl: "Limiar de LC50 (escala logarítmica)",
+      sim_ci_opt: "Usar limite conservador do IC 95%",
+      sim_mode_pt: "Estimativa pontual (LC50)",
+      sim_mode_ci: "Limite conservador IC 95% (LC50 inf.)",
+      sim_kpi_hidden: "Risco Oculto (G0 Seguro → TP Crítico)",
+      sim_kpi_hidden_s: "Pareceriam seguros por G0, mas ultrapassam {thr} mg/L em G1/G2",
+      sim_kpi_parent: "Crítico Já no Precursor (G0 ≤ Limiar)",
+      sim_kpi_parent_s: "Ultrapassam {thr} mg/L antes da transformação",
+      sim_kpi_safe: "Abaixo do Limiar em Toda a Cascata",
+      sim_kpi_safe_s: "Precursor e metabólitos acima de {thr} mg/L",
+      sim_kpi_notp: "Sem Produtos de Transformação (0 TPs)",
+      sim_kpi_notp_s: "Avaliados estritamente no precursor G0",
+      sim_none_hidden: "Nenhum composto em risco oculto sob o limiar de {thr} mg/L neste modo.",
+      sim_th_g0_lc50: "LC50 G0 (mg/L)",
+      sim_th_tp_lc50: "Menor LC50 TP (mg/L)",
+      sim_th_factor: "Fator (G0 / TP)",
+      sim_th_crit_tp: "Metabólito Crítico",
+      bio_title: "Análise Mecanística de Bioativação (ΔLogP / ΔTPSA vs. ΔpLC50)",
+      bio_sub: "Relação físico-química em cada etapa dirigida de transformação (clique em um ponto para abrir a reação no Explorador)",
+      bio_x_logp: "Variação de Lipofilicidade — ΔLogP (Produto − Reagente)",
+      bio_x_tpsa: "Variação de Área Polar — ΔTPSA (Å², Produto − Reagente)",
+      bio_y_plc50: "Ganho de Toxicidade — ΔpLC50 (Produto − Reagente)",
+      bio_q_lip: "Bioativação lipofílica",
+      bio_q_pol: "Bioativação polar/específica",
+      bio_q_det: "Detoxificação",
+      bio_stat_edges: "{n} arestas",
+      bio_stat_pos: "Bioativadoras (ΔpLC50 > 0): {n} ({pct}%)",
+      bio_none: "Nenhuma aresta dirigida disponível nesta seleção.",
+      rules_rank_title: "Ranking de Vias e Regras SMARTS/SMIRKS Associadas à Amplificação Tóxica",
+      rules_rank_sub: "Regras e mecanismos ordenados pela frequência de etapas bioativadoras (ΔpLC50 > 0) no recorte filtrado",
+      rank_by_rules: "Por Regra",
+      rank_by_pw: "Por Via",
+      th_bio_count: "Bioativadoras / Total",
+      th_bio_rate: "Taxa (%)",
+      th_mean_delta: "ΔpLC50 Médio",
+      th_max_delta: "ΔpLC50 Máx.",
+      th_top_case: "Maior Amplificação"
     },
     en: {
       page_title: "ABCChem 2026 — Interactive Environmental Transformation & Ecotoxicity Dashboard (Daphnia magna 48 h)",
@@ -2191,7 +2577,90 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       csv_comp_headers: ["Compound", "CASRN", "DTXSID", "InChIKey", "SMILES", "Nodes", "Edges", "Max_Generation", "Has_Products", "Active_Pathways", "G0_Risk", "G0_pLC50", "G0_Uncertainty_Sigma", "G0_LC50_mg_L", "Peak_Metabolite_pLC50", "Peak_Metabolite_Risk", "Delta_pLC50", "Toxicity_Escalation", "Applicability_Domain", "Max_Tanimoto", "Experimental_ECOTOX_pLC50", "US_EPA_TEST_pLC50"],
       csv_cmp_headers: ["Compound", "Node", "Generation", "Identifier", "CASRN", "InChIKey", "SMILES", "pLC50", "Uncertainty_Sigma", "CI95_Low", "CI95_High", "LC50_mg_L", "GHS_EPA_Risk", "LogP", "Molecular_Weight_Da", "TPSA_A2", "Pathway_Prob", "Applicability_Domain", "Max_Tanimoto", "Experimental_ECOTOX_pLC50"],
       yes: "Yes",
-      no: "No"
+      no: "No",
+      syn_title: "Hybrid Committee Synergy (GNN, DNN, RF, GBM) & Bayesian Calibration",
+      syn_sub: "Real performance gain of the hybrid ensemble over individual architectures, empirical coverage jump (PICP) via Bayesian calibration, and Applicability Domain behavior",
+      syn_pareto_title: "Predictive Accuracy (R²) vs. Bayesian Coverage (95% PICP)",
+      syn_pareto_sub: "Direct comparison of individual architectures against the Calibrated Committee relative to the 0.95 nominal target",
+      syn_ad_title: "Committee Behavior Across Applicability Domain (AD) Strata",
+      syn_ad_sub: "Error (RMSE), R², empirical coverage (PICP), and adaptive interval width (MPIW) by Tanimoto similarity stratum",
+      syn_k_gain: "Hybrid Gain vs. Individual Mean",
+      syn_k_gain_s: "RMSE {c_rmse} vs. mean {m_rmse} ({d_rmse}) · R² {c_r2} vs. {m_r2}",
+      syn_k_cal: "Bayesian Coverage Jump (PICP)",
+      syn_k_cal_s: "Committee {c_picp} vs. individual mean {m_picp} (scale = {scale})",
+      syn_k_ad_in: "Fidelity in IN_DOMAIN",
+      syn_k_ad_in_s: "n = {n} · RMSE {rmse} · PICP {picp} · MPIW {mpiw}",
+      syn_k_ad_ood: "Conservative Guardrail in OUT_OF_DOMAIN",
+      syn_k_ad_ood_s: "n = {n} · MPIW widened to {mpiw} (Δ {d_mpiw} vs. IN_DOMAIN)",
+      syn_pareto_x: "Empirical 95% CI Coverage (PICP — 0.95 target)",
+      syn_pareto_y: "Coefficient of Determination (Held-Out Test R²)",
+      syn_ad_axis_l: "RMSE / R² / PICP",
+      syn_ad_axis_r: "MPIW",
+      btn_focus_peak: "Focus Toxic Peak",
+      btn_focus_tp: "Focus Peak",
+      btn_copy: "Copy",
+      btn_copied: "Copied ✓",
+      toast_copied: "{label} copied to clipboard.",
+      toast_csv: "CSV exported ({n} rows): {file}",
+      toast_pinned: "Molecule pinned to Comparator ({n}/3).",
+      toast_unpinned: "Molecule removed from Comparator ({n}/3).",
+      toast_focus_peak: "Focused on most toxic metabolite: {id} (pLC50 {val}).",
+      mat_title: "Risk Transition Matrix (G0 → Peak Metabolite)",
+      mat_sub: "GHS/EPA class transitions following environmental transformation (click any cell to focus compounds; zero-TP compounds remain on the diagonal)",
+      mat_clear: "Clear Focus",
+      mat_row_hdr: "Parent (G0)",
+      mat_col_hdr: "Peak Metabolite (G1/G2)",
+      mat_cell_esc: "Escalated",
+      mat_cell_same: "Stable",
+      mat_cell_low: "Attenuated",
+      mat_cell_empty: "No compounds in this transition.",
+      mat_focus_hdr: "Transition {from} → {to}: {n} compound(s) ({notp} parent only)",
+      wpot_title: "Peak Potency vs. Pathway-Probability-Weighted Potency",
+      wpot_sub: "Contrast between max(pLC50) of metabolites and expected potency weighted by pathway_prob relative to parent G0 (click to focus peak metabolite)",
+      wpot_leg_g0: "Parent G0",
+      wpot_leg_w: "Weighted (pathway_prob)",
+      wpot_leg_pk: "Peak (max TP)",
+      wpot_tip_w: "Weighted potency (P)",
+      wpot_tip_pk: "Peak metabolite",
+      sim_title: "Interactive Aquatic Concentration Threshold Simulator (LC<sub>50</sub> — <em>Daphnia magna</em> 48 h)",
+      sim_sub: "Adjust the regulatory LC50 threshold to identify compounds that appear safe as parents (G0) but breach the critical limit via transformation products (G1/G2)",
+      sim_slider_lbl: "LC50 Threshold (logarithmic scale)",
+      sim_ci_opt: "Use conservative 95% CI lower bound",
+      sim_mode_pt: "Point estimate (LC50)",
+      sim_mode_ci: "Conservative 95% CI bound (LC50 low)",
+      sim_kpi_hidden: "Hidden Risk (Safe G0 → Critical TP)",
+      sim_kpi_hidden_s: "Appear safe as G0, but breach {thr} mg/L in G1/G2",
+      sim_kpi_parent: "Critical Already as Parent (G0 ≤ Threshold)",
+      sim_kpi_parent_s: "Exceed {thr} mg/L prior to transformation",
+      sim_kpi_safe: "Below Threshold Across Full Cascade",
+      sim_kpi_safe_s: "Parent and metabolites remain above {thr} mg/L",
+      sim_kpi_notp: "No Transformation Products (0 TPs)",
+      sim_kpi_notp_s: "Evaluated strictly on parent G0",
+      sim_none_hidden: "No hidden-risk compounds under the {thr} mg/L threshold in this mode.",
+      sim_th_g0_lc50: "G0 LC50 (mg/L)",
+      sim_th_tp_lc50: "Min TP LC50 (mg/L)",
+      sim_th_factor: "Factor (G0 / TP)",
+      sim_th_crit_tp: "Critical Metabolite",
+      bio_title: "Mechanistic Bioactivation Analysis (ΔLogP / ΔTPSA vs. ΔpLC50)",
+      bio_sub: "Physicochemical shift per directed transformation step (click any point to inspect the exact reaction in the Explorer)",
+      bio_x_logp: "Lipophilicity Shift — ΔLogP (Product − Reactant)",
+      bio_x_tpsa: "Polar Surface Area Shift — ΔTPSA (Å², Product − Reactant)",
+      bio_y_plc50: "Toxicity Gain — ΔpLC50 (Product − Reactant)",
+      bio_q_lip: "Lipophilic bioactivation",
+      bio_q_pol: "Polar/specific bioactivation",
+      bio_q_det: "Detoxification",
+      bio_stat_edges: "{n} edges",
+      bio_stat_pos: "Bioactivating (ΔpLC50 > 0): {n} ({pct}%)",
+      bio_none: "No directed reaction edges available in this selection.",
+      rules_rank_title: "Ranking of Pathways & SMARTS/SMIRKS Rules Linked to Toxicity Amplification",
+      rules_rank_sub: "Rules and environmental mechanisms ranked by frequency of bioactivating steps (ΔpLC50 > 0) in the filtered slice",
+      rank_by_rules: "By Rule",
+      rank_by_pw: "By Pathway",
+      th_bio_count: "Bioactivating / Total",
+      th_bio_rate: "Rate (%)",
+      th_mean_delta: "Mean ΔpLC50",
+      th_max_delta: "Max ΔpLC50",
+      th_top_case: "Top Escalation"
     }
   };
 
@@ -2225,7 +2694,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     zoom: 1.0,
     panoramaFilter: "ALL",
     parityMode: "both",
-    compareKeys: []
+    compareKeys: [],
+    matrixCell: null,
+    simThreshold: 1.0,
+    simConservativeCi: false,
+    bioAxis: "logp",
+    bioPathway: "ALL",
+    rankMode: "rules"
   };
 
   const state3d = {
@@ -2345,6 +2820,68 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     tooltipEl.style.display = "none";
   }
 
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function copyToClipboard(text, label, btnEl) {
+    const done = () => {
+      showToast(t("toast_copied", { label }));
+      if (btnEl) {
+        btnEl.classList.add("copied");
+        btnEl.textContent = t("btn_copied");
+        setTimeout(() => {
+          btnEl.classList.remove("copied");
+          btnEl.textContent = t("btn_copy");
+        }, 1600);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      done();
+    }
+  }
+
+  function copyInlineHtml(value, label) {
+    if (!value) return esc(t("na"));
+    return `<span class="copy-inline"><span class="mono">${esc(value)}</span><button type="button" class="copy-btn" data-copy="${esc(value)}" data-label="${esc(label)}">${esc(t("btn_copy"))}</button></span>`;
+  }
+
+  function bindCopyButtons(container) {
+    if (!container) return;
+    container.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        copyToClipboard(btn.dataset.copy || "", btn.dataset.label || "Texto", btn);
+      });
+    });
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -2403,6 +2940,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 500);
+    showToast(t("toast_csv", { n: rows.length, file: filename }));
   }
 
   function exportCompoundsCsv(items, tag) {
@@ -2486,6 +3024,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       `<span><span class="leg-dot" style="background:#0d9488;"></span>${esc(pwShort("hydrolysis"))}</span>` +
       `<span><span class="leg-dot" style="background:#9333ea;"></span>${esc(pwShort("oxidation"))}</span>` +
       `<span><span class="leg-dot" style="background:#475569;"></span>${esc(pwLabel("envmicro"))}</span>`;
+    document.getElementById("sim-preset-btns").querySelectorAll("button[data-val]").forEach(btn => {
+      const v = Number(btn.dataset.val);
+      btn.textContent = `${fmt(v, 1)} mg/L`;
+    });
     updateCompareShortcut();
   }
 
@@ -2593,7 +3135,170 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     renderBenchTable(models);
     renderAdStratTable(comm.test_metrics_by_ad || {});
     renderParitySvg();
+    renderCommitteeSynergy(models, comm, indiv);
     renderEvolutionBlock("overview");
+  }
+
+  function renderCommitteeSynergy(models, comm, indiv) {
+    const baseKeys = ["gnn", "dnn", "random_forest", "gradient_boosting"];
+    const baseList = baseKeys.map(k => indiv[k]).filter(m => m && m.test_metrics);
+    const cTm = comm.test_metrics || {};
+    const cUq = comm.test_uq_metrics || {};
+    const meanRmse = baseList.length ? baseList.reduce((a, m) => a + m.test_metrics.rmse, 0) / baseList.length : null;
+    const meanR2 = baseList.length ? baseList.reduce((a, m) => a + m.test_metrics.r2, 0) / baseList.length : null;
+    const meanPicp = baseList.length ? baseList.reduce((a, m) => a + ((m.test_uq_metrics || {}).picp || 0), 0) / baseList.length : null;
+
+    const byAd = comm.test_metrics_by_ad || {};
+    const adIn = byAd.IN_DOMAIN || {};
+    const adOod = byAd.OUT_OF_DOMAIN || {};
+    const dRmse = (cTm.rmse != null && meanRmse != null) ? (cTm.rmse - meanRmse) : null;
+    const dR2 = (cTm.r2 != null && meanR2 != null) ? (cTm.r2 - meanR2) : null;
+    const dPicp = (cUq.picp != null && meanPicp != null) ? (cUq.picp - meanPicp) : null;
+    const dMpiw = ((adOod.uq || {}).mpiw != null && (adIn.uq || {}).mpiw != null) ? (adOod.uq.mpiw - adIn.uq.mpiw) : null;
+
+    document.getElementById("synergy-kpis").innerHTML = [
+      {
+        cls: "",
+        k: t("syn_k_gain"),
+        v: dR2 != null ? `${fmtSigned(dR2, 3)} R²` : t("na"),
+        s: t("syn_k_gain_s", { c_rmse: fmt(cTm.rmse, 3), m_rmse: fmt(meanRmse, 3), d_rmse: fmtSigned(dRmse, 3), c_r2: fmt(cTm.r2, 3), m_r2: fmt(meanR2, 3) })
+      },
+      {
+        cls: "teal",
+        k: t("syn_k_cal"),
+        v: dPicp != null ? `${fmtSigned(dPicp * 100, 1)} pp` : t("na"),
+        s: t("syn_k_cal_s", { c_picp: fmt(cUq.picp, 3), m_picp: fmt(meanPicp, 3), scale: fmt(comm.calibration_scale, 3) })
+      },
+      {
+        cls: "purple",
+        k: t("syn_k_ad_in"),
+        v: (adIn.regression || {}).r2 != null ? `R² = ${fmt(adIn.regression.r2, 3)}` : t("na"),
+        s: t("syn_k_ad_in_s", { n: adIn.count || 0, rmse: fmt((adIn.regression || {}).rmse, 3), picp: fmt((adIn.uq || {}).picp, 3), mpiw: fmt((adIn.uq || {}).mpiw, 3) })
+      },
+      {
+        cls: "amber",
+        k: t("syn_k_ad_ood"),
+        v: (adOod.uq || {}).picp != null ? `PICP = ${fmt(adOod.uq.picp, 3)}` : t("na"),
+        s: t("syn_k_ad_ood_s", { n: adOod.count || 0, mpiw: fmt((adOod.uq || {}).mpiw, 3), d_mpiw: fmtSigned(dMpiw, 3) })
+      }
+    ].map(b => `<div class="synergy-box ${b.cls}"><div class="synergy-k">${esc(b.k)}</div><div class="synergy-v">${esc(b.v)}</div><div class="synergy-s">${esc(b.s)}</div></div>`).join("");
+
+    const W = 600, H = 250, ml = 50, mr = 24, mt = 18, mb = 40;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const xMin = 0.3, xMax = 1.0, yMin = 0.3, yMax = 0.65;
+    const sx = v => ml + ((Math.min(xMax, Math.max(xMin, v)) - xMin) / (xMax - xMin)) * pw;
+    const sy = v => mt + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
+    let svgP = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svgP += `<rect x="${sx(0.9).toFixed(1)}" y="${mt}" width="${(sx(1.0) - sx(0.9)).toFixed(1)}" height="${ph}" fill="#f0fdfa"/>`;
+    [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].forEach(xv => {
+      const gx = sx(xv);
+      svgP += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svgP += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="10" fill="#475569">${fmt(xv, 1)}</text>`;
+    });
+    [0.35, 0.45, 0.55, 0.65].forEach(yv => {
+      const gy = sy(yv);
+      svgP += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svgP += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#475569">${fmt(yv, 2)}</text>`;
+    });
+    const x95 = sx(0.95);
+    svgP += `<line x1="${x95.toFixed(1)}" y1="${mt}" x2="${x95.toFixed(1)}" y2="${mt + ph}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5,4"/>`;
+    svgP += `<text x="${(x95 - 4).toFixed(1)}" y="${mt + 12}" text-anchor="end" font-size="9.5" font-weight="700" fill="#dc2626">${esc(t("target_95"))}</text>`;
+    svgP += `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+    svgP += `<line x1="${ml}" y1="${mt + ph}" x2="${W - mr}" y2="${mt + ph}" stroke="#475569" stroke-width="1.3"/>`;
+
+    const mColors = ["#2563eb", "#7c3aed", "#0d9488", "#ea580c", "#0284c7", "#64748b"];
+    models.forEach((m, idx) => {
+      const tm = m.data.test_metrics || {};
+      const uq = m.data.test_uq_metrics || {};
+      if (typeof tm.r2 !== "number" || typeof uq.picp !== "number") return;
+      const cx = sx(uq.picp), cy = sy(tm.r2);
+      const isComm = idx === 0;
+      const col = mColors[idx % mColors.length];
+      const tip = `<b>${esc(m.label)}</b><br>R²: <b>${fmt(tm.r2, 3)}</b> · RMSE: <b>${fmt(tm.rmse, 3)}</b><br>PICP (95%): <b>${fmt(uq.picp, 3)}</b> · MPIW: <b>${fmt(uq.mpiw, 3)}</b>`;
+      if (isComm) {
+        svgP += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="12" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="3,2"/>`;
+        svgP += `<polygon points="${cx.toFixed(1)},${(cy - 8).toFixed(1)} ${(cx + 8).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + 8).toFixed(1)} ${(cx - 8).toFixed(1)},${cy.toFixed(1)}" fill="${col}" stroke="#0f172a" stroke-width="1.5" class="tip-target" data-tip="${esc(tip)}"/>`;
+      } else {
+        svgP += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="${col}" stroke="#0f172a" stroke-width="1.1" class="tip-target" data-tip="${esc(tip)}"/>`;
+      }
+      const lx = cx > W - 125 ? cx - 10 : cx + 10;
+      const anchor = cx > W - 125 ? "end" : "start";
+      const ly = cy + (idx % 2 === 0 ? -9 : 14);
+      svgP += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="${isComm ? 800 : 600}" fill="${isComm ? "#1e3a8a" : "#334155"}">${esc(m.label)}</text>`;
+    });
+    svgP += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(t("syn_pareto_x"))}</text>`;
+    svgP += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("syn_pareto_y"))}</text>`;
+    svgP += `</svg>`;
+    const hostP = document.getElementById("chart-synergy-pareto");
+    hostP.innerHTML = svgP;
+    bindSvgTips(hostP);
+
+    const strata = ["IN_DOMAIN", "BORDERLINE", "OUT_OF_DOMAIN"].filter(k => byAd[k]);
+    const hostA = document.getElementById("chart-synergy-ad");
+    if (!strata.length) {
+      hostA.innerHTML = `<div style="padding:12px;font-size:0.82rem;color:var(--text-soft);">${esc(t("ad_unavailable"))}</div>`;
+      return;
+    }
+    const WA = 600, HA = 250, mla = 46, mra = 46, mta = 32, mba = 44;
+    const pwa = WA - mla - mra, pha = HA - mta - mba;
+    const syL = v => mta + pha - (Math.min(1.5, Math.max(0, v)) / 1.5) * pha;
+    const syR = v => mta + pha - (Math.min(6.0, Math.max(0, v)) / 6.0) * pha;
+    let svgA = `<svg viewBox="0 0 ${WA} ${HA}" style="width:100%;height:auto;display:block;">`;
+    [0, 0.5, 1.0, 1.5].forEach(v => {
+      const y = syL(v);
+      svgA += `<line x1="${mla}" y1="${y.toFixed(1)}" x2="${WA - mra}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svgA += `<text x="${mla - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="#475569">${fmt(v, 1)}</text>`;
+    });
+    [0, 2, 4, 6].forEach(v => {
+      const y = syR(v);
+      svgA += `<text x="${WA - mra + 6}" y="${(y + 3).toFixed(1)}" text-anchor="start" font-size="10" fill="#7c3aed">${fmt(v, 1)}</text>`;
+    });
+    svgA += `<line x1="${mla}" y1="${mta}" x2="${mla}" y2="${mta + pha}" stroke="#475569" stroke-width="1.3"/>`;
+    svgA += `<line x1="${WA - mra}" y1="${mta}" x2="${WA - mra}" y2="${mta + pha}" stroke="#7c3aed" stroke-width="1.2"/>`;
+    svgA += `<line x1="${mla}" y1="${mta + pha}" x2="${WA - mra}" y2="${mta + pha}" stroke="#475569" stroke-width="1.3"/>`;
+
+    const adMets = [
+      { k: "rmse", lbl: "RMSE", c: "#2563eb", right: false },
+      { k: "r2", lbl: "R²", c: "#10b981", right: false },
+      { k: "picp", lbl: "PICP", c: "#0d9488", right: false },
+      { k: "mpiw", lbl: "MPIW", c: "#7c3aed", right: true }
+    ];
+    let alx = mla + 8;
+    adMets.forEach(m => {
+      svgA += `<rect x="${alx}" y="8" width="10" height="10" rx="2" fill="${m.c}"/>`;
+      svgA += `<text x="${alx + 14}" y="17" font-size="10" font-weight="700" fill="#334155">${m.lbl}</text>`;
+      alx += 92;
+    });
+
+    const sgw = pwa / strata.length;
+    const sbw = Math.min(24, sgw * 0.18);
+    strata.forEach((sk, i) => {
+      const st = byAd[sk];
+      const vals = {
+        rmse: (st.regression || {}).rmse || 0,
+        r2: Math.max(0, (st.regression || {}).r2 || 0),
+        picp: (st.uq || {}).picp || 0,
+        mpiw: (st.uq || {}).mpiw || 0
+      };
+      const cx = mla + (i + 0.5) * sgw;
+      const xStart = cx - (4 * sbw + 9) / 2;
+      adMets.forEach((m, j) => {
+        const val = vals[m.k];
+        const bx = xStart + j * (sbw + 3);
+        const by = m.right ? syR(val) : syL(val);
+        const bh = mta + pha - by;
+        const tip = `<b>${esc(adLabel(sk))}</b> (n=${st.count})<br>${m.lbl}: <b>${fmt(val, 3)}</b>`;
+        svgA += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${sbw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${m.c}" class="tip-target" data-tip="${esc(tip)}"/>`;
+        svgA += `<text x="${(bx + sbw / 2).toFixed(1)}" y="${(by - 3).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0f172a">${fmt(val, 2)}</text>`;
+      });
+      svgA += `<text x="${cx.toFixed(1)}" y="${mta + pha + 16}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(adLabel(sk))}</text>`;
+      svgA += `<text x="${cx.toFixed(1)}" y="${mta + pha + 29}" text-anchor="middle" font-size="9" fill="#64748b">n = ${st.count}</text>`;
+    });
+    svgA += `<text x="12" y="${mta + pha / 2}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155" transform="rotate(-90 12 ${mta + pha / 2})">${esc(t("syn_ad_axis_l"))}</text>`;
+    svgA += `<text x="${WA - 10}" y="${mta + pha / 2}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7c3aed" transform="rotate(90 ${WA - 10} ${mta + pha / 2})">${esc(t("syn_ad_axis_r"))}</text>`;
+    svgA += `</svg>`;
+    hostA.innerHTML = svgA;
+    bindSvgTips(hostA);
   }
 
   function renderPerformanceSvg(models) {
@@ -3312,11 +4017,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="kv-k">${esc(t("kv_logp_tpsa"))}</div><div class="kv-v">${fmt(pt.logp, 2)} / ${fmt(pt.tpsa, 1)} Å²</div>
         <div class="kv-k">${esc(t("kv_ad"))}</div><div class="kv-v">${adBadge(pt.ad_status)} ${pt.max_tanimoto != null ? `(T = ${fmt(pt.max_tanimoto, 2)})` : ""}</div>
         <div class="kv-k">${esc(t("kv_ecotox_exp"))}</div><div class="kv-v">${pt.ecotox_experimental_pLC50 != null ? fmt(pt.ecotox_experimental_pLC50, 2) + " pLC50" : t("na")}</div>
-        <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(pt.smiles)}</span></div>
+        <div class="kv-k">InChIKey</div><div class="kv-v">${copyInlineHtml(pt.inchikey, "InChIKey")}</div>
+        <div class="kv-k">SMILES</div><div class="kv-v">${copyInlineHtml(pt.smiles, "SMILES")}</div>
       </div>
       <button class="action-btn-secondary ${isPinned ? "pinned" : ""}" id="btn-3d-pin-cmp" type="button">${esc(isPinned ? t("btn_pinned") : t("btn_pin"))}</button>
       <button class="action-btn" id="btn-3d-open-explorer" type="button">${esc(t("d3_open_explorer"))}</button>
     `;
+    bindCopyButtons(box);
     document.getElementById("btn-3d-pin-cmp").addEventListener("click", () => {
       toggleCompareKey(pt.key);
     });
@@ -3448,10 +4155,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
     listEl.innerHTML = items.map(c => {
       const act = c.id === state.selectedCompoundId ? "active" : "";
+      const topRisk = c.peak_tp_risk || c.g0_risk || "UNDETERMINED";
       const noTpTag = !c.has_tps ? `<span class="tag-notp">${esc(t("tag_notp"))}</span>` : "";
       const escTag = c.risk_escalated ? `<span class="tag-esc">${esc(t("tag_esc"))}</span>` : "";
-      return `<div class="compound-item ${act}" data-cid="${esc(c.id)}">
-        <div class="ci-top"><span>${esc(c.name)} ${escTag} ${noTpTag}</span>${riskBadge(c.peak_tp_risk || c.g0_risk)}</div>
+      return `<div class="compound-item ci-risk-${esc(topRisk)} ${act}" data-cid="${esc(c.id)}">
+        <div class="ci-top"><span>${esc(c.name)} ${escTag} ${noTpTag}</span>${riskBadge(topRisk)}</div>
         <div class="ci-meta"><span>CASRN: ${esc(c.casrn || t("na"))}</span><span>${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")} · ${c.n_edges} ${plural(c.n_edges, "edge_s", "edge_p")}</span></div>
       </div>`;
     }).join("");
@@ -3483,6 +4191,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById("sel-edges-table").innerHTML = "";
       return;
     }
+
+    const detailCard = document.getElementById("compound-detail-card");
+    detailCard.className = "card card-risk-" + (comp.peak_tp_risk || comp.g0_risk || "UNDETERMINED");
+    const focusPeakBtn = document.getElementById("btn-focus-peak");
+    focusPeakBtn.style.display = comp.has_tps && comp.peak_tp_id ? "inline-block" : "none";
 
     document.getElementById("sel-title").textContent = comp.name;
     document.getElementById("sel-subtitle").textContent =
@@ -3618,6 +4331,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const tip = `<b>${esc(n.label)}</b> (${esc(n.id)} · G${n.generation})<br>pLC50: <b>${fmt(n.plc50_pred, 2)} &plusmn; ${fmt(n.uncertainty_std, 2)}</b><br>LC50: <b>${fmt(n.lc50_pred, 2)} mg/L</b> (${esc(riskLabel(n.risk_level))})<br>${esc(t("kv_prob"))}: ${fmt(n.pathway_prob, 2)}`;
 
       svg += `<g class="node-hit tip-target" data-nid="${esc(n.id)}" data-tip="${esc(tip)}" style="cursor:pointer;" opacity="${nodeOpacity}">`;
+      if (n.risk_level === "CRITICAL") {
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="${n.generation === 0 ? 27 : 23}" fill="rgba(220, 38, 38, 0.14)" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>`;
+      }
       if (isSel) {
         svg += `<circle cx="${p.x}" cy="${p.y}" r="28" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="4,3"/>`;
       } else if (useDim && inLin && n.id !== focusNodeId) {
@@ -3793,11 +4509,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="kv-k">${esc(t("kv_mw"))} / LogP</div><div class="kv-v">${fmt(n.mw, 1)} Da / ${fmt(n.logp, 2)}</div>
         <div class="kv-k">TPSA / pKa</div><div class="kv-v">${fmt(n.tpsa, 1)} Å² / ${n.pka != null ? fmt(n.pka, 2) : t("na")}</div>
         <div class="kv-k">${esc(t("kv_solubility"))}</div><div class="kv-v">${n.cts_ws_mg_L != null ? fmt(n.cts_ws_mg_L, 2) + " mg/L" : (n.ws != null ? n.ws.toExponential(2) + " mol/L" : t("na"))}</div>
-        <div class="kv-k">InChIKey</div><div class="kv-v"><span class="mono">${esc(n.inchikey)}</span></div>
-        <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(n.smiles)}</span></div>
+        <div class="kv-k">InChIKey</div><div class="kv-v">${copyInlineHtml(n.inchikey, "InChIKey")}</div>
+        <div class="kv-k">SMILES</div><div class="kv-v">${copyInlineHtml(n.smiles, "SMILES")}</div>
       </div>
       <button class="action-btn-secondary ${isPinned ? "pinned" : ""}" id="btn-insp-pin" type="button">${esc(isPinned ? t("btn_pinned") : t("btn_pin"))}</button>
     `;
+    bindCopyButtons(panel);
     document.getElementById("btn-insp-pin").addEventListener("click", () => toggleCompareKey(nKey));
   }
 
@@ -3879,6 +4596,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   document.getElementById("btn-csv-explorer").addEventListener("click", () => {
     exportCompoundsCsv(getFilteredExplorerCompounds(), "explorer_filtered");
   });
+  document.getElementById("btn-focus-peak").addEventListener("click", () => {
+    const comp = DATA.compounds.find(c => c.id === state.selectedCompoundId);
+    if (!comp || !comp.peak_tp_id) return;
+    state.selectedNodeId = comp.peak_tp_id;
+    state.selectedEdgeIdx = null;
+    state.highlightLineage = true;
+    document.getElementById("btn-lineage-toggle").classList.add("active");
+    renderGraphSvg(comp);
+    renderInspector(comp);
+    renderLineagePanel(comp);
+    renderCompoundTables(comp);
+    showToast(t("toast_focus_peak", { id: comp.peak_tp_id, val: fmt(comp.peak_tp_plc50, 2) }));
+  });
   document.getElementById("btn-lineage-toggle").addEventListener("click", () => {
     state.highlightLineage = !state.highlightLineage;
     document.getElementById("btn-lineage-toggle").classList.toggle("active", state.highlightLineage);
@@ -3912,14 +4642,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     renderInspector3D();
   });
 
-  function openCompoundInExplorer(cid, nid) {
+  function openCompoundInExplorer(cid, nid, edgeIdx) {
     state.cascadeFilter = "ALL";
     state.riskFilter = "ALL";
     state.pathwayFilter = "ALL";
     state.searchText = "";
     state.selectedCompoundId = cid;
     state.selectedNodeId = nid || "N000";
-    state.selectedEdgeIdx = null;
+    state.selectedEdgeIdx = typeof edgeIdx === "number" ? edgeIdx : null;
     state.zoom = 1.0;
     document.getElementById("risk-filter").value = "ALL";
     document.getElementById("pathway-filter").value = "ALL";
@@ -3960,10 +4690,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let warnMsg = "";
     if (idx >= 0) {
       state.compareKeys.splice(idx, 1);
+      showToast(t("toast_unpinned", { n: state.compareKeys.length }));
     } else if (state.compareKeys.length < 3) {
       state.compareKeys.push(key);
+      showToast(t("toast_pinned", { n: state.compareKeys.length }));
     } else {
       warnMsg = t("cmp_limit_msg");
+      showToast(warnMsg);
     }
     updateCompareShortcut();
     renderCompareTab(warnMsg);
@@ -4038,12 +4771,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="kv-k">${esc(t("kv_ad"))}</div><div class="kv-v">${adBadge(pt.ad_status)}${pt.max_tanimoto != null ? ` (T=${fmt(pt.max_tanimoto, 2)})` : ""}${esc(adNote)}</div>
           <div class="kv-k">${esc(t("kv_ecotox_exp"))}</div><div class="kv-v">${esc(ecotoxText)}</div>
           <div class="kv-k">CASRN</div><div class="kv-v">${esc(pt.casrn || t("na"))}</div>
-          <div class="kv-k">SMILES</div><div class="kv-v"><span class="mono">${esc(pt.smiles)}</span></div>
+          <div class="kv-k">InChIKey</div><div class="kv-v">${copyInlineHtml(pt.inchikey, "InChIKey")}</div>
+          <div class="kv-k">SMILES</div><div class="kv-v">${copyInlineHtml(pt.smiles, "SMILES")}</div>
         </div>
         <button type="button" class="action-btn-secondary cmp-open-btn" data-cid="${esc(pt.cid)}" data-nid="${esc(pt.id)}">${esc(t("cmp_open_exp"))}</button>
       </div>`;
     }
     cardsHost.innerHTML = html;
+    bindCopyButtons(cardsHost);
     cardsHost.querySelectorAll(".cmp-remove-btn").forEach(btn => {
       btn.addEventListener("click", () => toggleCompareKey(btn.dataset.key));
     });
@@ -4192,6 +4927,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     renderPredVsExpEcotoxSvg(items);
     renderPathwaysSvg(items);
     renderPhyschemSvg(items);
+    renderRiskTransitionMatrix(items);
+    renderWeightedPotencySvg(items);
+    renderThresholdSimulator(items);
+    renderBioactivationSvg(items);
+    renderRulesRanking(items);
     renderPanoramaTable(items);
   }
 
@@ -4501,7 +5241,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <td>${c.delta_plc50 != null ? fmtSigned(c.delta_plc50, 2) : "—"}</td>
         <td>${adBadge(c.ad_status)}</td>
         <td>${c.ecotox_experimental_pLC50 != null ? fmt(c.ecotox_experimental_pLC50, 2) : "—"}</td>
-        <td><button type="button" class="mini-btn pan-pin-btn ${pinned ? "pinned" : ""}" data-key="${esc(g0Key)}">${esc(pinned ? t("btn_pinned") : t("btn_pin"))}</button></td>
+        <td><button type="button" class="mini-btn pan-pin-btn ${pinned ? "pinned" : ""}" data-key="${esc(g0Key)}">${esc(pinned ? t("btn_pinned") : t("btn_pin"))}</button>${c.has_tps && c.peak_tp_id ? ` <button type="button" class="mini-btn pan-peak-btn" data-cid="${esc(c.id)}" data-nid="${esc(c.peak_tp_id)}">${esc(t("btn_focus_tp"))}</button>` : ""}</td>
       </tr>`;
     });
     html += `</tbody></table>`;
@@ -4509,7 +5249,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     wrap.innerHTML = html;
     wrap.querySelectorAll(".jump-comp").forEach(tr => {
       tr.addEventListener("click", e => {
-        if (e.target.closest(".pan-pin-btn")) return;
+        if (e.target.closest(".pan-pin-btn") || e.target.closest(".pan-peak-btn")) return;
         openCompoundInExplorer(tr.dataset.cid);
       });
     });
@@ -4519,7 +5259,410 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         toggleCompareKey(btn.dataset.key);
       });
     });
+    wrap.querySelectorAll(".pan-peak-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid);
+      });
+    });
   }
+
+  function renderRiskTransitionMatrix(items) {
+    const order = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
+    const rank = { LOW: 0, MODERATE: 1, HIGH: 2, CRITICAL: 3 };
+    const buckets = {};
+    order.forEach(r => order.forEach(c => { buckets[`${r}->${c}`] = []; }));
+    items.forEach(comp => {
+      const fromR = comp.g0_risk || "MODERATE";
+      const toR = comp.has_tps && comp.peak_tp_risk ? comp.peak_tp_risk : fromR;
+      const key = `${fromR}->${toR}`;
+      if (buckets[key]) buckets[key].push(comp);
+    });
+
+    const maxCnt = Math.max(1, ...Object.values(buckets).map(a => a.length));
+    const hasFocus = Boolean(state.matrixCell && buckets[state.matrixCell]);
+    document.getElementById("btn-matrix-clear").style.display = hasFocus ? "inline-block" : "none";
+
+    let html = `<div style="font-size:0.74rem;color:var(--text-soft);margin-bottom:6px;"><b>${esc(t("mat_row_hdr"))}</b> &darr; &nbsp;|&nbsp; <b>${esc(t("mat_col_hdr"))}</b> &rarr;</div>`;
+    html += `<table class="matrix-table"><thead><tr><th></th>${order.map(c => `<th>${riskBadge(c)}</th>`).join("")}</tr></thead><tbody>`;
+    order.forEach(r => {
+      html += `<tr><th class="row-hdr">${riskBadge(r)}</th>`;
+      order.forEach(c => {
+        const key = `${r}->${c}`;
+        const arr = buckets[key];
+        const cnt = arr.length;
+        const isEsc = rank[c] > rank[r];
+        const isSame = rank[c] === rank[r];
+        const intensity = cnt ? (0.14 + 0.56 * (cnt / maxCnt)) : 0.04;
+        const bg = !cnt
+          ? "#f8fafc"
+          : (isEsc ? `rgba(220, 38, 38, ${intensity.toFixed(2)})` : (isSame ? `rgba(37, 99, 235, ${(intensity * 0.72).toFixed(2)})` : `rgba(22, 163, 74, ${(intensity * 0.78).toFixed(2)})`));
+        const fg = cnt && intensity > 0.45 && isEsc ? "#ffffff" : "#0f172a";
+        const subLbl = !cnt ? "—" : (isEsc ? t("mat_cell_esc") : (isSame ? t("mat_cell_same") : t("mat_cell_low")));
+        const cls = hasFocus ? (state.matrixCell === key ? "active-cell" : "dim-cell") : "";
+        html += `<td class="matrix-cell ${cls}" data-mcell="${esc(key)}" style="background:${bg};color:${fg};">${cnt}<small>${esc(subLbl)}</small></td>`;
+      });
+      html += `</tr>`;
+    });
+    html += `</tbody></table>`;
+    const host = document.getElementById("chart-risk-matrix");
+    host.innerHTML = html;
+    host.querySelectorAll(".matrix-cell").forEach(td => {
+      td.addEventListener("click", () => {
+        const k = td.dataset.mcell;
+        state.matrixCell = state.matrixCell === k ? null : k;
+        renderRiskTransitionMatrix(items);
+      });
+    });
+
+    const detail = document.getElementById("matrix-focus-detail");
+    if (!hasFocus) {
+      detail.innerHTML = "";
+      return;
+    }
+    const [fromR, toR] = state.matrixCell.split("->");
+    const list = buckets[state.matrixCell] || [];
+    const nNoTp = list.filter(c => !c.has_tps).length;
+    if (!list.length) {
+      detail.innerHTML = `<div class="matrix-detail-list">${esc(t("mat_cell_empty"))}</div>`;
+      return;
+    }
+    let dh = `<div class="matrix-detail-list"><div style="font-weight:700;margin-bottom:6px;">${esc(t("mat_focus_hdr", { from: riskLabel(fromR), to: riskLabel(toR), n: list.length, notp: nNoTp }))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">`;
+    list.forEach(c => {
+      const targetNode = c.has_tps && c.peak_tp_id ? c.peak_tp_id : "N000";
+      dh += `<button type="button" class="mini-btn mat-jump-btn" data-cid="${esc(c.id)}" data-nid="${esc(targetNode)}">${esc(c.name)}${c.has_tps ? ` · ${esc(c.peak_tp_id)} (${fmtSigned(c.delta_plc50, 2)})` : ` (${esc(t("tag_notp"))})`}</button>`;
+    });
+    dh += `</div></div>`;
+    detail.innerHTML = dh;
+    detail.querySelectorAll(".mat-jump-btn").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+  }
+
+  function renderWeightedPotencySvg(items) {
+    const tItems = items
+      .filter(c => c.has_tps && c.peak_tp_plc50 != null && c.weighted_tp_plc50 != null)
+      .sort((a, b) => (b.peak_tp_plc50 - b.weighted_tp_plc50) - (a.peak_tp_plc50 - a.weighted_tp_plc50));
+    const host = document.getElementById("chart-weighted-potency");
+    if (!tItems.length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("no_tp_in_sel"))}</div>`;
+      return;
+    }
+    const rowH = 22, ml = 158, mr = 58, mt = 30, mb = 28;
+    const W = 620, H = Math.max(220, mt + mb + tItems.length * rowH);
+    const pw = W - ml - mr;
+    const xmin = 2.5, xmax = 8.6;
+    const sx = v => ml + ((Math.min(xmax, Math.max(xmin, v)) - xmin) / (xmax - xmin)) * pw;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<circle cx="${ml + 8}" cy="12" r="4" fill="#ffffff" stroke="#475569" stroke-width="2"/><text x="${ml + 17}" y="16" font-size="10" font-weight="700" fill="#334155">${esc(t("wpot_leg_g0"))}</text>`;
+    svg += `<rect x="${ml + 125}" y="8" width="8" height="8" rx="1.5" fill="#2563eb"/><text x="${ml + 138}" y="16" font-size="10" font-weight="700" fill="#1d4ed8">${esc(t("wpot_leg_w"))}</text>`;
+    svg += `<circle cx="${ml + 308}" cy="12" r="4.5" fill="#dc2626"/><text x="${ml + 317}" y="16" font-size="10" font-weight="700" fill="#b91c1c">${esc(t("wpot_leg_pk"))}</text>`;
+    [3, 4, 5, 6, 7, 8].forEach(tv => {
+      const gx = sx(tv);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${H - mb}" stroke="#e2e8f0" stroke-width="1"/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#475569">${tv}</text>`;
+    });
+    tItems.forEach((c, i) => {
+      const y = mt + i * rowH + 11;
+      const lbl = c.name.length > 21 ? c.name.slice(0, 19) + "…" : c.name;
+      const xg0 = sx(c.g0_plc50), xw = sx(c.weighted_tp_plc50), xpk = sx(c.peak_tp_plc50);
+      const tip = `<b>${esc(c.name)}</b><br>${esc(t("precursor_g0"))}: <b>${fmt(c.g0_plc50, 2)}</b><br>${esc(t("wpot_tip_w"))}: <b>${fmt(c.weighted_tp_plc50, 2)}</b><br>${esc(t("wpot_tip_pk"))} (${esc(c.peak_tp_id)}): <b>${fmt(c.peak_tp_plc50, 2)}</b> (P = ${fmt(c.peak_tp_prob, 2)})`;
+      svg += `<text x="${ml - 8}" y="${y + 3}" text-anchor="end" font-size="10.2" font-weight="600" fill="#0f172a" style="cursor:pointer;" class="jump-peak" data-cid="${esc(c.id)}" data-nid="${esc(c.peak_tp_id)}">${esc(lbl)}</text>`;
+      svg += `<line x1="${Math.min(xg0, xw, xpk).toFixed(1)}" y1="${y}" x2="${Math.max(xg0, xw, xpk).toFixed(1)}" y2="${y}" stroke="#cbd5e1" stroke-width="2.2" class="tip-target" data-tip="${esc(tip)}"/>`;
+      svg += `<line x1="${xw.toFixed(1)}" y1="${y}" x2="${xpk.toFixed(1)}" y2="${y}" stroke="#f87171" stroke-width="2.8" class="tip-target" data-tip="${esc(tip)}"/>`;
+      svg += `<circle cx="${xg0.toFixed(1)}" cy="${y}" r="4" fill="#ffffff" stroke="#475569" stroke-width="1.8" class="tip-target" data-tip="${esc(tip)}"/>`;
+      svg += `<rect x="${(xw - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="1.5" fill="#2563eb" class="tip-target" data-tip="${esc(tip)}"/>`;
+      svg += `<circle cx="${xpk.toFixed(1)}" cy="${y}" r="4.8" fill="${RISK_COLORS[c.peak_tp_risk] || "#dc2626"}" stroke="#0f172a" stroke-width="1" style="cursor:pointer;" class="jump-peak tip-target" data-cid="${esc(c.id)}" data-nid="${esc(c.peak_tp_id)}" data-tip="${esc(tip)}"/>`;
+      svg += `<text x="${W - mr + 6}" y="${y + 3}" font-size="9.5" font-weight="700" fill="#475569">${fmt(c.weighted_tp_plc50, 1)} / ${fmt(c.peak_tp_plc50, 1)}</text>`;
+    });
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".jump-peak").forEach(el => {
+      el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid));
+    });
+  }
+
+  function renderThresholdSimulator(items) {
+    const thr = state.simThreshold;
+    const useCi = state.simConservativeCi;
+    const thrFmt = thr < 1 ? fmt(thr, 2) : fmt(thr, 1);
+    document.getElementById("sim-threshold-readout").textContent =
+      `LC50 ≤ ${thrFmt} mg/L (${useCi ? t("sim_mode_ci") : t("sim_mode_pt")})`;
+
+    const hidden = [];
+    let parentCrit = 0, safeAll = 0, noTpCnt = 0;
+    items.forEach(c => {
+      if (!c.has_tps) noTpCnt += 1;
+      const g0 = c.nodes[0];
+      if (!g0) return;
+      const valOf = n => (useCi ? n.lc50_ci_low_mg_L : n.lc50_pred);
+      const g0Val = valOf(g0);
+      if (typeof g0Val !== "number" || !isFinite(g0Val)) return;
+      if (g0Val <= thr) {
+        parentCrit += 1;
+        return;
+      }
+      const critTps = c.nodes.filter(n => n.generation > 0 && typeof valOf(n) === "number" && isFinite(valOf(n)) && valOf(n) <= thr);
+      if (critTps.length) {
+        critTps.sort((a, b) => valOf(a) - valOf(b));
+        const worst = critTps[0];
+        hidden.push({
+          comp: c,
+          g0Val,
+          tpNode: worst,
+          tpVal: valOf(worst),
+          factor: g0Val / Math.max(valOf(worst), 1e-6),
+          nBreach: critTps.length
+        });
+      } else {
+        safeAll += 1;
+      }
+    });
+    hidden.sort((a, b) => a.tpVal - b.tpVal);
+
+    document.getElementById("sim-kpis").innerHTML = [
+      { l: t("sim_kpi_hidden"), v: hidden.length, sub: t("sim_kpi_hidden_s", { thr: thrFmt }) },
+      { l: t("sim_kpi_parent"), v: parentCrit, sub: t("sim_kpi_parent_s", { thr: thrFmt }) },
+      { l: t("sim_kpi_safe"), v: safeAll, sub: t("sim_kpi_safe_s", { thr: thrFmt }) },
+      { l: t("sim_kpi_notp"), v: noTpCnt, sub: t("sim_kpi_notp_s") }
+    ].map((k, idx) =>
+      `<div class="kpi-card" style="${idx === 0 && hidden.length ? "border-left:4px solid var(--crit);background:#fef2f2;" : ""}"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
+    ).join("");
+
+    const tbl = document.getElementById("sim-hidden-table");
+    if (!hidden.length) {
+      tbl.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("sim_none_hidden", { thr: thrFmt }))}</div>`;
+      return;
+    }
+    let html = `<table><thead><tr><th>${esc(t("th_comp"))}</th><th>${esc(t("sim_th_g0_lc50"))}</th><th>${esc(t("sim_th_tp_lc50"))}</th><th>${esc(t("sim_th_factor"))}</th><th>${esc(t("sim_th_crit_tp"))}</th><th>${esc(t("kv_prob"))}</th><th>${esc(t("th_risk"))}</th><th>${esc(t("th_action"))}</th></tr></thead><tbody>`;
+    hidden.forEach(h => {
+      html += `<tr class="clickable sim-jump-row" data-cid="${esc(h.comp.id)}" data-nid="${esc(h.tpNode.id)}">
+        <td><b>${esc(h.comp.name)}</b></td>
+        <td>${fmt(h.g0Val, 2)}</td>
+        <td><b style="color:var(--crit);">${fmt(h.tpVal, 3)}</b></td>
+        <td><b>${fmt(h.factor, 1)}&times;</b></td>
+        <td>${esc(h.tpNode.id)} (G${h.tpNode.generation} · ${h.nBreach} TP${h.nBreach > 1 ? "s" : ""})</td>
+        <td>${fmt(h.tpNode.pathway_prob, 2)}</td>
+        <td>${riskBadge(h.tpNode.risk_level)}</td>
+        <td><button type="button" class="mini-btn sim-focus-btn" data-cid="${esc(h.comp.id)}" data-nid="${esc(h.tpNode.id)}">${esc(t("btn_focus_tp"))}</button></td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    tbl.innerHTML = html;
+    tbl.querySelectorAll(".sim-jump-row, .sim-focus-btn").forEach(el => {
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        openCompoundInExplorer(el.dataset.cid, el.dataset.nid);
+      });
+    });
+  }
+
+  function renderBioactivationSvg(items) {
+    const pts = [];
+    items.forEach(c => {
+      const nmap = Object.fromEntries(c.nodes.map(n => [n.id, n]));
+      c.edges.forEach((e, idx) => {
+        if (state.bioPathway !== "ALL" && e.pathway_type !== state.bioPathway) return;
+        const u = nmap[e.source], v = nmap[e.target];
+        if (!u || !v) return;
+        if (u.plc50_pred == null || v.plc50_pred == null || u.logp == null || v.logp == null || u.tpsa == null || v.tpsa == null) return;
+        pts.push({
+          cid: c.id,
+          compName: c.name,
+          edgeIdx: idx,
+          source: e.source,
+          target: e.target,
+          ruleName: e.rule_name,
+          pathway: e.pathway_type,
+          dLogp: v.logp - u.logp,
+          dTpsa: v.tpsa - u.tpsa,
+          dPlc50: v.plc50_pred - u.plc50_pred,
+          prob: e.step_prob_mean
+        });
+      });
+    });
+    const statsHost = document.getElementById("bio-stats");
+    const host = document.getElementById("chart-bioactivation");
+    if (!pts.length) {
+      statsHost.innerHTML = "";
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("bio_none"))}</div>`;
+      return;
+    }
+    const isLogp = state.bioAxis === "logp";
+    const xVals = pts.map(p => (isLogp ? p.dLogp : p.dTpsa));
+    const yVals = pts.map(p => p.dPlc50);
+    const n = pts.length;
+    const posCnt = pts.filter(p => p.dPlc50 > 0).length;
+    const mx = xVals.reduce((a, v) => a + v, 0) / n;
+    const my = yVals.reduce((a, v) => a + v, 0) / n;
+    let num = 0, dx2 = 0, dy2 = 0;
+    for (let i = 0; i < n; i++) {
+      num += (xVals[i] - mx) * (yVals[i] - my);
+      dx2 += (xVals[i] - mx) ** 2;
+      dy2 += (yVals[i] - my) ** 2;
+    }
+    const r = dx2 > 0 && dy2 > 0 ? num / Math.sqrt(dx2 * dy2) : null;
+    statsHost.innerHTML = [
+      t("bio_stat_edges", { n }),
+      t("bio_stat_pos", { n: posCnt, pct: fmt((100 * posCnt) / n, 1) }),
+      `Pearson r = ${r != null ? fmt(r, 3) : t("na")}`
+    ].map(s => `<span class="stat-chip">${esc(s)}</span>`).join("");
+
+    const W = 620, H = 290, ml = 52, mr = 18, mt = 18, mb = 42;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const xAbs = Math.max(isLogp ? 3.5 : 80, ...xVals.map(v => Math.abs(v))) * 1.08;
+    const yAbs = Math.max(2.0, ...yVals.map(v => Math.abs(v))) * 1.08;
+    const sx = v => ml + ((v + xAbs) / (2 * xAbs)) * pw;
+    const sy = v => mt + ph - ((v + yAbs) / (2 * yAbs)) * ph;
+    const x0 = sx(0), y0 = sy(0);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<rect x="${x0.toFixed(1)}" y="${mt}" width="${(W - mr - x0).toFixed(1)}" height="${(y0 - mt).toFixed(1)}" fill="rgba(239, 68, 68, 0.055)"/>`;
+    svg += `<rect x="${ml}" y="${mt}" width="${(x0 - ml).toFixed(1)}" height="${(y0 - mt).toFixed(1)}" fill="rgba(249, 115, 22, 0.045)"/>`;
+    svg += `<rect x="${ml}" y="${y0.toFixed(1)}" width="${pw.toFixed(1)}" height="${(mt + ph - y0).toFixed(1)}" fill="rgba(34, 197, 94, 0.04)"/>`;
+    [-1, -0.5, 0, 0.5, 1].forEach(f => {
+      const gx = sx(f * xAbs), gy = sy(f * yAbs);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="${f === 0 ? "#475569" : "#e2e8f0"}" stroke-width="${f === 0 ? 1.4 : 1}" ${f === 0 ? 'stroke-dasharray="4,3"' : ""}/>`;
+      svg += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="${f === 0 ? "#475569" : "#e2e8f0"}" stroke-width="${f === 0 ? 1.4 : 1}" ${f === 0 ? 'stroke-dasharray="4,3"' : ""}/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="9.5" fill="#475569">${fmt(f * xAbs, isLogp ? 1 : 0)}</text>`;
+      svg += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#475569">${fmt(f * yAbs, 1)}</text>`;
+    });
+    svg += `<text x="${W - mr - 6}" y="${mt + 13}" text-anchor="end" font-size="9.5" font-weight="700" fill="#b91c1c">${esc(isLogp ? t("bio_q_lip") : t("bio_q_pol"))}</text>`;
+    svg += `<text x="${ml + 6}" y="${mt + 13}" text-anchor="start" font-size="9.5" font-weight="700" fill="#c2410c">${esc(isLogp ? t("bio_q_pol") : t("bio_q_lip"))}</text>`;
+    svg += `<text x="${W - mr - 6}" y="${mt + ph - 6}" text-anchor="end" font-size="9.5" font-weight="700" fill="#15803d">${esc(t("bio_q_det"))}</text>`;
+
+    pts.forEach(p => {
+      const xv = isLogp ? p.dLogp : p.dTpsa;
+      const cx = sx(xv), cy = sy(p.dPlc50);
+      const col = PATHWAY_COLORS[p.pathway] || "#475569";
+      const tip = `<b>${esc(p.compName)}</b> (${esc(p.source)} &rarr; ${esc(p.target)})<br>${esc(pwLabel(p.pathway))} · ${esc(p.ruleName)}<br>&Delta;pLC50: <b>${fmtSigned(p.dPlc50, 2)}</b> | &Delta;LogP: ${fmtSigned(p.dLogp, 2)} | &Delta;TPSA: ${fmtSigned(p.dTpsa, 1)} Å²`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${p.dPlc50 > 0 ? 3.8 : 2.9}" fill="${col}" opacity="${p.dPlc50 > 0 ? 0.85 : 0.45}" stroke="${p.dPlc50 > 0.5 ? "#0f172a" : "none"}" stroke-width="0.7" style="cursor:pointer;" class="bio-jump-edge tip-target" data-cid="${esc(p.cid)}" data-nid="${esc(p.target)}" data-eidx="${p.edgeIdx}" data-tip="${esc(tip)}"/>`;
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(isLogp ? t("bio_x_logp") : t("bio_x_tpsa"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("bio_y_plc50"))}</text>`;
+    svg += `</svg>`;
+    host.innerHTML = svg;
+    bindSvgTips(host);
+    host.querySelectorAll(".bio-jump-edge").forEach(el => {
+      el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid, Number(el.dataset.eidx)));
+    });
+  }
+
+  function renderRulesRanking(items) {
+    const groups = {};
+    items.forEach(c => {
+      const nmap = Object.fromEntries(c.nodes.map(n => [n.id, n]));
+      c.edges.forEach((e, idx) => {
+        const u = nmap[e.source], v = nmap[e.target];
+        if (!u || !v || u.plc50_pred == null || v.plc50_pred == null) return;
+        const delta = v.plc50_pred - u.plc50_pred;
+        const key = state.rankMode === "rules" ? e.rule_name : e.pathway_type;
+        if (!groups[key]) {
+          groups[key] = {
+            key,
+            label: state.rankMode === "rules" ? e.rule_name : pwLabel(e.pathway_type),
+            pathway: e.pathway_type,
+            total: 0,
+            pos: 0,
+            sumDelta: 0,
+            maxDelta: -Infinity,
+            topCase: null
+          };
+        }
+        const g = groups[key];
+        g.total += 1;
+        g.sumDelta += delta;
+        if (delta > 0) g.pos += 1;
+        if (delta > g.maxDelta) {
+          g.maxDelta = delta;
+          g.topCase = { cid: c.id, compName: c.name, target: e.target, edgeIdx: idx, delta };
+        }
+      });
+    });
+
+    const rows = Object.values(groups).sort((a, b) => b.pos - a.pos || b.maxDelta - a.maxDelta).slice(0, 20);
+    const host = document.getElementById("rules-ranking-table");
+    if (!rows.length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("bio_none"))}</div>`;
+      return;
+    }
+    let html = `<table><thead><tr><th>${esc(state.rankMode === "rules" ? t("th_rule") : t("th_pathway"))}</th><th>${esc(t("th_bio_count"))}</th><th>${esc(t("th_bio_rate"))}</th><th>${esc(t("th_mean_delta"))}</th><th>${esc(t("th_max_delta"))}</th><th>${esc(t("th_top_case"))}</th></tr></thead><tbody>`;
+    rows.forEach(r => {
+      const rate = (100 * r.pos) / r.total;
+      const meanD = r.sumDelta / r.total;
+      const tc = r.topCase;
+      html += `<tr class="clickable rank-jump-row" data-cid="${esc(tc.cid)}" data-nid="${esc(tc.target)}" data-eidx="${tc.edgeIdx}">
+        <td><span class="leg-dot" style="background:${PATHWAY_COLORS[r.pathway] || "#475569"};"></span><b>${esc(r.label)}</b></td>
+        <td><b>${r.pos}</b> / ${r.total}</td>
+        <td>${fmt(rate, 1)}%</td>
+        <td>${fmtSigned(meanD, 2)}</td>
+        <td style="color:${r.maxDelta > 0 ? "var(--crit)" : "var(--low)"};font-weight:700;">${fmtSigned(r.maxDelta, 2)}</td>
+        <td>${esc(tc.compName)} (${esc(tc.target)})</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    host.innerHTML = html;
+    host.querySelectorAll(".rank-jump-row").forEach(tr => {
+      tr.addEventListener("click", () => openCompoundInExplorer(tr.dataset.cid, tr.dataset.nid, Number(tr.dataset.eidx)));
+    });
+  }
+
+  document.getElementById("btn-matrix-clear").addEventListener("click", () => {
+    state.matrixCell = null;
+    renderRiskTransitionMatrix(getPanoramaItems());
+  });
+  document.getElementById("sim-threshold-slider").addEventListener("input", e => {
+    state.simThreshold = Math.pow(10, Number(e.target.value));
+    document.getElementById("sim-preset-btns").querySelectorAll("button[data-val]").forEach(b => {
+      b.classList.toggle("active", Math.abs(Number(b.dataset.val) - state.simThreshold) / Math.max(state.simThreshold, 0.01) < 0.06);
+    });
+    renderThresholdSimulator(getPanoramaItems());
+  });
+  document.getElementById("sim-preset-btns").querySelectorAll("button[data-val]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const v = Number(btn.dataset.val);
+      state.simThreshold = v;
+      document.getElementById("sim-threshold-slider").value = Math.log10(v).toFixed(2);
+      document.getElementById("sim-preset-btns").querySelectorAll("button[data-val]").forEach(b => b.classList.toggle("active", b === btn));
+      renderThresholdSimulator(getPanoramaItems());
+    });
+  });
+  document.getElementById("sim-conservative-ci").addEventListener("change", e => {
+    state.simConservativeCi = Boolean(e.target.checked);
+    renderThresholdSimulator(getPanoramaItems());
+  });
+  document.getElementById("bio-axis-logp").addEventListener("click", () => {
+    state.bioAxis = "logp";
+    document.getElementById("bio-axis-logp").classList.add("active");
+    document.getElementById("bio-axis-tpsa").classList.remove("active");
+    renderBioactivationSvg(getPanoramaItems());
+  });
+  document.getElementById("bio-axis-tpsa").addEventListener("click", () => {
+    state.bioAxis = "tpsa";
+    document.getElementById("bio-axis-tpsa").classList.add("active");
+    document.getElementById("bio-axis-logp").classList.remove("active");
+    renderBioactivationSvg(getPanoramaItems());
+  });
+  document.getElementById("bio-pw-filter").querySelectorAll("button[data-pw]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.bioPathway = btn.dataset.pw;
+      document.getElementById("bio-pw-filter").querySelectorAll("button[data-pw]").forEach(b => b.classList.toggle("active", b === btn));
+      renderBioactivationSvg(getPanoramaItems());
+    });
+  });
+  document.getElementById("rank-mode-rules").addEventListener("click", () => {
+    state.rankMode = "rules";
+    document.getElementById("rank-mode-rules").classList.add("active");
+    document.getElementById("rank-mode-pathways").classList.remove("active");
+    renderRulesRanking(getPanoramaItems());
+  });
+  document.getElementById("rank-mode-pathways").addEventListener("click", () => {
+    state.rankMode = "pathways";
+    document.getElementById("rank-mode-pathways").classList.add("active");
+    document.getElementById("rank-mode-rules").classList.remove("active");
+    renderRulesRanking(getPanoramaItems());
+  });
 
   document.getElementById("panorama-filter-btns").querySelectorAll("button[data-filter]").forEach(btn => {
     btn.addEventListener("click", () => {
