@@ -1017,6 +1017,106 @@
     border-radius: 9px;
     font-size: 0.8rem;
   }
+  .cases-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .cases-bar-label {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-right: 4px;
+  }
+  .case-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .case-pill:hover {
+    border-color: var(--primary);
+    background: #eff6ff;
+    color: var(--primary-dark);
+  }
+  .case-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+  .mix-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 10px 0 12px 0;
+  }
+  .mix-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    color: #1e3a8a;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .mix-chip button {
+    border: none;
+    background: transparent;
+    color: #1e3a8a;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.85rem;
+  }
+  .mix-chip button:hover { color: var(--crit); }
+  .tu-slider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tu-slider-row {
+    display: grid;
+    grid-template-columns: 185px 1fr 120px;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 0.8rem;
+  }
+  @media (max-width: 760px) {
+    .tu-slider-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+  .tu-note {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #0284c7;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
   footer {
     text-align: center;
     padding: 18px 20px;
@@ -1054,7 +1154,8 @@
     <button class="tab-btn" data-tab="tab-explorer" data-i18n="tab_explorer">3. Explorador de Cascatas</button>
     <button class="tab-btn" data-tab="tab-compare" data-i18n="tab_compare">4. Comparador de Moléculas</button>
     <button class="tab-btn" data-tab="tab-panorama" data-i18n="tab_panorama">5. Panorama Analítico</button>
-    <button class="tab-btn" data-tab="tab-audit" data-i18n="tab_audit">6. Auditoria &amp; Rastreabilidade</button>
+    <button class="tab-btn" data-tab="tab-mixtures" data-i18n="tab_mixtures">6. Risco Cumulativo, Misturas &amp; Decisão Regulatória</button>
+    <button class="tab-btn" data-tab="tab-audit" data-i18n="tab_audit">7. Auditoria &amp; Rastreabilidade</button>
   </div>
 </nav>
 
@@ -1272,6 +1373,14 @@
       </aside>
 
       <div>
+        <div class="cases-bar" id="key-cases-bar">
+          <span class="cases-bar-label" data-i18n="cases_bar_lbl">Roteiro de Casos-Chave:</span>
+          <button type="button" class="case-pill" data-case="diclofenac" data-i18n="case_diclo">Bioativação Fotolítica: Diclofenac</button>
+          <button type="button" class="case-pill" data-case="carbamazepine" data-i18n="case_cbz">Pico Tardio G2: Carbamazepine</button>
+          <button type="button" class="case-pill" data-case="chlorpyrifos" data-i18n="case_cpf">Rede Multi-Via: Chlorpyrifos</button>
+          <button type="button" class="case-pill" data-case="bpa" data-i18n="case_bpa">Controle sem TPs: Bisphenol A</button>
+        </div>
+
         <div class="card" id="compound-detail-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
@@ -1557,6 +1666,105 @@
     </div>
   </section>
 
+  <section id="tab-mixtures" class="tab-panel">
+    <div class="kpi-grid" id="mix-top-kpis"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <h2 data-i18n="mix_global_title">Convergência Inter-Cascatas (InChIKey Compartilhados na Base)</h2>
+            <p class="card-sub" style="margin-bottom:4px;" data-i18n="mix_global_sub">Metabólitos (G1/G2) idênticos formados por 2 ou mais precursores distintos entre os 66 compostos consolidados</p>
+          </div>
+          <div class="btn-group" style="align-items:center;">
+            <select id="mix-global-risk" style="width:auto;min-width:140px;padding:5px 8px;font-size:0.78rem;">
+              <option value="ALL" data-i18n="risk_all">Todas as classes</option>
+              <option value="CRITICAL" data-i18n="risk_crit_opt">Crítico (LC50 &le; 1 mg/L)</option>
+              <option value="HIGH" data-i18n="risk_high_opt">Alto (1–10 mg/L)</option>
+              <option value="MODERATE" data-i18n="risk_mod_opt">Moderado (10–100 mg/L)</option>
+              <option value="LOW" data-i18n="risk_low_opt">Baixo (&gt; 100 mg/L)</option>
+            </select>
+            <label class="sim-check" style="padding:4px 10px;font-size:0.76rem;">
+              <input type="checkbox" id="mix-hide-small" checked>
+              <span data-i18n="mix_hide_small">Ocultar fragmentos &lt; 80 Da</span>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap" id="mix-global-table" style="max-height:420px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="mix_eval_title">Avaliador Interativo de Misturas Co-ocorrentes (2 a 5 Precursores)</h2>
+        <p class="card-sub" data-i18n="mix_eval_sub">Combine precursores co-ocorrentes ou escolha um cenário pré-definido para detectar metabólitos convergentes compartilhados e avaliar o risco cumulativo</p>
+        <div class="btn-group" id="mix-preset-btns" style="margin-bottom:10px;">
+          <button type="button" class="pill-btn active" data-preset="triazines" data-i18n="mix_pre_tri">Triazinas &amp; Fenilureias</button>
+          <button type="button" class="pill-btn" data-preset="organophosphates" data-i18n="mix_pre_op">Organofosforados</button>
+          <button type="button" class="pill-btn" data-preset="pharma" data-i18n="mix_pre_ph">Fármacos &amp; Antibióticos</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="mix-add-select" style="flex:1 1 220px;"></select>
+          <button type="button" class="pill-btn active" id="btn-mix-add" data-i18n="mix_add_btn">+ Adicionar à Mistura</button>
+        </div>
+        <div class="mix-chip-list" id="mix-selected-chips"></div>
+        <div id="mix-convergent-box"></div>
+      </div>
+    </div>
+
+    <div class="card" id="tu-sim-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 data-i18n-html="tu_title">Simulador de Unidades Tóxicas (&sum; TU) em <em>Daphnia magna</em> (48 h)</h2>
+          <p class="card-sub" style="margin-bottom:4px;" data-i18n="tu_sub">Decomposição em tempo real da fração de Unidades Tóxicas (TU = C / LC50) atribuída aos precursores (G0) frente aos metabólitos (G1/G2) ponderados por pathway_prob</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="pill-btn" id="btn-tu-reset-10" data-i18n="tu_reset_10">Igualar em 10 &mu;g/L</button>
+          <button type="button" class="csv-btn" id="btn-csv-mixture" data-i18n="tu_export_csv">Baixar CSV da Mistura</button>
+        </div>
+      </div>
+      <div class="tu-note" data-i18n="tu_disclaimer">Nota metodológica: as concentrações ambientais em μg/L abaixo são parâmetros de cenário ajustados livremente pelo usuário, aplicados sobre as LC50 (mg/L) e probabilidades de rota (pathway_prob) reais preditas pelo comitê.</div>
+      <div class="kpi-grid" id="tu-kpis" style="margin-bottom:14px;"></div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div>
+          <div class="tu-slider-list" id="tu-sliders-host"></div>
+        </div>
+        <div>
+          <div id="chart-tu-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="voi-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h2 data-i18n-html="voi_title">Matriz de Priorização Experimental (Valor de Informação — Risco vs. Incerteza Bayesiana)</h2>
+          <p class="card-sub" style="margin-bottom:4px;" data-i18n="voi_sub">Cruza toxicidade aguda predita (pLC50), dispersão bayesiana (σ) e Domínio de Aplicabilidade (AD) para apontar os metabólitos com maior ganho de informação em ensaios laboratoriais direcionados em Daphnia magna</p>
+        </div>
+        <div class="btn-group" style="align-items:center;">
+          <select id="voi-ad-filter" style="width:auto;min-width:170px;padding:5px 8px;font-size:0.78rem;">
+            <option value="ALL" data-i18n="d3_ad_all">Todos os domínios</option>
+            <option value="IN_DOMAIN" data-i18n="ad_IN_DOMAIN">Dentro do Domínio (IN_DOMAIN)</option>
+            <option value="BORDERLINE" data-i18n="ad_BORDERLINE">Limítrofe (BORDERLINE)</option>
+            <option value="OUT_OF_DOMAIN" data-i18n="ad_OUT_OF_DOMAIN_3D">Fora do Domínio (cascatas com nós OUT_OF_DOMAIN)</option>
+          </select>
+          <select id="voi-sort-select" style="width:auto;min-width:165px;padding:5px 8px;font-size:0.78rem;">
+            <option value="voi" data-i18n="voi_sort_voi">Ordenar: VoI (pLC50 × σ)</option>
+            <option value="std" data-i18n="voi_sort_std">Ordenar: Maior σ</option>
+            <option value="plc50" data-i18n="voi_sort_plc">Ordenar: Maior pLC50</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div>
+          <div class="stat-strip" id="voi-stats"></div>
+          <div id="chart-voi-matrix"></div>
+        </div>
+        <div>
+          <div class="table-wrap" id="voi-ranking-table" style="max-height:365px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-audit" class="tab-panel">
     <div class="kpi-grid" id="audit-kpis"></div>
     <div class="grid-2">
@@ -1632,7 +1840,8 @@
       tab_explorer: "3. Explorador de Cascatas",
       tab_compare: "4. Comparador de Moléculas",
       tab_panorama: "5. Panorama Analítico",
-      tab_audit: "6. Auditoria & Rastreabilidade",
+      tab_mixtures: "6. Risco Cumulativo, Misturas & Decisão Regulatória",
+      tab_audit: "7. Auditoria & Rastreabilidade",
       compare_shortcut: "Comparador",
       ov_perf_title: "Desempenho Preditivo no Conjunto de Teste (<em>Daphnia magna</em> 48 h)",
       ov_uq_title: "Calibração Bayesiana de Incerteza (IC 95% — PICP vs. MPIW)",
@@ -2089,7 +2298,66 @@
       kv_convergence: "Convergência",
       conv_hub_val: "Grau de entrada {deg} · {n} via(s): {pws}",
       conv_hub_tag: "Hub Multi-Via",
-      conv_root: "Precursor (nó de origem)"
+      conv_root: "Precursor (nó de origem)",
+      cases_bar_lbl: "Roteiro de Casos-Chave:",
+      case_diclo: "Bioativação Fotolítica: Diclofenac",
+      case_cbz: "Pico Tardio G2: Carbamazepine",
+      case_cpf: "Rede Multi-Via: Chlorpyrifos",
+      case_bpa: "Controle sem TPs: Bisphenol A",
+      toast_case_loaded: "Caso-chave carregado: {label} (foco em {nid}).",
+      mix_kpi_shared: "InChIKeys Compartilhados (Base)",
+      mix_kpi_shared_s: "{ge80} metabólitos ≥ 80 Da ({all} no total)",
+      mix_kpi_crit_sh: "Convergentes Críticos / Altos",
+      mix_kpi_crit_sh_s: "Metabólitos compartilhados ≥ 80 Da em risco Crítico ou Alto",
+      mix_kpi_sel: "Mistura Ativa (Precursores)",
+      mix_kpi_sel_s: "{conv} metabólito(s) convergente(s) compartilhado(s) na mistura",
+      mix_kpi_voi: "Prioridade Experimental (VoI Alto)",
+      mix_kpi_voi_s: "Metabólitos com pLC50 ≥ 5,0 e σ ≥ 1,0 em Daphnia magna",
+      mix_global_title: "Convergência Inter-Cascatas (InChIKey Compartilhados na Base)",
+      mix_global_sub: "Metabólitos (G1/G2) idênticos formados por 2 ou mais precursores distintos entre os 66 compostos consolidados",
+      mix_hide_small: "Ocultar fragmentos < 80 Da",
+      mix_none_shared: "Nenhum metabólito compartilhado corresponde aos filtros atuais.",
+      mix_th_ik: "InChIKey do Metabólito",
+      mix_th_parents: "Precursores Convergentes",
+      mix_eval_title: "Avaliador Interativo de Misturas Co-ocorrentes (2 a 5 Precursores)",
+      mix_eval_sub: "Combine precursores co-ocorrentes ou escolha um cenário pré-definido para detectar metabólitos convergentes compartilhados e avaliar o risco cumulativo",
+      mix_pre_tri: "Triazinas & Fenilureias",
+      mix_pre_op: "Organofosforados",
+      mix_pre_ph: "Fármacos & Antibióticos",
+      mix_add_btn: "+ Adicionar à Mistura",
+      mix_limit_msg: "A mistura suporta entre 2 e 5 precursores simultâneos.",
+      mix_conv_hdr: "Metabólitos Convergentes Compartilhados na Mistura ({n})",
+      mix_conv_none: "Nenhum InChIKey de metabólito (G1/G2) é compartilhado entre os precursores desta mistura sob o filtro atual de massa molar.",
+      tu_title: "Simulador de Unidades Tóxicas (∑ TU) em <em>Daphnia magna</em> (48 h)",
+      tu_sub: "Decomposição em tempo real da fração de Unidades Tóxicas (TU = C / LC50) atribuída aos precursores (G0) frente aos metabólitos (G1/G2) ponderados por pathway_prob",
+      tu_reset_10: "Igualar em 10 μg/L",
+      tu_export_csv: "Baixar CSV da Mistura",
+      tu_disclaimer: "Nota metodológica: as concentrações ambientais em μg/L abaixo são parâmetros de cenário ajustados livremente pelo usuário, aplicados sobre as LC50 (mg/L) e probabilidades de rota (pathway_prob) reais preditas pelo comitê.",
+      tu_kpi_total: "∑ TU Total da Mistura",
+      tu_kpi_total_s: "Soma aditiva de concentração (Precursores + Metabólitos)",
+      tu_kpi_g0: "∑ TU dos Precursores (G0)",
+      tu_kpi_g0_s: "{pct}% da carga tóxica total da mistura",
+      tu_kpi_tp: "∑ TU dos Metabólitos (G1/G2)",
+      tu_kpi_tp_s: "{pct}% da carga tóxica total (ponderado por pathway_prob)",
+      tu_kpi_driver: "Principal Contribuinte (TP)",
+      tu_kpi_driver_s: "{comp} · {nid} (TU = {val})",
+      tu_leg_g0: "Precursor (G0)",
+      tu_leg_tp: "Metabólitos (G1/G2 ponderados)",
+      tu_axis_x: "Unidades Tóxicas (TU = C / LC50)",
+      tu_csv_headers: ["Composto", "Concentracao_ug_L", "LC50_G0_mg_L", "TU_Precursor_G0", "TU_Metabolitos_Ponderado", "TU_Total", "Fracao_Metabolitos_Pct", "Possui_Produtos"],
+      voi_title: "Matriz de Priorização Experimental (Valor de Informação — Risco vs. Incerteza Bayesiana)",
+      voi_sub: "Cruza toxicidade aguda predita (pLC50), dispersão bayesiana (σ) e Domínio de Aplicabilidade (AD) para apontar os metabólitos com maior ganho de informação em ensaios laboratoriais direcionados em Daphnia magna",
+      voi_sort_voi: "Ordenar: VoI (pLC50 × σ)",
+      voi_sort_std: "Ordenar: Maior σ",
+      voi_sort_plc: "Ordenar: Maior pLC50",
+      voi_x: "Incerteza Bayesiana Predita — σ (pLC50)",
+      voi_y: "Toxicidade Aguda Predita — pLC50 (−log10 mol/L)",
+      voi_q_top: "Prioridade Máxima de Ensaio (Alto Risco + Alta Incerteza)",
+      voi_stat_n: "{n} metabólitos (G1/G2)",
+      voi_stat_hi: "Zona de ensaio prioritário (pLC50 ≥ 5,0 e σ ≥ 1,0): {n}",
+      voi_stat_ood: "Cascatas com nós OUT_OF_DOMAIN exibidas",
+      voi_th_score: "Índice VoI (pLC50×σ)",
+      voi_none: "Nenhum metabólito disponível para o filtro de domínio selecionado."
     },
     en: {
       page_title: "ABCChem 2026 — Interactive Environmental Transformation & Ecotoxicity Dashboard (Daphnia magna 48 h)",
@@ -2101,7 +2369,8 @@
       tab_explorer: "3. Cascade Explorer",
       tab_compare: "4. Molecule Comparator",
       tab_panorama: "5. Analytical Overview",
-      tab_audit: "6. Audit & Traceability",
+      tab_mixtures: "6. Cumulative Risk, Mixtures & Regulatory Decision",
+      tab_audit: "7. Audit & Traceability",
       compare_shortcut: "Comparator",
       ov_perf_title: "Predictive Performance on Held-Out Test Set (<em>Daphnia magna</em> 48 h)",
       ov_uq_title: "Bayesian Uncertainty Calibration (95% CI — PICP vs. MPIW)",
@@ -2558,7 +2827,66 @@
       kv_convergence: "Convergence",
       conv_hub_val: "In-degree {deg} · {n} pathway(s): {pws}",
       conv_hub_tag: "Multi-Pathway Hub",
-      conv_root: "Parent (origin node)"
+      conv_root: "Parent (origin node)",
+      cases_bar_lbl: "Key Case Walkthrough:",
+      case_diclo: "Photolytic Bioactivation: Diclofenac",
+      case_cbz: "Late G2 Peak: Carbamazepine",
+      case_cpf: "Multi-Pathway Network: Chlorpyrifos",
+      case_bpa: "Zero-TP Control: Bisphenol A",
+      toast_case_loaded: "Key case loaded: {label} (focused on {nid}).",
+      mix_kpi_shared: "Shared InChIKeys (Full Base)",
+      mix_kpi_shared_s: "{ge80} metabolites ≥ 80 Da ({all} total)",
+      mix_kpi_crit_sh: "Critical / High Convergents",
+      mix_kpi_crit_sh_s: "Shared metabolites ≥ 80 Da in Critical or High risk",
+      mix_kpi_sel: "Active Mixture (Parents)",
+      mix_kpi_sel_s: "{conv} shared convergent metabolite(s) in mixture",
+      mix_kpi_voi: "Experimental Priority (High VoI)",
+      mix_kpi_voi_s: "Metabolites with pLC50 ≥ 5.0 and σ ≥ 1.0 in Daphnia magna",
+      mix_global_title: "Cross-Cascade Convergence (Shared InChIKeys Across Base)",
+      mix_global_sub: "Identical metabolites (G1/G2) formed by 2 or more distinct parents across the 66 consolidated compounds",
+      mix_hide_small: "Hide fragments < 80 Da",
+      mix_none_shared: "No shared metabolites match the current filters.",
+      mix_th_ik: "Metabolite InChIKey",
+      mix_th_parents: "Convergent Parents",
+      mix_eval_title: "Interactive Co-occurring Mixture Evaluator (2 to 5 Parents)",
+      mix_eval_sub: "Combine co-occurring parents or select a preset scenario to detect shared convergent metabolites and evaluate cumulative risk",
+      mix_pre_tri: "Triazines & Phenylureas",
+      mix_pre_op: "Organophosphates",
+      mix_pre_ph: "Pharmaceuticals & Antibiotics",
+      mix_add_btn: "+ Add to Mixture",
+      mix_limit_msg: "Mixture supports between 2 and 5 simultaneous parents.",
+      mix_conv_hdr: "Shared Convergent Metabolites in Mixture ({n})",
+      mix_conv_none: "No metabolite InChIKey (G1/G2) is shared among the parents in this mixture under the current MW filter.",
+      tu_title: "Toxic Units Simulator (∑ TU) in <em>Daphnia magna</em> (48 h)",
+      tu_sub: "Real-time decomposition of the Toxic Unit fraction (TU = C / LC50) attributable to parents (G0) versus pathway_prob-weighted metabolites (G1/G2)",
+      tu_reset_10: "Reset All to 10 μg/L",
+      tu_export_csv: "Download Mixture CSV",
+      tu_disclaimer: "Methodological note: environmental concentrations in μg/L below are user-adjusted scenario parameters applied to the committee-predicted LC50 (mg/L) and pathway_prob values.",
+      tu_kpi_total: "Mixture Total ∑ TU",
+      tu_kpi_total_s: "Concentration-addition sum (Parents + Metabolites)",
+      tu_kpi_g0: "Parents ∑ TU (G0)",
+      tu_kpi_g0_s: "{pct}% of total mixture toxic load",
+      tu_kpi_tp: "Metabolites ∑ TU (G1/G2)",
+      tu_kpi_tp_s: "{pct}% of total toxic load (weighted by pathway_prob)",
+      tu_kpi_driver: "Top Metabolite Driver (TP)",
+      tu_kpi_driver_s: "{comp} · {nid} (TU = {val})",
+      tu_leg_g0: "Parent (G0)",
+      tu_leg_tp: "Metabolites (weighted G1/G2)",
+      tu_axis_x: "Toxic Units (TU = C / LC50)",
+      tu_csv_headers: ["Compound", "Concentration_ug_L", "G0_LC50_mg_L", "Parent_TU_G0", "Weighted_Metabolite_TU", "Total_TU", "Metabolite_Fraction_Pct", "Has_Products"],
+      voi_title: "Experimental Prioritization Matrix (Value of Information — Risk vs. Bayesian Uncertainty)",
+      voi_sub: "Crosses predicted acute toxicity (pLC50), Bayesian dispersion (σ), and Applicability Domain (AD) to identify metabolites offering the highest information gain for targeted Daphnia magna bioassays",
+      voi_sort_voi: "Sort: VoI (pLC50 × σ)",
+      voi_sort_std: "Sort: Highest σ",
+      voi_sort_plc: "Sort: Highest pLC50",
+      voi_x: "Predicted Bayesian Uncertainty — σ (pLC50)",
+      voi_y: "Predicted Acute Toxicity — pLC50 (−log10 mol/L)",
+      voi_q_top: "Top Bioassay Priority (High Risk + High Uncertainty)",
+      voi_stat_n: "{n} metabolites (G1/G2)",
+      voi_stat_hi: "Priority testing zone (pLC50 ≥ 5.0 & σ ≥ 1.0): {n}",
+      voi_stat_ood: "Cascades containing OUT_OF_DOMAIN nodes shown",
+      voi_th_score: "VoI Index (pLC50×σ)",
+      voi_none: "No metabolites available for the selected applicability domain filter."
     }
   };
 
@@ -2602,7 +2930,14 @@
     genMetric: "plc50",
     quadFilter: "ALL",
     hubsFilter: "ALL",
-    presentationMode: false
+    presentationMode: false,
+    activeKeyCase: null,
+    mixGlobalRisk: "ALL",
+    mixHideSmall: true,
+    mixSelectedIds: [],
+    mixConcUgL: {},
+    voiAdFilter: "ALL",
+    voiSort: "voi"
   };
 
   const state3d = {
@@ -3008,10 +3343,12 @@
     applyStaticTranslations();
     populate3DHighlightSelect();
     populateComparePickers();
+    populateMixtureSelect();
     renderHeaderAndOverview();
     renderExplorerList();
     renderCompareTab();
     renderPanorama();
+    renderMixturesTab();
     renderAuditTab();
     draw3DScene();
     renderInspector3D();
@@ -4655,6 +4992,34 @@
     switchTab("tab-explorer");
   }
 
+  const KEY_CASES = {
+    diclofenac: { name: "Diclofenac", targetNode: "N006", labelKey: "case_diclo" },
+    carbamazepine: { name: "Carbamazepine", targetNode: "N007", labelKey: "case_cbz" },
+    chlorpyrifos: { name: "Chlorpyrifos", targetNode: "N001", labelKey: "case_cpf" },
+    bpa: { name: "Bisphenol A", targetNode: "N000", labelKey: "case_bpa" }
+  };
+
+  function applyKeyCase(caseId) {
+    const cfg = KEY_CASES[caseId];
+    if (!cfg) return;
+    const comp = DATA.compounds.find(c => c.name === cfg.name);
+    if (!comp) return;
+    const hasNode = comp.nodes.some(n => n.id === cfg.targetNode);
+    const nid = hasNode ? cfg.targetNode : (comp.peak_tp_id || "N000");
+    state.activeKeyCase = caseId;
+    state.highlightLineage = true;
+    document.getElementById("btn-lineage-toggle").classList.add("active");
+    document.getElementById("key-cases-bar").querySelectorAll(".case-pill").forEach(b =>
+      b.classList.toggle("active", b.dataset.case === caseId)
+    );
+    openCompoundInExplorer(comp.id, nid);
+    showToast(t("toast_case_loaded", { label: t(cfg.labelKey), nid }));
+  }
+
+  document.getElementById("key-cases-bar").querySelectorAll(".case-pill").forEach(btn => {
+    btn.addEventListener("click", () => applyKeyCase(btn.dataset.case));
+  });
+
   function populateComparePickers() {
     const cSel = document.getElementById("cmp-comp-select");
     const prevCid = cSel.value || (DATA.compounds[0] ? DATA.compounds[0].id : "");
@@ -6047,9 +6412,421 @@
     notpEl.querySelectorAll(".jump-comp").forEach(tr => tr.addEventListener("click", () => openCompoundInExplorer(tr.dataset.cid)));
   }
 
+  const MIX_PRESETS = {
+    triazines: ["Atrazine", "Simazine", "Terbuthylazine", "Diuron", "Linuron"],
+    organophosphates: ["Chlorpyrifos", "Diazinon", "Malathion"],
+    pharma: ["Acetaminophen", "Sulfamethoxazole", "Atenolol", "Metoprolol", "Propranolol"]
+  };
+
+  function buildSharedInchiKeyIndex(compList) {
+    const map = {};
+    compList.forEach(c => {
+      const seenInComp = new Set();
+      c.nodes.forEach(n => {
+        if (n.generation === 0 || !n.inchikey) return;
+        if (seenInComp.has(n.inchikey)) return;
+        seenInComp.add(n.inchikey);
+        if (!map[n.inchikey]) {
+          map[n.inchikey] = {
+            inchikey: n.inchikey,
+            smiles: n.smiles,
+            mw: n.mw,
+            plc50: n.plc50_pred,
+            std: n.uncertainty_std,
+            lc50: n.lc50_pred,
+            risk: n.risk_level,
+            parents: []
+          };
+        }
+        map[n.inchikey].parents.push({
+          cid: c.id,
+          name: c.name,
+          nid: n.id,
+          generation: n.generation,
+          prob: n.pathway_prob
+        });
+      });
+    });
+    return Object.values(map)
+      .filter(entry => entry.parents.length >= 2)
+      .sort((a, b) => b.parents.length - a.parents.length || (b.plc50 || 0) - (a.plc50 || 0));
+  }
+
+  const GLOBAL_SHARED_IK = buildSharedInchiKeyIndex(DATA.compounds);
+
+  function populateMixtureSelect() {
+    const sel = document.getElementById("mix-add-select");
+    const prev = sel.value;
+    sel.innerHTML = DATA.compounds.map(c =>
+      `<option value="${esc(c.id)}">${esc(c.name)} (${riskLabel(c.peak_tp_risk || c.g0_risk)} · ${c.n_nodes} ${plural(c.n_nodes, "node_s", "node_p")})</option>`
+    ).join("");
+    if (prev && DATA.compounds.some(c => c.id === prev)) sel.value = prev;
+  }
+
+  function applyMixPreset(presetKey) {
+    const names = MIX_PRESETS[presetKey] || [];
+    const ids = names.map(nm => {
+      const hit = DATA.compounds.find(c => c.name === nm);
+      return hit ? hit.id : null;
+    }).filter(Boolean).slice(0, 5);
+    state.mixSelectedIds = ids;
+    ids.forEach(cid => {
+      if (state.mixConcUgL[cid] == null) state.mixConcUgL[cid] = 10;
+    });
+    document.getElementById("mix-preset-btns").querySelectorAll("button[data-preset]").forEach(b =>
+      b.classList.toggle("active", b.dataset.preset === presetKey)
+    );
+    renderMixturesTab();
+  }
+
+  function initMixturesControls() {
+    populateMixtureSelect();
+    applyMixPreset("triazines");
+
+    document.getElementById("mix-global-risk").addEventListener("change", e => {
+      state.mixGlobalRisk = e.target.value;
+      renderGlobalSharedInchiKeys();
+    });
+    document.getElementById("mix-hide-small").addEventListener("change", e => {
+      state.mixHideSmall = Boolean(e.target.checked);
+      renderGlobalSharedInchiKeys();
+      renderMixtureEvaluator();
+    });
+    document.getElementById("mix-preset-btns").querySelectorAll("button[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => applyMixPreset(btn.dataset.preset));
+    });
+    document.getElementById("btn-mix-add").addEventListener("click", () => {
+      const cid = document.getElementById("mix-add-select").value;
+      if (!cid) return;
+      if (state.mixSelectedIds.includes(cid)) return;
+      if (state.mixSelectedIds.length >= 5) {
+        showToast(t("mix_limit_msg"));
+        return;
+      }
+      state.mixSelectedIds.push(cid);
+      if (state.mixConcUgL[cid] == null) state.mixConcUgL[cid] = 10;
+      document.getElementById("mix-preset-btns").querySelectorAll("button[data-preset]").forEach(b => b.classList.remove("active"));
+      renderMixturesTab();
+    });
+    document.getElementById("btn-tu-reset-10").addEventListener("click", () => {
+      state.mixSelectedIds.forEach(cid => { state.mixConcUgL[cid] = 10; });
+      renderTuSimulator();
+    });
+    document.getElementById("btn-csv-mixture").addEventListener("click", () => {
+      const selComps = state.mixSelectedIds.map(id => DATA.compounds.find(c => c.id === id)).filter(Boolean);
+      const rows = selComps.map(c => {
+        const concUg = state.mixConcUgL[c.id] != null ? state.mixConcUgL[c.id] : 10;
+        const concMg = concUg / 1000.0;
+        const tuG0 = c.g0_lc50 && c.g0_lc50 > 0 ? concMg / c.g0_lc50 : 0;
+        let tuTp = 0;
+        c.nodes.forEach(n => {
+          if (n.generation > 0 && n.lc50_pred && n.lc50_pred > 0 && n.pathway_prob != null) {
+            tuTp += n.pathway_prob * (concMg / n.lc50_pred);
+          }
+        });
+        const tot = tuG0 + tuTp;
+        const pct = tot > 0 ? (100 * tuTp) / tot : 0;
+        return [c.name, concUg, c.g0_lc50 != null ? c.g0_lc50 : "", Number(tuG0.toFixed(6)), Number(tuTp.toFixed(6)), Number(tot.toFixed(6)), Number(pct.toFixed(2)), c.has_tps ? t("yes") : t("no")];
+      });
+      downloadCsv(`abcchem_mixture_tu_${state.lang}.csv`, dict().tu_csv_headers, rows);
+    });
+    document.getElementById("voi-ad-filter").addEventListener("change", e => {
+      state.voiAdFilter = e.target.value;
+      renderVoiMatrix();
+    });
+    document.getElementById("voi-sort-select").addEventListener("change", e => {
+      state.voiSort = e.target.value;
+      renderVoiMatrix();
+    });
+  }
+
+  function renderMixturesTab() {
+    const sharedGe80 = GLOBAL_SHARED_IK.filter(x => (x.mw || 0) >= 80);
+    const critHighShared = sharedGe80.filter(x => x.risk === "CRITICAL" || x.risk === "HIGH");
+    const selComps = state.mixSelectedIds.map(id => DATA.compounds.find(c => c.id === id)).filter(Boolean);
+    const mixShared = buildSharedInchiKeyIndex(selComps).filter(x => !state.mixHideSmall || (x.mw || 0) >= 80);
+    const highVoiCount = ALL_3D_POINTS.filter(p => p.generation > 0 && (p.plc50_pred || 0) >= 5.0 && (p.uncertainty_std || 0) >= 1.0).length;
+
+    document.getElementById("mix-top-kpis").innerHTML = [
+      { l: t("mix_kpi_shared"), v: sharedGe80.length, sub: t("mix_kpi_shared_s", { ge80: sharedGe80.length, all: GLOBAL_SHARED_IK.length }) },
+      { l: t("mix_kpi_crit_sh"), v: critHighShared.length, sub: t("mix_kpi_crit_sh_s") },
+      { l: t("mix_kpi_sel"), v: `${selComps.length}/5`, sub: t("mix_kpi_sel_s", { conv: mixShared.length }) },
+      { l: t("mix_kpi_voi"), v: highVoiCount, sub: t("mix_kpi_voi_s") }
+    ].map(k =>
+      `<div class="kpi-card"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
+    ).join("");
+
+    renderGlobalSharedInchiKeys();
+    renderMixtureEvaluator();
+    renderTuSimulator();
+    renderVoiMatrix();
+  }
+
+  function renderGlobalSharedInchiKeys() {
+    const list = GLOBAL_SHARED_IK.filter(x => {
+      if (state.mixHideSmall && (x.mw || 0) < 80) return false;
+      if (state.mixGlobalRisk !== "ALL" && x.risk !== state.mixGlobalRisk) return false;
+      return true;
+    });
+    const host = document.getElementById("mix-global-table");
+    if (!list.length) {
+      host.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("mix_none_shared"))}</div>`;
+      return;
+    }
+    let html = `<table><thead><tr><th>${esc(t("mix_th_ik"))}</th><th>${esc(t("kv_mw"))}</th><th>pLC50</th><th>${esc(t("th_risk"))}</th><th>${esc(t("mix_th_parents"))}</th></tr></thead><tbody>`;
+    list.forEach(item => {
+      const pBtns = item.parents.map(p =>
+        `<button type="button" class="mini-btn mix-jump-parent" data-cid="${esc(p.cid)}" data-nid="${esc(p.nid)}">${esc(p.name)} (${esc(p.nid)})</button>`
+      ).join(" ");
+      html += `<tr>
+        <td><span class="mono">${esc(item.inchikey.slice(0, 14))}</span></td>
+        <td>${fmt(item.mw, 1)} Da</td>
+        <td><b>${fmt(item.plc50, 2)}</b></td>
+        <td>${riskBadge(item.risk)}</td>
+        <td style="white-space:normal;min-width:210px;">${pBtns}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    host.innerHTML = html;
+    host.querySelectorAll(".mix-jump-parent").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+  }
+
+  function renderMixtureEvaluator() {
+    const selComps = state.mixSelectedIds.map(id => DATA.compounds.find(c => c.id === id)).filter(Boolean);
+    const chipsHost = document.getElementById("mix-selected-chips");
+    chipsHost.innerHTML = selComps.map(c =>
+      `<span class="mix-chip">${esc(c.name)}${!c.has_tps ? ` (${esc(t("tag_notp"))})` : ""}<button type="button" class="mix-rm-btn" data-cid="${esc(c.id)}" aria-label="${esc(t("btn_remove"))}">&times;</button></span>`
+    ).join("");
+    chipsHost.querySelectorAll(".mix-rm-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (state.mixSelectedIds.length <= 2) {
+          showToast(t("mix_limit_msg"));
+          return;
+        }
+        state.mixSelectedIds = state.mixSelectedIds.filter(id => id !== btn.dataset.cid);
+        document.getElementById("mix-preset-btns").querySelectorAll("button[data-preset]").forEach(b => b.classList.remove("active"));
+        renderMixturesTab();
+      });
+    });
+
+    const conv = buildSharedInchiKeyIndex(selComps).filter(x => !state.mixHideSmall || (x.mw || 0) >= 80);
+    const box = document.getElementById("mix-convergent-box");
+    if (!conv.length) {
+      box.innerHTML = `<div class="matrix-detail-list">${esc(t("mix_conv_none"))}</div>`;
+      return;
+    }
+    let html = `<div class="matrix-detail-list"><div style="font-weight:700;margin-bottom:8px;">${esc(t("mix_conv_hdr", { n: conv.length }))}</div><div style="display:flex;flex-direction:column;gap:7px;">`;
+    conv.forEach(item => {
+      const pLinks = item.parents.map(p =>
+        `<button type="button" class="mini-btn mix-open-p" data-cid="${esc(p.cid)}" data-nid="${esc(p.nid)}">${esc(p.name)} &rarr; ${esc(p.nid)} (P=${fmt(p.prob, 2)})</button>`
+      ).join(" ");
+      html += `<div style="background:#ffffff;border:1px solid var(--border);border-left:4px solid ${RISK_COLORS[item.risk] || "#2563eb"};border-radius:8px;padding:8px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+          <span class="mono">${esc(item.inchikey)}</span>
+          <span><b>pLC50 ${fmt(item.plc50, 2)}</b> · ${fmt(item.mw, 1)} Da · ${riskBadge(item.risk)}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">${pLinks}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+    box.innerHTML = html;
+    box.querySelectorAll(".mix-open-p").forEach(btn => {
+      btn.addEventListener("click", () => openCompoundInExplorer(btn.dataset.cid, btn.dataset.nid));
+    });
+  }
+
+  function renderTuSimulator() {
+    const selComps = state.mixSelectedIds.map(id => DATA.compounds.find(c => c.id === id)).filter(Boolean);
+    const breakdown = [];
+    let sumG0 = 0, sumTp = 0;
+    let topDriver = null;
+
+    selComps.forEach(c => {
+      const concUg = state.mixConcUgL[c.id] != null ? state.mixConcUgL[c.id] : 10;
+      const concMg = concUg / 1000.0;
+      const tuG0 = c.g0_lc50 && c.g0_lc50 > 0 ? concMg / c.g0_lc50 : 0;
+      let tuTp = 0;
+      c.nodes.forEach(n => {
+        if (n.generation > 0 && n.lc50_pred && n.lc50_pred > 0 && n.pathway_prob != null) {
+          const contribution = n.pathway_prob * (concMg / n.lc50_pred);
+          tuTp += contribution;
+          if (!topDriver || contribution > topDriver.val) {
+            topDriver = { comp: c.name, cid: c.id, nid: n.id, val: contribution };
+          }
+        }
+      });
+      sumG0 += tuG0;
+      sumTp += tuTp;
+      breakdown.push({ comp: c, concUg, tuG0, tuTp, total: tuG0 + tuTp });
+    });
+
+    const sumTot = sumG0 + sumTp;
+    const pctG0 = sumTot > 0 ? (100 * sumG0) / sumTot : 0;
+    const pctTp = sumTot > 0 ? (100 * sumTp) / sumTot : 0;
+
+    document.getElementById("tu-kpis").innerHTML = [
+      { l: t("tu_kpi_total"), v: fmt(sumTot, 4), sub: t("tu_kpi_total_s") },
+      { l: t("tu_kpi_g0"), v: fmt(sumG0, 4), sub: t("tu_kpi_g0_s", { pct: fmt(pctG0, 1) }) },
+      { l: t("tu_kpi_tp"), v: fmt(sumTp, 4), sub: t("tu_kpi_tp_s", { pct: fmt(pctTp, 1) }) },
+      {
+        l: t("tu_kpi_driver"),
+        v: topDriver ? `${topDriver.comp} (${topDriver.nid})` : t("na"),
+        sub: topDriver ? t("tu_kpi_driver_s", { comp: topDriver.comp, nid: topDriver.nid, val: fmt(topDriver.val, 4) }) : t("kpi_notp_s")
+      }
+    ].map((k, i) =>
+      `<div class="kpi-card" style="${i === 2 && pctTp >= 50 ? "border-left:4px solid var(--crit);background:#fef2f2;" : ""}"><div class="kpi-label">${esc(k.l)}</div><div class="kpi-val" style="font-size:1.25rem;">${esc(k.v)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`
+    ).join("");
+
+    const slidersHost = document.getElementById("tu-sliders-host");
+    slidersHost.innerHTML = breakdown.map(b => {
+      const logVal = Math.log10(Math.max(0.1, b.concUg));
+      return `<div class="tu-slider-row">
+        <div><b>${esc(b.comp.name)}</b><div style="font-size:0.72rem;color:var(--text-soft);">LC50 G0: ${fmt(b.comp.g0_lc50, 2)} mg/L</div></div>
+        <input type="range" class="sim-slider tu-conc-slider" data-cid="${esc(b.comp.id)}" min="-1" max="3" step="0.05" value="${logVal.toFixed(2)}">
+        <div style="text-align:right;font-weight:700;color:var(--primary);">${fmt(b.concUg, b.concUg < 1 ? 2 : 1)} &mu;g/L</div>
+      </div>`;
+    }).join("");
+    slidersHost.querySelectorAll(".tu-conc-slider").forEach(inp => {
+      inp.addEventListener("input", e => {
+        const cid = e.target.dataset.cid;
+        state.mixConcUgL[cid] = Math.pow(10, Number(e.target.value));
+        renderTuSimulator();
+      });
+    });
+
+    const maxTu = Math.max(0.001, ...breakdown.map(b => b.total));
+    const W = 580, rowH = 38, ml = 138, mr = 74, mt = 32, mb = 34;
+    const H = Math.max(190, mt + mb + breakdown.length * rowH);
+    const pw = W - ml - mr;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<rect x="${ml}" y="8" width="11" height="11" rx="2" fill="#2563eb"/><text x="${ml + 15}" y="17" font-size="10.2" font-weight="700" fill="#1e3a8a">${esc(t("tu_leg_g0"))}</text>`;
+    svg += `<rect x="${ml + 145}" y="8" width="11" height="11" rx="2" fill="#dc2626"/><text x="${ml + 160}" y="17" font-size="10.2" font-weight="700" fill="#991b1b">${esc(t("tu_leg_tp"))}</text>`;
+    breakdown.forEach((b, i) => {
+      const y = mt + i * rowH + 8;
+      const wG0 = (b.tuG0 / maxTu) * pw;
+      const wTp = (b.tuTp / maxTu) * pw;
+      const lbl = b.comp.name.length > 18 ? b.comp.name.slice(0, 16) + "…" : b.comp.name;
+      const tip = `<b>${esc(b.comp.name)}</b> (${fmt(b.concUg, 1)} &mu;g/L)<br>${esc(t("tu_leg_g0"))}: <b>${fmt(b.tuG0, 5)}</b><br>${esc(t("tu_leg_tp"))}: <b>${fmt(b.tuTp, 5)}</b><br>Total TU: <b>${fmt(b.total, 5)}</b>`;
+      svg += `<text x="${ml - 8}" y="${y + 14}" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f172a" style="cursor:pointer;" class="tu-jump" data-cid="${esc(b.comp.id)}">${esc(lbl)}</text>`;
+      if (wG0 > 0) svg += `<rect x="${ml}" y="${y}" width="${Math.max(2, wG0).toFixed(1)}" height="20" rx="2" fill="#2563eb" class="tip-target" data-tip="${esc(tip)}"/>`;
+      if (wTp > 0) svg += `<rect x="${(ml + wG0).toFixed(1)}" y="${y}" width="${Math.max(2, wTp).toFixed(1)}" height="20" rx="2" fill="#dc2626" class="tip-target" data-tip="${esc(tip)}"/>`;
+      svg += `<text x="${(ml + wG0 + wTp + 6).toFixed(1)}" y="${y + 14}" font-size="9.8" font-weight="700" fill="#334155">${fmt(b.total, 4)}</text>`;
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">${esc(t("tu_axis_x"))}</text>`;
+    svg += `</svg>`;
+    const chartHost = document.getElementById("chart-tu-breakdown");
+    chartHost.innerHTML = svg;
+    bindSvgTips(chartHost);
+    chartHost.querySelectorAll(".tu-jump").forEach(el => el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid)));
+  }
+
+  function renderVoiMatrix() {
+    const tps = ALL_3D_POINTS.filter(p => {
+      if (p.generation === 0) return false;
+      if (typeof p.plc50_pred !== "number" || typeof p.uncertainty_std !== "number") return false;
+      if (state.voiAdFilter === "IN_DOMAIN" && p.ad_status !== "IN_DOMAIN") return false;
+      if (state.voiAdFilter === "BORDERLINE" && p.ad_status !== "BORDERLINE") return false;
+      if (state.voiAdFilter === "OUT_OF_DOMAIN") {
+        const hasOod = p.ad_status === "OUT_OF_DOMAIN" || ((p.node_ad_breakdown || {}).OUT_OF_DOMAIN || 0) > 0;
+        if (!hasOod) return false;
+      }
+      return true;
+    }).map(p => ({ ...p, voi: p.plc50_pred * p.uncertainty_std }));
+
+    const statsHost = document.getElementById("voi-stats");
+    const chartHost = document.getElementById("chart-voi-matrix");
+    const tblHost = document.getElementById("voi-ranking-table");
+    if (!tps.length) {
+      statsHost.innerHTML = "";
+      chartHost.innerHTML = `<div style="padding:14px;font-size:0.84rem;color:var(--text-soft);">${esc(t("voi_none"))}</div>`;
+      tblHost.innerHTML = "";
+      return;
+    }
+
+    const hiZone = tps.filter(p => p.plc50_pred >= 5.0 && p.uncertainty_std >= 1.0).length;
+    const chips = [t("voi_stat_n", { n: tps.length }), t("voi_stat_hi", { n: hiZone })];
+    if (state.voiAdFilter === "OUT_OF_DOMAIN") chips.push(t("voi_stat_ood"));
+    statsHost.innerHTML = chips.map(s => `<span class="stat-chip">${esc(s)}</span>`).join("");
+
+    const W = 590, H = 290, ml = 50, mr = 18, mt = 18, mb = 40;
+    const pw = W - ml - mr, ph = H - mt - mb;
+    const xMin = 0.2, xMax = Math.max(1.8, Math.ceil(Math.max(...tps.map(p => p.uncertainty_std)) * 5) / 5);
+    const yMin = 2.0, yMax = 8.8;
+    const sx = v => ml + ((Math.min(xMax, Math.max(xMin, v)) - xMin) / (xMax - xMin)) * pw;
+    const sy = v => mt + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
+    const xCut = sx(1.0), yCut = sy(5.0);
+    const adCols = { IN_DOMAIN: "#0d9488", BORDERLINE: "#d97706", OUT_OF_DOMAIN: "#dc2626", UNDETERMINED: "#64748b" };
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    svg += `<rect x="${xCut.toFixed(1)}" y="${mt}" width="${(W - mr - xCut).toFixed(1)}" height="${(yCut - mt).toFixed(1)}" fill="rgba(220, 38, 38, 0.08)"/>`;
+    [0.4, 0.8, 1.0, 1.4, 1.8].filter(v => v <= xMax).forEach(xv => {
+      const gx = sx(xv);
+      svg += `<line x1="${gx.toFixed(1)}" y1="${mt}" x2="${gx.toFixed(1)}" y2="${mt + ph}" stroke="${xv === 1.0 ? "#dc2626" : "#e2e8f0"}" stroke-width="${xv === 1.0 ? 1.5 : 1}" ${xv === 1.0 ? 'stroke-dasharray="5,3"' : ""}/>`;
+      svg += `<text x="${gx.toFixed(1)}" y="${mt + ph + 15}" text-anchor="middle" font-size="9.5" fill="#475569">${fmt(xv, 1)}</text>`;
+    });
+    [2, 3, 4, 5, 6, 7, 8].forEach(yv => {
+      const gy = sy(yv);
+      svg += `<line x1="${ml}" y1="${gy.toFixed(1)}" x2="${W - mr}" y2="${gy.toFixed(1)}" stroke="${yv === 5 ? "#dc2626" : "#e2e8f0"}" stroke-width="${yv === 5 ? 1.5 : 1}" ${yv === 5 ? 'stroke-dasharray="5,3"' : ""}/>`;
+      svg += `<text x="${ml - 8}" y="${(gy + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#475569">${yv}</text>`;
+    });
+    svg += `<text x="${W - mr - 6}" y="${mt + 13}" text-anchor="end" font-size="9.2" font-weight="700" fill="#b91c1c">${esc(t("voi_q_top"))}</text>`;
+
+    tps.forEach(p => {
+      const cx = sx(p.uncertainty_std), cy = sy(p.plc50_pred);
+      const col = adCols[p.ad_status] || "#64748b";
+      const inPri = p.plc50_pred >= 5.0 && p.uncertainty_std >= 1.0;
+      const tip = `<b>${esc(p.compName)}</b> · ${esc(p.id)} (G${p.generation})<br>pLC50: <b>${fmt(p.plc50_pred, 2)}</b> | &sigma;: <b>${fmt(p.uncertainty_std, 3)}</b><br>VoI (pLC50&times;&sigma;): <b>${fmt(p.voi, 2)}</b> | AD: ${esc(adLabel(p.ad_status))}`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${inPri ? 4.4 : 3.0}" fill="${col}" opacity="${inPri ? 0.88 : 0.55}" stroke="${inPri ? "#0f172a" : "none"}" stroke-width="0.8" style="cursor:pointer;" class="voi-jump tip-target" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}" data-tip="${esc(tip)}"/>`;
+    });
+    svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155">${esc(t("voi_x"))}</text>`;
+    svg += `<text x="14" y="${mt + ph / 2}" text-anchor="middle" font-size="10.2" font-weight="700" fill="#334155" transform="rotate(-90 14 ${mt + ph / 2})">${esc(t("voi_y"))}</text>`;
+    svg += `</svg>`;
+    chartHost.innerHTML = svg;
+    bindSvgTips(chartHost);
+    chartHost.querySelectorAll(".voi-jump").forEach(el => el.addEventListener("click", () => openCompoundInExplorer(el.dataset.cid, el.dataset.nid)));
+
+    const sorted = [...tps].sort((a, b) => {
+      if (state.voiSort === "std") return b.uncertainty_std - a.uncertainty_std || b.plc50_pred - a.plc50_pred;
+      if (state.voiSort === "plc50") return b.plc50_pred - a.plc50_pred || b.uncertainty_std - a.uncertainty_std;
+      return b.voi - a.voi;
+    }).slice(0, 20);
+
+    let th = `<table><thead><tr><th>${esc(t("th_comp"))}</th><th>${esc(t("th_node"))}</th><th>pLC50</th><th>&sigma;</th><th>${esc(t("voi_th_score"))}</th><th>${esc(t("th_ad"))}</th><th>${esc(t("th_action"))}</th></tr></thead><tbody>`;
+    sorted.forEach(p => {
+      const pinned = state.compareKeys.includes(p.key);
+      th += `<tr class="clickable voi-row" data-cid="${esc(p.cid)}" data-nid="${esc(p.id)}">
+        <td><b>${esc(p.compName)}</b></td>
+        <td>${esc(p.id)} (G${p.generation})</td>
+        <td><b>${fmt(p.plc50_pred, 2)}</b></td>
+        <td>${fmt(p.uncertainty_std, 2)}</td>
+        <td><b style="color:var(--primary);">${fmt(p.voi, 2)}</b></td>
+        <td>${adBadge(p.ad_status)}</td>
+        <td><button type="button" class="mini-btn voi-pin-btn ${pinned ? "pinned" : ""}" data-key="${esc(p.key)}">${esc(pinned ? t("btn_pinned") : t("btn_pin"))}</button></td>
+      </tr>`;
+    });
+    th += `</tbody></table>`;
+    tblHost.innerHTML = th;
+    tblHost.querySelectorAll(".voi-row").forEach(tr => {
+      tr.addEventListener("click", e => {
+        if (e.target.closest(".voi-pin-btn")) return;
+        openCompoundInExplorer(tr.dataset.cid, tr.dataset.nid);
+      });
+    });
+    tblHost.querySelectorAll(".voi-pin-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleCompareKey(btn.dataset.key);
+        renderVoiMatrix();
+      });
+    });
+  }
+
   applyStaticTranslations();
   init3DControls();
   populateComparePickers();
+  initMixturesControls();
   renderHeaderAndOverview();
   renderInspector3D();
   renderExplorerList();
