@@ -756,32 +756,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     margin-right: 4px;
     vertical-align: middle;
   }
+  .canvas3d-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(320px, 56vh, 570px);
+  }
+  #canvas-3d {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  .canvas3d-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 8px 14px;
+    background: rgba(15, 23, 42, 0.94);
+    border-top: 1px solid #334155;
+  }
   .canvas3d-hint {
-    position: absolute;
-    left: 14px;
-    bottom: 12px;
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(30, 41, 59, 0.75);
     color: #cbd5e1;
     border: 1px solid rgba(148, 163, 184, 0.25);
     padding: 5px 10px;
     border-radius: 8px;
-    font-size: 0.75rem;
-    pointer-events: none;
+    font-size: 0.74rem;
+    line-height: 1.35;
   }
   .canvas3d-legend-float {
-    position: absolute;
-    right: 14px;
-    bottom: 12px;
-    background: rgba(15, 23, 42, 0.82);
+    background: rgba(30, 41, 59, 0.82);
     color: #e2e8f0;
     border: 1px solid rgba(148, 163, 184, 0.25);
-    padding: 7px 11px;
+    padding: 6px 11px;
     border-radius: 8px;
     font-size: 0.74rem;
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    pointer-events: none;
   }
   .inspector-box {
     border: 1px solid var(--border);
@@ -1462,9 +1477,221 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     border-top: 1px solid var(--border);
     background: var(--surface);
   }
+  /* === UX/UI, Responsiveness (Desktop/Tablet/Mobile) & Accessibility Enhancements === */
+  html, body {
+    overflow-x: clip;
+  }
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 2000;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-decoration: none;
+    border: 2px solid #38bdf8;
+  }
+  .skip-link:focus {
+    left: 12px;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--primary);
+    outline-offset: 2px;
+  }
+  header :focus-visible,
+  .stage-toolbar-dark :focus-visible {
+    outline-color: #38bdf8;
+  }
+  .grid-2 > *,
+  .explorer-layout > *,
+  .stage3d-layout > *,
+  .graph-workspace > *,
+  .compare-grid > *,
+  .card,
+  .sidebar,
+  .inspector-box {
+    min-width: 0;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  }
+  .controls-bar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  }
+  .coords3d-bar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  }
+  .synergy-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  }
+  .compare-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #chart-risk-matrix {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .card svg {
+    max-width: 100%;
+    height: auto;
+  }
+  #graph-svg-container {
+    width: 100%;
+    max-width: 100%;
+    height: clamp(320px, 55vh, 500px) !important;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #graph-svg-container svg {
+    max-width: none;
+    height: auto;
+  }
+  .mol-canvas svg {
+    max-width: 100%;
+    max-height: 100%;
+    height: auto;
+  }
+  @media (max-width: 1120px) {
+    body.presentation-mode .stage3d-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 960px) {
+    .tabs-inner {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding: 0 12px;
+      gap: 2px;
+    }
+    .tab-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      min-height: 44px;
+    }
+    .pill-btn,
+    .lang-btn,
+    .compare-shortcut,
+    .pres-btn,
+    .csv-btn,
+    .svg-dl-btn,
+    .case-pill,
+    .mini-btn,
+    .copy-btn,
+    .action-btn,
+    .action-btn-secondary,
+    input[type="text"],
+    select {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    .pill-btn,
+    .lang-btn,
+    .compare-shortcut,
+    .pres-btn,
+    .csv-btn,
+    .svg-dl-btn,
+    .case-pill,
+    .mini-btn,
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sim-check {
+      min-height: 44px;
+    }
+    #btn-add-compare,
+    #btn-preset-compare {
+      height: auto !important;
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 640px) {
+    header {
+      padding: 12px 14px;
+    }
+    .header-inner {
+      gap: 10px;
+    }
+    header h1 {
+      font-size: 1.08rem;
+      line-height: 1.25;
+    }
+    header p {
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+    .header-right {
+      width: 100%;
+      gap: 6px;
+    }
+    .header-badges {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .hbadge {
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+    }
+    main {
+      padding: 14px 12px 36px 12px;
+    }
+    .card {
+      padding: 14px 12px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      padding: 12px 14px;
+    }
+    .kpi-val {
+      font-size: clamp(1.1rem, 4.5vw, 1.35rem);
+      overflow-wrap: anywhere;
+    }
+    .stage-toolbar {
+      padding: 8px 10px;
+    }
+    .kv-list {
+      grid-template-columns: 98px 1fr;
+    }
+    .canvas3d-stage {
+      height: clamp(280px, 48vh, 420px);
+    }
+    .canvas3d-meta-bar {
+      padding: 8px 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 </style>
 </head>
 <body>
+<a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
 
 <header>
   <div class="header-inner">
@@ -1485,19 +1712,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </header>
 
 <nav class="tabs" id="main-nav" aria-label="Navegação principal">
-  <div class="tabs-inner">
-    <button class="tab-btn active" data-tab="tab-overview" data-i18n="tab_overview">1. Resumo Executivo &amp; Comitê QSAR</button>
-    <button class="tab-btn" data-tab="tab-3d" data-i18n="tab_3d">2. Exploração 3D — Daphnia magna (48 h)</button>
-    <button class="tab-btn" data-tab="tab-explorer" data-i18n="tab_explorer">3. Explorador de Cascatas</button>
-    <button class="tab-btn" data-tab="tab-compare" data-i18n="tab_compare">4. Comparador de Moléculas</button>
-    <button class="tab-btn" data-tab="tab-panorama" data-i18n="tab_panorama">5. Panorama Analítico</button>
-    <button class="tab-btn" data-tab="tab-mixtures" data-i18n="tab_mixtures">6. Risco Cumulativo, Misturas &amp; Decisão Regulatória</button>
-    <button class="tab-btn" data-tab="tab-audit" data-i18n="tab_audit">7. Auditoria &amp; Rastreabilidade</button>
+  <div class="tabs-inner" role="tablist">
+    <button class="tab-btn active" id="btn-tab-overview" role="tab" aria-selected="true" aria-controls="tab-overview" data-tab="tab-overview" data-i18n="tab_overview">1. Resumo Executivo &amp; Comitê QSAR</button>
+    <button class="tab-btn" id="btn-tab-3d" role="tab" aria-selected="false" aria-controls="tab-3d" data-tab="tab-3d" data-i18n="tab_3d">2. Exploração 3D — Daphnia magna (48 h)</button>
+    <button class="tab-btn" id="btn-tab-explorer" role="tab" aria-selected="false" aria-controls="tab-explorer" data-tab="tab-explorer" data-i18n="tab_explorer">3. Explorador de Cascatas</button>
+    <button class="tab-btn" id="btn-tab-compare" role="tab" aria-selected="false" aria-controls="tab-compare" data-tab="tab-compare" data-i18n="tab_compare">4. Comparador de Moléculas</button>
+    <button class="tab-btn" id="btn-tab-panorama" role="tab" aria-selected="false" aria-controls="tab-panorama" data-tab="tab-panorama" data-i18n="tab_panorama">5. Panorama Analítico</button>
+    <button class="tab-btn" id="btn-tab-mixtures" role="tab" aria-selected="false" aria-controls="tab-mixtures" data-tab="tab-mixtures" data-i18n="tab_mixtures">6. Risco Cumulativo, Misturas &amp; Decisão Regulatória</button>
+    <button class="tab-btn" id="btn-tab-audit" role="tab" aria-selected="false" aria-controls="tab-audit" data-tab="tab-audit" data-i18n="tab_audit">7. Auditoria &amp; Rastreabilidade</button>
   </div>
 </nav>
 
-<main>
-  <section id="tab-overview" class="tab-panel active">
+<main id="main-content" tabindex="-1">
+  <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="btn-tab-overview">
     <div class="kpi-grid" id="overview-kpis"></div>
 
     <div class="grid-2">
@@ -1561,7 +1788,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-3d" class="tab-panel">
+  <section id="tab-3d" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-3d">
     <div class="card" style="padding:16px 20px;">
       <h2 data-i18n-html="d3_title">Espaço Interativo 3D de Ecotoxicidade Aguda em <em>Daphnia magna</em> (48 h)</h2>
       <p class="card-sub" id="subtitle-3d"></p>
@@ -1644,9 +1871,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <button class="pill-btn" id="btn-3d-reset" data-i18n="d3_reset">Resetar Câmera</button>
             </div>
           </div>
-          <div style="position:relative;width:100%;height:570px;">
-            <canvas id="canvas-3d" style="width:100%;height:100%;display:block;cursor:grab;"></canvas>
-            <div class="canvas3d-hint" id="hint-3d" data-i18n="d3_hint">Arraste para rotacionar · Roda do mouse para zoom · Shift + arraste para mover · Clique em um ponto para inspecionar</div>
+          <div class="canvas3d-stage">
+            <canvas id="canvas-3d"></canvas>
+          </div>
+          <div class="canvas3d-meta-bar">
+            <div class="canvas3d-hint" id="hint-3d" data-i18n="d3_hint">Arraste para rotacionar · Roda do mouse ou pinça para zoom · Shift + arraste para mover · Clique/toque em um ponto para inspecionar</div>
             <div class="canvas3d-legend-float" id="legend-3d-float"></div>
           </div>
           <div class="coords3d-bar" id="coords-3d-bar"></div>
@@ -1657,7 +1886,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-explorer" class="tab-panel">
+  <section id="tab-explorer" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-explorer">
     <div class="explorer-layout">
       <aside class="sidebar">
         <div class="filter-group">
@@ -1769,7 +1998,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-compare" class="tab-panel">
+  <section id="tab-compare" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-compare">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
         <div>
@@ -1806,7 +2035,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-panorama" class="tab-panel">
+  <section id="tab-panorama" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-panorama">
     <div class="card" style="padding:14px 20px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
@@ -2003,7 +2232,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-mixtures" class="tab-panel">
+  <section id="tab-mixtures" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-mixtures">
     <div class="kpi-grid" id="mix-top-kpis"></div>
 
     <div class="grid-2">
@@ -2102,7 +2331,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section id="tab-audit" class="tab-panel">
+  <section id="tab-audit" class="tab-panel" role="tabpanel" aria-labelledby="btn-tab-audit">
     <div class="kpi-grid" id="audit-kpis"></div>
     <div class="grid-2">
       <div class="card">
@@ -3611,7 +3840,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   });
 
   function switchTab(tabId) {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      const isActive = b.dataset.tab === tabId;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-selected", isActive ? "true" : "false");
+      if (isActive && typeof b.scrollIntoView === "function" && window.innerWidth <= 960) {
+        b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    });
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === tabId));
     if (tabId === "tab-3d") {
       requestAnimationFrame(() => {
@@ -3624,8 +3860,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
   }
 
-  document.querySelectorAll(".tab-btn").forEach(btn => {
+  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  tabBtns.forEach((btn, idx) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const nextIdx = (idx + (e.key === "ArrowRight" ? 1 : -1) + tabBtns.length) % tabBtns.length;
+        tabBtns[nextIdx].focus();
+        switchTab(tabBtns[nextIdx].dataset.tab);
+      }
+    });
   });
   document.getElementById("btn-open-compare").addEventListener("click", () => switchTab("tab-compare"));
 
@@ -4302,23 +4547,66 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (state3d.autoRotate) tickAutoRotate();
     });
 
-    canvas3d.addEventListener("mousedown", e => {
-      state3d.dragging = true;
-      state3d.panning = e.shiftKey || e.button === 2;
-      state3d.lastX = e.clientX;
-      state3d.lastY = e.clientY;
-      canvas3d.style.cursor = "grabbing";
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1.08;
+    let pointerMovedDist = 0;
+
+    canvas3d.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
+      canvas3d.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pointerMovedDist = 0;
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+        pinchStartZoom = state3d.zoom;
+        state3d.dragging = false;
+      } else {
+        state3d.dragging = true;
+        state3d.panning = e.shiftKey || e.button === 2;
+        state3d.lastX = e.clientX;
+        state3d.lastY = e.clientY;
+        canvas3d.style.cursor = "grabbing";
+      }
     });
     canvas3d.addEventListener("contextmenu", e => e.preventDefault());
-    window.addEventListener("mouseup", () => {
-      state3d.dragging = false;
-      state3d.panning = false;
-      canvas3d.style.cursor = "grab";
-    });
-    window.addEventListener("mousemove", e => {
+
+    function releasePointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        pinchStartDist = 0;
+      }
+      if (activePointers.size === 1) {
+        const [rem] = activePointers.values();
+        state3d.dragging = true;
+        state3d.lastX = rem.x;
+        state3d.lastY = rem.y;
+      } else {
+        state3d.dragging = false;
+        state3d.panning = false;
+        canvas3d.style.cursor = "grab";
+      }
+    }
+    canvas3d.addEventListener("pointerup", releasePointer);
+    canvas3d.addEventListener("pointercancel", releasePointer);
+
+    canvas3d.addEventListener("pointermove", e => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2 && pinchStartDist > 0) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        state3d.zoom = Math.max(0.55, Math.min(2.8, pinchStartZoom * (dist / pinchStartDist)));
+        draw3DScene();
+        hideTip();
+        return;
+      }
       if (state3d.dragging) {
         const dx = e.clientX - state3d.lastX;
         const dy = e.clientY - state3d.lastY;
+        pointerMovedDist += Math.hypot(dx, dy);
         state3d.lastX = e.clientX;
         state3d.lastY = e.clientY;
         if (state3d.panning) {
@@ -4332,6 +4620,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         hideTip();
         return;
       }
+      if (e.pointerType !== "mouse") return;
       if (!document.getElementById("tab-3d").classList.contains("active")) return;
       const hit = pickPoint3D(e);
       if (hit) {
@@ -4349,7 +4638,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         hideTip();
       }
     });
-    canvas3d.addEventListener("mouseleave", hideTip);
+    canvas3d.addEventListener("pointerleave", hideTip);
     canvas3d.addEventListener("wheel", e => {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.1 : 0.91;
@@ -4357,6 +4646,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       draw3DScene();
     }, { passive: false });
     canvas3d.addEventListener("click", e => {
+      if (pointerMovedDist > 8) return;
       const hit = pickPoint3D(e);
       if (!hit) return;
       state3d.selectedPointKey = hit.pt.key;
@@ -4385,8 +4675,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   function resizeCanvas3D() {
     const rect = canvas3d.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas3d.width = Math.max(300, Math.round(rect.width * dpr));
-    canvas3d.height = Math.max(300, Math.round(rect.height * dpr));
+    canvas3d.width = Math.max(200, Math.round(rect.width * dpr));
+    canvas3d.height = Math.max(220, Math.round(rect.height * dpr));
     ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
